@@ -1,23 +1,50 @@
 {
-  "name": "Hakimlik Sınavı Akıllı Takip",
+  "id": "./index.html",
+  "name": "Hakimlik Sınavı Akıllı Takip & Gemini AI",
   "short_name": "Hakimlik Takip",
-  "description": "Hakimlik Sınavı Akıllı Takip ve Öğrenme Sistemi",
-  "start_url": "https://github.io",
-  "scope": "https://github.io",
+  "description": "Hakimlik Sınavı Soru Çözüm, Gemini AI Analiz ve Bilimsel Öğrenme Sistemi",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#12151C",
-  "theme_color": "#00A8E8",
+  "theme_color": "#12151C",
   "icons": [
     {
-      "src": "https://githubassets.com",
+      "src": "./icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "https://githubassets.com",
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='42' fill='%2319233c'/><path d='M96 45v80M96 45l-8 8M96 45l8 8' stroke='%23f59e0b' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M64 74h64M64 74l-12 24h24zM128 74l-12 24h24zM52 98c0 7 5 12 12 12s12-5 12-12M116 98c0 7 5 12 12 12s12-5 12-12' stroke='%23f59e0b' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M58 128l38 12 38-12M60 125l36 12 36-12' stroke='%23ffffff' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M58 132l38 11 38-11' stroke='%23f59e0b' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%2319233c'/><path d='M256 120v210M256 120l-20 20M256 120l20 20' stroke='%23f59e0b' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/><path d='M170 195h172M170 195l-32 64h64zM342 195l-32 64h64zM138 259c0 18 14 32 32 32s32-14 32-32M310 259c0 18 14 32 32 32s32-14 32-32' stroke='%23f59e0b' stroke-width='9' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M154 340l102 32 102-32M160 332l96 32 96-32' stroke='%23ffffff' stroke-width='9' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M154 350l102 30 102-30' stroke='%23f59e0b' stroke-width='11' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
