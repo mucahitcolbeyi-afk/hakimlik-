@@ -1008,11 +1008,27 @@ async function geminiIleSoruyuAnalizEt() {
       + "3. KONU ANLATIMI VE İLGİLİ KANUN MADDESİ / KURAL:\n"
       + "4. SINAVDA KARIŞTIRILMAMASI GEREKEN ALTIN İPUCU:";
 
-    const modeller = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+    // 1. Önce API anahtarına tanımlı aktif modelleri Google'dan otomatik çek
+    let adayModeller = ["gemini-3.8-flash", "gemini-3-flash-preview", "gemini-2.5-flash"];
+    try {
+      const listeRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+      const listeData = await listeRes.json();
+      if (listeRes.ok && Array.isArray(listeData.models)) {
+        const aktifFlashModeller = listeData.models
+          .filter(m => m.supportedGenerationMethods?.includes("generateContent") && /gemini-(3|2\.5).*flash/i.test(m.name))
+          .map(m => m.name.replace("models/", ""))
+          .sort((a, b) => b.localeCompare(a));
+        if (aktifFlashModeller.length > 0) {
+          adayModeller = [...new Set(["gemini-3.8-flash", ...aktifFlashModeller, ...adayModeller])];
+        }
+      }
+    } catch (_) {}
+
+    // 2. Bulunan güncel modellerle soruyu analiz et
     let cevap = null;
     let sonHata = "";
 
-    for (const modelAdi of modeller) {
+    for (const modelAdi of adayModeller) {
       try {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelAdi}:generateContent?key=${encodeURIComponent(apiKey)}`;
         const response = await fetch(url, {
