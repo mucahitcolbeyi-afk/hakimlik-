@@ -1,11 +1,23 @@
 {
-  "background_color": "#ffffff",
-  "dir": "ltr",
+  "name": "Hakimlik Sınavı Akıllı Takip",
+  "short_name": "Hakimlik Takip",
+  "description": "Hakimlik Sınavı Akıllı Takip ve Öğrenme Sistemi",
+  "start_url": "https://github.io",
+  "scope": "https://github.io",
   "display": "standalone",
-  "name": "mucahitcolbeyi-afk.github",
-  "orientation": "any",
-  "scope": "/",
-  "short_name": "mucahitcolbeyi-afk.github",
-  "start_url": "/",
-  "theme_color": "#12151C"
+  "orientation": "portrait",
+  "background_color": "#12151C",
+  "theme_color": "#00A8E8",
+  "icons": [
+    {
+      "src": "https://githubassets.com",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://githubassets.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }
