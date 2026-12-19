@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#12151C">
+<title>Hakimlik Sınavı Akıllı Takip & Gemini AI Sistemi</title>
+<script src="https://cloudflare.com"></script>
+<script>
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cloudflare.com';
+  }
+</script>
+<style>
+  :root {
+    --bg: #12151C;
+    --card: #1E232F;
+    --card-hover: #262D3D;
+    --accent: #00A8E8;
+    --orange: #F59E0B;
+    --green: #22C55E;
+    --red: #EF4444;
+    --purple: #A855F7;
+    --teal: #14B8A6;
+    --gemini: #3B82F6;
+    --text: #FFFFFF;
+    --muted: #94A3B8;
+    --border: #2E3648;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+  .hidden { display: none !important; }
+  .container { max-width: 960px; margin: 0 auto; padding: 14px; }
+  /* Splash Screen */
+  #splashScreen {
+    position: fixed; inset: 0; background: var(--bg); z-index: 9999;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px;
+  }
+  .splash-title { font-size: 24px; font-weight: 800; color: var(--accent); letter-spacing: 0.5px; margin-bottom: 10px; }
+  .splash-sub { font-size: 14px; color: var(--muted); margin-bottom: 24px; }
+  .loader-bar { width: 260px; height: 5px; background: var(--card); border-radius: 99px; overflow: hidden; }
+  .loader-fill { width: 100%; height: 100%; background: var(--accent); animation: loadAnim 1.1s ease-out forwards; }
+  @keyframes loadAnim { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+  /* Header & Daily Goal Bar */
+  .app-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px;
+    border-bottom: 2px solid var(--accent); margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .avatar-box {
+    width: 60px; height: 60px; border-radius: 14px; background: var(--card);
+    border: 2px solid var(--border); display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; cursor: pointer;
+    overflow: hidden; flex-shrink: 0;
+  }
+  .avatar-box img { width: 100%; height: 100%; object-fit: cover; }
+  .header-info h1 { margin: 0; font-size: 18px; font-weight: 800; color: var(--text); }
+  .header-info p { margin: 4px 0 0; font-size: 12px; color: var(--accent); }
+  .goal-strip {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 14px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .goal-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; }
+  .goal-track { width: 100%; height: 8px; background: #12151C; border-radius: 99px; overflow: hidden; }
+  .goal-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); width: 0%; transition: width 0.3s; }
+
+  /* Dashboard Grid */
+  .grid-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 13px; }
+  .mod-card {
+    background: var(--card); border-radius: 14px; padding: 15px; position: relative;
+    border: 1px solid var(--border); border-top: 4px solid var(--accent);
+    cursor: pointer; transition: transform 0.15s, background 0.15s;
+  }
+  .mod-card:active { transform: scale(0.98); background: var(--card-hover); }
+  .mod-card.camera-card { border-top-color: var(--purple); background: linear-gradient(145deg, #1E232F 0%, #261B33 100%); }
+  .mod-card.study-card { border-top-color: var(--teal); background: linear-gradient(145deg, #1E232F 0%, #162B2B 100%); }
+  .mod-card.donate { border-top-color: var(--orange); background: linear-gradient(145deg, #1E232F 0%, #272018 100%); }
+  .mod-num { font-size: 11px; font-weight: 800; color: var(--accent); margin-bottom: 5px; }
+  .mod-card.camera-card .mod-num { color: #D8B4FE; }
+  .mod-card.study-card .mod-num { color: #5EEAD4; }
+  .mod-card.donate .mod-num { color: var(--orange); }
+  .mod-title { font-size: 15px; font-weight: 800; margin-bottom: 5px; }
+  .mod-desc { font-size: 12px; color: var(--muted); line-height: 1.4; }
+  /* Buttons & Topbar */
+  .sub-topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; background: var(--card); padding: 10px 12px; border-radius: 12px;
+    border: 1px solid var(--border); margin-bottom: 12px;
+  }
+  .btn {
+    background: #2A3244; color: #FFF; border: 1px solid #3A455E; border-radius: 8px;
+    padding: 8px 11px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn:active { opacity: 0.85; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #08121A; }
+  .btn-orange { background: var(--orange); border-color: var(--orange); color: #1A1002; }
+  .btn-green { background: var(--green); border-color: var(--green); color: #051B0D; }
+  .btn-red { background: var(--red); border-color: var(--red); color: #FFF; }
+  .btn-purple { background: var(--purple); border-color: var(--purple); color: #FFF; }
+  .btn-teal { background: var(--teal); border-color: var(--teal); color: #041F1D; }
+  .btn-gemini { background: linear-gradient(135deg, #2563EB, #7C3AED); border-color: #60A5FA; color: #FFF; }
+  /* Soru Çözme, Kırpma & Çizim Tuvali */
+  .canvas-wrapper {
+    position: relative; width: 100%; height: 54vh; min-height: 320px; background: #161A23;
+    border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+    display: flex; align-items: center; justify-content: center; touch-action: none;
+  }
+  #soruImg, #kartImg, #cropImg { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; }
+  #drawCanvas, #cropCanvas { position: absolute; touch-action: none; cursor: crosshair; }
+
+  /* Gemini AI Analiz Kartı */
+  .gemini-box {
+    background: linear-gradient(145deg, #172033 0%, #1E1B33 100%);
+    border: 1px solid #60A5FA; border-radius: 12px; padding: 14px; margin-top: 10px;
+  }
+  .gemini-content {
+    font-size: 13px; line-height: 1.6; color: #E2E8F0; white-space: pre-wrap;
+    max-height: 340px; overflow-y: auto; background: rgba(18, 21, 28, 0.65);
+    padding: 12px; border-radius: 8px; border: 1px solid #2E3648;
+  }
+  /* Akıllı Tekrar Alt Barı */
+  .srs-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .srs-btn {
+    padding: 11px 6px; border-radius: 10px; border: none; font-weight: 800; font-size: 12px;
+    cursor: pointer; text-align: center; line-height: 1.3;
+  }
+  .srs-hard { background: rgba(239,68,68,0.22); color: #FCA5A5; border: 1px solid #EF4444; }
+  .srs-med { background: rgba(245,158,11,0.22); color: #FCD34D; border: 1px solid #F59E0B; }
+  .srs-easy { background: rgba(34,197,94,0.22); color: #86EFAC; border: 1px solid #22C55E; }
+
+  /* Form, Tabs & Tables */
+  .panel-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .panel-title { font-size: 14px; font-weight: 800; color: var(--accent); margin: 0 0 12px; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  input, select, textarea {
+    width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: #141821; color: var(--text); font-size: 13px;
+  }
+  textarea { resize: vertical; min-height: 75px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; }
+  .tab-btn { flex: 1; padding: 9px; background: var(--card); border: 1px solid var(--border); color: var(--muted); border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .tab-btn.active { background: var(--accent); color: #08121A; border-color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 8px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--accent); font-weight: 700; }
+  .badge { padding: 3px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+  .bg-red { background: rgba(239,68,68,0.2); color: #FCA5A5; }
+  .bg-yellow { background: rgba(245,158,11,0.2); color: #FCD34D; }
+  .bg-green { background: rgba(34,197,94,0.2); color: #86EFAC; }
+
+  /* Pomodoro & Leitner Kutuları */
+  .pomo-display { font-size: 46px; font-weight: 900; color: var(--teal); text-align: center; margin: 10px 0; font-variant-numeric: tabular-nums; }
+  .leitner-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
+  .leitner-box { background: #141821; border: 1px solid var(--border); border-radius: 8px; padding: 8px 4px; text-align: center; font-size: 11px; }
+  .leitner-box b { display: block; font-size: 16px; color: var(--teal); margin-top: 2px; }
+  .cornell-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+  /* Bağış Ekranı (08. Modül) */
+  .donate-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-top: 12px; }
+  .donate-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; text-align: center; }
+  .iban-box { background: #131720; border: 1px dashed var(--orange); border-radius: 10px; padding: 14px; margin-top: 16px; text-align: center; }
+  .iban-code { font-family: monospace; font-size: 15px; font-weight: 800; color: var(--orange); letter-spacing: 0.8px; word-break: break-all; margin: 6px 0; user-select: all; }
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--green); color: #051B0D; padding: 10px 18px; border-radius: 99px;
+    font-weight: 800; font-size: 13px; z-index: 9999; box-shadow: 0 8px 25px rgba(0,0,0,0.5); text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div id="splashScreen">
+  <div class="splash-title">HAKİMLİK SINAVI AKILLI TAKİP</div>
+  <div class="splash-sub">Gemini AI, Kamera & Bilimsel Öğrenme Sistemi Hazırlanıyor...</div>
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+</div>
+
+<div id="toastMsg" class="toast hidden"></div>
+<input type="file" id="kameraInput" accept="image/*" capture="environment" class="hidden" onchange="kameraFotografGeldi(event)">
+<!-- ANA MENÜ EKRANI -->
+<div id="viewHome" class="container">
+  <div class="app-header">
+    <div class="header-left">
+      <div class="avatar-box" onclick="document.getElementById('profilInput').click()" title="Profil Resmi Seç">
+        <img id="profilImg" class="hidden" alt="Profil">
+        <span id="profilPlaceholder">Profil<br>Seç</span>
+      </div>
+      <input type="file" id="profilInput" accept="image/*" class="hidden" onchange="profilYukle(event)">
+      <div class="header-info">
+        <h1>HAKİMLİK SINAVI TAKİP PROGRAMI</h1>
+        <p id="ozetSayacBanner">Gemini AI, Kamera & Bilimsel Öğrenme Merkezi</p>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-purple" style="padding:10px 14px; font-size:13px;" onclick="kamerayiAc()">📷 KAMERAYLA SORU ÇEK</button>
+      <button class="btn btn-gemini" style="padding:10px 14px; font-size:13px;" onclick="yukleModuluAc()">🔑 GEMİNİ API AYARI</button>
+    </div>
+  </div>
+
+  <!-- GÜNLÜK HEDEF VE ÇALIŞMA SERİSİ ÇUBUĞU -->
+  <div class="goal-strip">
+    <div class="goal-top">
+      <span id="gunlukHedefTxt" style="color:var(--green);">🔥 Bugünkü Çözüm Hedefi: 0 / 50 Soru</span>
+      <button class="btn" style="padding:4px 8px; font-size:11px;" onclick="hedefDegistir()">⚙ Hedefi Ayarla</button>
+    </div>
+    <div class="goal-track"><div id="gunlukHedefFill" class="goal-fill"></div></div>
+  </div>
+  <div class="grid-menu">
+    <div class="mod-card camera-card" onclick="kamerayiAc()">
+      <div class="mod-num">HIZLI EKLE • KAMERA</div>
+      <div class="mod-title">📷 KAMERAYLA SORU ÇEK</div>
+      <div class="mod-desc">Kitap veya denemedeki soruyu kamerayla çek, parmağınla kırp ve akıllı tekrar havuzuna at</div>
+    </div>
+    <div class="mod-card" onclick="soruModuluAc('NORMAL')">
+      <div class="mod-num">01 • GEMİNİ AI & TEKRAR</div>
+      <div class="mod-title">SORU ÇÖZ</div>
+      <div class="mod-desc">Resim formatındaki soruları çizerek çöz, takıldığında tek tuşla Gemini AI ile konuyu öğren</div>
+    </div>
+    <div class="mod-card" onclick="soruModuluAc('HATALI')">
+      <div class="mod-num">02</div>
+      <div class="mod-title">HATALI SORULARI ÇÖZ</div>
+      <div class="mod-desc">Önceden yanlış yaptığın veya kamerayla çektiğin hatalı soruları tekrar çöz</div>
+    </div>
+    <div class="mod-card" onclick="kartModuluAc()">
+      <div class="mod-num">03</div>
+      <div class="mod-title">KARTLARI ÇÖZ</div>
+      <div class="mod-desc">Ön ve arka yüzlü bilgi kartlarıyla dokunarak hızlı tekrar yap</div>
+    </div>
+    <div class="mod-card" onclick="analizModuluAc(1)">
+      <div class="mod-num">04</div>
+      <div class="mod-title">KONU HATA ANALİZİ</div>
+      <div class="mod-desc">Konu bazlı hata yüzdeleri, günlük gelişim çizgisi ve pasta grafiği</div>
+    </div>
+    <div class="mod-card" onclick="analizModuluAc(2)">
+      <div class="mod-num">05</div>
+      <div class="mod-title">SORU HATA ANALİZİ</div>
+      <div class="mod-desc">Ders bazlı bilgi ve dikkat eksikliği % dağılımı ve öncelik analizi</div>
+    </div>
+    <div class="mod-card" onclick="yukleModuluAc()">
+      <div class="mod-num">06 • GEMİNİ API, PDF & ANKİ</div>
+      <div class="mod-title">YÜKLE, GEMİNİ API & PDF</div>
+      <div class="mod-desc">Gemini API anahtarını kaydet, PDF sayfalarını 2'ye böl ve AnkiDroid paketi dışa aktar</div>
+    </div>
+    <div class="mod-card" onclick="soruModuluAc('TEKRAR')">
+      <div class="mod-num">07</div>
+      <div class="mod-title">TEKRAR ET</div>
+      <div class="mod-desc">Özel tekrar havuzuna eklediğin soruları ve not görsellerini çalış</div>
+    </div>
+    <div class="mod-card study-card" onclick="ogrenmeModuluAc()">
+      <div class="mod-num">09 • BİLİMSEL METOTLAR</div>
+      <div class="mod-title">🧠 BİLİMSEL ÖĞRENME STÜDYOSU</div>
+      <div class="mod-desc">Pomodoro Odak Sayacı, Feynman Tekniği, Cornell Not Sistemi ve 5 Kutu Leitner Hafıza</div>
+    </div>
+    <div class="mod-card donate" onclick="bagisModuluAc()">
+      <div class="mod-num">08 • DESTEK OL</div>
+      <div class="mod-title">🌯 TAVUK DÖNER ISMARLA</div>
+      <div class="mod-desc">Geliştiriciye tek tıkla 200 TL Tavuk Döner ısmarla veya istediğin tutarı bağışla</div>
+    </div>
+  </div>
+</div>
+<!-- KAMERA FOTOĞRAFI KIRPMA VE HAVUZ SEÇİM EKRANI -->
+<div id="viewCrop" class="container hidden">
+  <div class="sub-topbar">
+    <strong style="color:#D8B4FE; font-size:14px;">✂️ SORUYU PARMAĞINLA KIRP VE KAYDET</strong>
+    <div style="display:flex; gap:6px;">
+      <button class="btn" onclick="kirpmaSifirla()">↺ Tam Resim</button>
+      <button class="btn btn-primary" onclick="anaMenuyeDon()">İptal</button>
+    </div>
+  </div>
+
+  <p style="font-size:12px; color:var(--muted); margin:0 0 8px;">İpucu: Sadece sorunun bulunduğu alanı parmağınla sürükleyerek kutu içine al, ardından aşağıdaki havuzlardan birine kaydet.</p>
+
+  <div class="canvas-wrapper" style="height:54vh;">
+    <img id="cropImg" alt="Çekilen Soru">
+    <canvas id="cropCanvas"></canvas>
+  </div>
+
+  <div class="panel-box" style="margin-top:10px;">
+    <div class="form-grid" style="margin-bottom:10px;">
+      <div>
+        <label>Ders Etiketi</label>
+        <select id="cropDers"></select>
+      </div>
+      <div>
+        <label>Kısa Not / Cevap Anahtarı (Anki & Tekrar İçin)</label>
+        <input type="text" id="cropNot" placeholder="Örn: Cevap C - İdari Yargı Süresi 60 gün">
+      </div>
+    </div>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:8px;">
+      <button class="btn btn-primary" style="justify-content:center; padding:11px;" onclick="kirpilaniKaydet('NORMAL')">💾 1. Soru Çöz'e Ekle</button>
+      <button class="btn btn-orange" style="justify-content:center; padding:11px;" onclick="kirpilaniKaydet('HATALI')">⚠ 2. Hatalı Sorulara Ekle</button>
+      <button class="btn btn-purple" style="justify-content:center; padding:11px;" onclick="kirpilaniKaydet('TEKRAR')">🔁 7. Tekrar Et'e Ekle</button>
+    </div>
+  </div>
+</div>
+<!-- 1., 2. VE 7. MODÜL: SORU ÇÖZME, GEMİNİ AI ANALİZ & AKILLI TEKRAR EKRANI -->
+<div id="viewSoru" class="container hidden">
+  <div class="sub-topbar">
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <strong id="soruBaslik" style="color:var(--accent); font-size:13px;">Soru Çöz</strong>
+      <span id="soruSayac" style="font-size:12px; color:var(--muted);">0 / 0</span>
+      <select id="soruDersFiltre" onchange="dersFiltresiUygula()" style="width:auto; padding:4px 8px; font-size:11px;">
+        <option value="TUMU">Tüm Dersler</option>
+      </select>
+      <span id="kronometreTxt" style="font-weight:800; color:var(--green); font-size:13px;">⏱ 00:00</span>
+      <button class="btn" style="padding:5px 8px;" onclick="kronometreToggle()">⏸</button>
+      <button class="btn" style="padding:5px 8px;" onclick="kronometreSifirla()">↺</button>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:5px;">
+      <button id="btnGeminiAnaliz" class="btn btn-gemini" onclick="geminiIleSoruyuAnalizEt()">✨ Gemini ile Analiz Et & Konuyu Öğren</button>
+      <button class="btn btn-purple" onclick="kamerayiAc()">📷 Çek</button>
+      <button class="btn" style="border-color:#EF4444; color:#FCA5A5;" onclick="kalemRenkSec('#EF4444')">Kırmızı</button>
+      <button class="btn" style="border-color:#38BDF8; color:#7DD3FC;" onclick="kalemRenkSec('#38BDF8')">Mavi</button>
+      <button class="btn" style="border-color:#22C55E; color:#86EFAC;" onclick="kalemRenkSec('#22C55E')">Yeşil</button>
+      <button class="btn btn-red" onclick="cizimiTemizle()">🗑 Sil</button>
+      <button id="btnHavuz1" class="btn btn-orange" onclick="havuzAksiyon1()">⚠ Hatalı</button>
+      <button id="btnHavuz2" class="btn" onclick="havuzAksiyon2()">🔁 Tekrar</button>
+      <button class="btn" onclick="soruDegistir(-1)">◀</button>
+      <button class="btn" onclick="soruDegistir(1)">▶</button>
+      <button class="btn btn-primary" onclick="anaMenuyeDon()">Menü</button>
+    </div>
+  </div>
+
+  <div id="soruNotBanner" class="hidden" style="background:#1A2234; border:1px solid var(--accent); padding:7px 12px; border-radius:8px; font-size:12px; margin-bottom:8px; color:#BAE6FD;"></div>
+
+  <div class="canvas-wrapper" id="canvasBox">
+    <img id="soruImg" alt="Soru">
+    <canvas id="drawCanvas"></canvas>
+  </div>
+
+  <!-- GEMİNİ AI ÇÖZÜM VE KONU ANLATIMI PANELİ -->
+  <div id="geminiSonucPanel" class="gemini-box hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+      <strong style="color:#93C5FD; font-size:14px;">✨ Gemini AI Çözüm & Konu Öğretimi</strong>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-purple" style="padding:5px 9px; font-size:11px;" onclick="geminiCevabiSesliOku()">🔊 Sesli Dinle</button>
+        <button class="btn btn-green" style="padding:5px 9px; font-size:11px;" onclick="geminiCevabiNotaKaydet()">💾 Soruya Not Olarak Kaydet</button>
+        <button class="btn btn-red" style="padding:5px 9px; font-size:11px;" onclick="document.getElementById('geminiSonucPanel').classList.add('hidden')">✕ Kapat</button>
+      </div>
+    </div>
+    <div id="geminiSonucMetin" class="gemini-content">Analiz bekleniyor...</div>
+  </div>
+
+  <!-- BİLİMSEL ARALIKLI TEKRAR (SPACED REPETITION) BUTONLARI -->
+  <div class="srs-bar">
+    <button class="srs-btn srs-hard" onclick="akilliTekrarPuanla('ZOR')">🔴 ZORLANDIM / YANLIŞ<br><span style="font-size:10px; font-weight:600;">Hemen Tekrar Sor</span></button>
+    <button class="srs-btn srs-med" onclick="akilliTekrarPuanla('ORTA')">🟡 ORTA / TEREDDÜTLÜ<br><span style="font-size:10px; font-weight:600;">1 Gün Sonra Sor</span></button>
+    <button class="srs-btn srs-easy" onclick="akilliTekrarPuanla('KOLAY')">🟢 KOLAY / ÖĞRENDİM<br><span style="font-size:10px; font-weight:600;">4+ Gün Sonra Sor</span></button>
+  </div>
+</div>
+<!-- 3. MODÜL: BİLGİ KARTLARI EKRANI -->
+<div id="viewKart" class="container hidden">
+  <div class="sub-topbar">
+    <div>
+      <strong id="kartSayac" style="color:var(--accent); font-size:14px;">Kart: 0 / 0 - ÖN YÜZ</strong>
+    </div>
+    <div style="display:flex; gap:6px;">
+      <button class="btn btn-orange" onclick="kartiCevir()">🔄 Kartı Çevir</button>
+      <button class="btn" onclick="kartDegistir(-1)">◀ Önceki</button>
+      <button class="btn" onclick="kartDegistir(1)">Sonraki ▶</button>
+      <button class="btn btn-primary" onclick="anaMenuyeDon()">Ana Menü</button>
+    </div>
+  </div>
+  <div class="canvas-wrapper" onclick="kartiCevir()" style="cursor:pointer;">
+    <img id="kartImg" alt="Bilgi Kartı">
+  </div>
+</div>
+<!-- 4. VE 5. MODÜL: HATA ANALİZİ & GRAFİKLER EKRANI -->
+<div id="viewAnaliz" class="container hidden">
+  <div class="sub-topbar">
+    <strong style="color:var(--accent); font-size:15px;">GÜNLÜK ÇALIŞMA VE HATA ANALİZ MERKEZİ</strong>
+    <button class="btn btn-primary" onclick="anaMenuyeDon()">Ana Menüye Dön</button>
+  </div>
+
+  <div class="panel-box">
+    <h3 class="panel-title">Yeni Çalışma Kaydı Ekle</h3>
+    <div class="form-grid">
+      <div><label>Tarih</label><input type="date" id="anTarih"></div>
+      <div><label>Ders</label><select id="anDers" onchange="konulariGuncelle()"></select></div>
+      <div><label>Konu</label><select id="anKonu"></select></div>
+      <div><label>Çözülen Soru</label><input type="number" id="anCozulen" value="20" min="1"></div>
+      <div><label>Toplam Hatalı</label><input type="number" id="anHatali" value="0" min="0"></div>
+      <div><label>Bilgi Eksiği</label><input type="number" id="anBilgi" value="0" min="0"></div>
+      <div><label>Dikkat Eksiği</label><input type="number" id="anDikkat" value="0" min="0"></div>
+    </div>
+    <button class="btn btn-green" style="width:100%; justify-content:center; margin-top:12px; padding:11px;" onclick="analizKaydet()">💾 KAYDET VE GRAFİKLERİ GÜNCELLE</button>
+  </div>
+
+  <div id="genelOzetBox" class="panel-box" style="font-size:13px; line-height:1.6;"></div>
+
+  <div class="tabs">
+    <button id="tabBtn1" class="tab-btn active" onclick="analizSekmeSec(1)">Konu Analizi & Grafikler (4. Modül)</button>
+    <button id="tabBtn2" class="tab-btn" onclick="analizSekmeSec(2)">Soru Hata & Bilgi/Dikkat % (5. Modül)</button>
+    <button id="tabBtn3" class="tab-btn" onclick="analizSekmeSec(3)">Kayıt Geçmişi & Silme</button>
+  </div>
+  <div id="tabContent1">
+    <div class="panel-box" style="overflow-x:auto;">
+      <table id="tblKonu"><thead><tr><th>Ders</th><th>Konu</th><th>Çözülen</th><th>Hatalı</th><th>Hata %</th><th>Durum</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="panel-box">
+      <h3 class="panel-title">Gelişim Trendi ve Bilgi / Dikkat Dağılım Grafikleri</h3>
+      <canvas id="grafikCanvas" width="880" height="280" style="width:100%; height:auto; background:#141821; border-radius:8px;"></canvas>
+    </div>
+  </div>
+
+  <div id="tabContent2" class="hidden">
+    <div class="panel-box" style="overflow-x:auto;">
+      <table id="tblDers"><thead><tr><th>Ders</th><th>Çözülen</th><th>Hatalı</th><th>Hata %</th><th>Bilgi %</th><th>Dikkat %</th><th>Öncelik</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <div id="tabContent3" class="hidden">
+    <div class="panel-box" style="overflow-x:auto;">
+      <table id="tblGecmis"><thead><tr><th>Tarih</th><th>Ders</th><th>Konu</th><th>Çöz.</th><th>Hat.</th><th>Bilgi</th><th>Dikkat</th><th>Sil</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</div>
+<!-- 6. MODÜL: GEMİNİ API AYARI, PDF BÖLME, ANKİDROİD AKTARIM VE YEDEKLEME -->
+<div id="viewYukle" class="container hidden">
+  <div class="sub-topbar">
+    <strong style="color:var(--accent); font-size:15px;">GEMİNİ API AYARI, PDF BÖLME & YEDEKLEME</strong>
+    <button class="btn btn-primary" onclick="anaMenuyeDon()">Ana Menüye Dön</button>
+  </div>
+
+  <!-- GEMİNİ API ANAHTARI KUTUSU -->
+  <div class="panel-box" style="border-top: 3px solid #60A5FA;">
+    <h3 class="panel-title" style="color:#93C5FD;">🔑 Gemini AI API Anahtarı (Resimli Soru Çözümü ve Konu Öğretimi İçin)</h3>
+    <p style="font-size:12px; color:var(--muted); margin-top:0;">Soru çözerken tek tuşla resimdeki soruyu Gemini'ye analiz ettirmek için Google AI Studio'dan aldığınız ücretsiz API anahtarını aşağıya girin.</p>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy... şeklindeki Gemini API Anahtarınızı yapıştırın" style="flex:1; min-width:220px;">
+      <button class="btn btn-gemini" onclick="geminiApiKeyKaydet()">💾 API Anahtarını Kaydet</button>
+    </div>
+    <div id="geminiKeyDurum" style="font-size:11px; color:var(--green); margin-top:6px;"></div>
+  </div>
+
+  <div class="panel-box">
+    <h3 class="panel-title">1. PDF Dosyasını Ortadan İkiye Bölerek Soru Olarak Aktar</h3>
+    <p style="font-size:12px; color:var(--muted); margin-top:0;">Seçtiğiniz PDF dosyasının her sayfası otomatik olarak Sol ve Sağ sütun şeklinde 2'ye bölünüp JPG olarak 1. Modüle aktarılır.</p>
+    <div class="form-grid" style="margin-bottom:10px;">
+      <div>
+        <label>PDF Dosyası Seç</label>
+        <input type="file" id="pdfInput" accept="application/pdf">
+      </div>
+      <div>
+        <label>Bu PDF Hangi Derse Ait?</label>
+        <select id="pdfDersSec"></select>
+      </div>
+    </div>
+    <label style="display:flex; align-items:center; gap:8px; color:#FFF; font-size:13px; margin-bottom:12px;">
+      <input type="checkbox" id="chkPdfIkiyeBol" checked style="width:auto;"> Her sayfayı ortadan 2'ye böl (Çift sütunlu sınav kitapçıkları için)
+    </label>
+    <button id="btnPdfIsle" class="btn btn-primary" style="width:100%; justify-content:center; padding:12px;" onclick="pdfIsleVeAktar()">🚀 PDF SAYFALARINI BÖL VE 1. MODÜLE AKTAR</button>
+    <div id="pdfDurum" style="margin-top:10px; font-size:13px; font-weight:700; color:var(--green);"></div>
+  </div>
+  <div class="panel-box">
+    <h3 class="panel-title">2. Modüllere Toplu Soru, Galeri Fotoğrafı veya Bilgi Kartı Yükle</h3>
+    <div class="form-grid">
+      <div>
+        <label>1. Modül (Soru Çöz) Görselleri</label>
+        <input type="file" accept="image/*" multiple onchange="topluGorselEkle(event, 'NORMAL')">
+      </div>
+      <div>
+        <label>2. Modül (Hatalı Sorular) Görselleri</label>
+        <input type="file" accept="image/*" multiple onchange="topluGorselEkle(event, 'HATALI')">
+      </div>
+      <div>
+        <label>3. Modül (Bilgi Kartları: ad_on.jpg / ad_arka.jpg)</label>
+        <input type="file" accept="image/*" multiple onchange="topluKartEkle(event)">
+      </div>
+      <div>
+        <label>7. Modül (Tekrar Et) Görselleri</label>
+        <input type="file" accept="image/*" multiple onchange="topluGorselEkle(event, 'TEKRAR')">
+      </div>
+    </div>
+  </div>
+
+  <div class="panel-box" style="border-top: 3px solid var(--purple);">
+    <h3 class="panel-title" style="color:#D8B4FE;">3. AnkiDroid Flashcards Otomatik Kart Aktarımı</h3>
+    <p style="font-size:12px; color:var(--muted); margin-top:0;">Kamerayla çektiğiniz veya havuza eklediğiniz tüm soruları, cevap notları ve ders etiketleriyle birlikte <b>AnkiDroid'in doğrudan içe aktarabileceği (.txt)</b> formatında dışa aktarır.</p>
+    <button class="btn btn-purple" style="width:100%; justify-content:center; padding:11px;" onclick="ankiDroidDisariAktar()">🃏 ANKİDROİD KART PAKETİNİ İNDİR (.TXT)</button>
+  </div>
+
+  <div class="panel-box">
+    <h3 class="panel-title">4. Tüm Çalışma Verilerini Dışarı / İçeri Aktar (Yedekleme)</h3>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button class="btn btn-green" style="flex:1; justify-content:center; padding:11px;" onclick="yedekDisariAktar()">📤 YEDEK DOSYASI İNDİR</button>
+      <button class="btn btn-orange" style="flex:1; justify-content:center; padding:11px;" onclick="document.getElementById('yedekInput').click()">📥 YEDEK DOSYASI YÜKLE</button>
+      <input type="file" id="yedekInput" accept=".json" class="hidden" onchange="yedekIceriAktar(event)">
+    </div>
+  </div>
+</div>
+<!-- 09. MODÜL: BİLİMSEL ÖĞRENME STÜDYOSU (POMODORO, FEYNMAN, CORNELL, LEITNER) -->
+<div id="viewOgrenme" class="container hidden">
+  <div class="sub-topbar">
+    <strong style="color:#5EEAD4; font-size:15px;">🧠 BİLİMSEL ÖĞRENME & KALICI HAFIZA STÜDYOSU</strong>
+    <button class="btn btn-primary" onclick="anaMenuyeDon()">Ana Menüye Dön</button>
+  </div>
+
+  <div class="tabs">
+    <button id="stTab1" class="tab-btn active" onclick="studyoSekmeSec(1)">🍅 Pomodoro & Odak</button>
+    <button id="stTab2" class="tab-btn" onclick="studyoSekmeSec(2)">💡 Feynman & Sesli Tekrar</button>
+    <button id="stTab3" class="tab-btn" onclick="studyoSekmeSec(3)">📝 Cornell Not Defteri</button>
+    <button id="stTab4" class="tab-btn" onclick="studyoSekmeSec(4)">📦 Leitner 5 Kutu Sistemi</button>
+  </div>
+  <!-- SEKME 1: POMODORO -->
+  <div id="stContent1" class="panel-box" style="text-align:center;">
+    <h3 class="panel-title" style="color:#5EEAD4;">Pomodoro Derin Odaklanma Zamanlayıcısı</h3>
+    <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+      <button class="btn" onclick="pomoModSec(25, 'Klasik Çalışma (25 Dk)')">25 Dk Çalışma</button>
+      <button class="btn" onclick="pomoModSec(50, 'Derin Odak (50 Dk)')">50 Dk Derin Odak</button>
+      <button class="btn" onclick="pomoModSec(5, 'Kısa Mola (5 Dk)')">5 Dk Mola</button>
+      <button class="btn" onclick="pomoModSec(15, 'Uzun Mola (15 Dk)')">15 Dk Mola</button>
+    </div>
+    <div id="pomoModBaslik" style="font-size:13px; color:var(--muted);">Klasik Çalışma (25 Dk)</div>
+    <div id="pomoSayacTxt" class="pomo-display">25:00</div>
+    <div style="display:flex; justify-content:center; gap:10px;">
+      <button class="btn btn-teal" style="padding:10px 18px;" onclick="pomoBaslat()">▶ Başlat</button>
+      <button class="btn btn-orange" style="padding:10px 18px;" onclick="pomoDurdur()">⏸ Duraklat</button>
+      <button class="btn" style="padding:10px 18px;" onclick="pomoSifirla()">↺ Sıfırla</button>
+    </div>
+    <p id="pomoOturumSayi" style="margin-top:14px; font-size:12px; color:var(--green); font-weight:700;">Tamamlanan Odak Oturumu: 0</p>
+  </div>
+  <!-- SEKME 2: FEYNMAN TEKNİĞİ & SESLİ OKUMA -->
+  <div id="stContent2" class="panel-box hidden">
+    <h3 class="panel-title" style="color:#5EEAD4;">Feynman Tekniği: Basitleştirerek Öğren & Sesli Dinle</h3>
+    <p style="font-size:12px; color:var(--muted); margin-top:0;">Bir hukuk kuralını veya konuyu hiç bilmeyen birine anlatır gibi kendi sade cümlelerinle yaz; takıldığın yerleri belirleyip sesli dinle.</p>
+    <div class="form-grid" style="margin-bottom:8px;">
+      <div><label>Ders</label><select id="feynDers"></select></div>
+      <div><label>Kavram / Konu Başlığı</label><input type="text" id="feynBaslik" placeholder="Örn: İdari İşlemin Yetki Unsuru"></div>
+    </div>
+    <label>Kendi Cümlelerinle Basit Anlatım (Aktif Hatırlama)</label>
+    <textarea id="feynMetin" placeholder="Konuyu kitap dilinden uzak, tamamen kendi kelimelerinle açıkla..."></textarea>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+      <button class="btn btn-teal" style="flex:1; justify-content:center;" onclick="feynmanKaydet()">💾 Feynman Notunu Kaydet & Leitner Kutu 1'e At</button>
+      <button class="btn btn-purple" onclick="metniSesliOku('feynMetin')">🔊 Sesli Dinle</button>
+    </div>
+    <div id="feynListe" style="margin-top:14px;"></div>
+  </div>
+  <!-- SEKME 3: CORNELL NOT ALMA SİSTEMİ -->
+  <div id="stContent3" class="panel-box hidden">
+    <h3 class="panel-title" style="color:#5EEAD4;">Cornell Bilimsel Not Alma Sistemi</h3>
+    <input type="text" id="corBaslik" placeholder="Konu Başlığı (Örn: Anayasa Mahkemesi Bireysel Başvuru Şartları)" style="margin-bottom:10px;">
+    <div class="cornell-grid">
+      <div>
+        <label>Anahtar Sorular & İpuçları</label>
+        <textarea id="corSorular" style="min-height:140px;" placeholder="• Süre kaç gündür?&#10;• Hangi yollar tüketilmeli?&#10;• İstisnaları nelerdir?"></textarea>
+      </div>
+      <div>
+        <label>Detaylı Açıklamalar & Kanun Maddeleri</label>
+        <textarea id="corNotlar" style="min-height:140px;" placeholder="Soruların cevaplarını ve kritik ayrıntıları buraya yaz..."></textarea>
+      </div>
+    </div>
+    <label style="margin-top:10px;">Tek Cümlelik Alt Özet (Sınavda Hatırlatıcı)</label>
+    <input type="text" id="corOzet" placeholder="Bu sayfanın en kritik sınav bilgisi...">
+    <button class="btn btn-green" style="width:100%; justify-content:center; margin-top:10px; padding:10px;" onclick="cornellKaydet()">💾 CORNELL NOTUNU KAYDET</button>
+    <div id="corListe" style="margin-top:14px;"></div>
+  </div>
+  <!-- SEKME 4: LEITNER 5 KUTU HAFIZA SİSTEMİ -->
+  <div id="stContent4" class="panel-box hidden">
+    <h3 class="panel-title" style="color:#5EEAD4;">Leitner 5 Kutu Aralıklı Hafıza Sistemi</h3>
+    <div class="leitner-grid">
+      <div class="leitner-box">Kutu 1<br><span style="font-size:9px; color:var(--muted);">Her Gün</span><b id="lBox1">0</b></div>
+      <div class="leitner-box">Kutu 2<br><span style="font-size:9px; color:var(--muted);">2 Günde</span><b id="lBox2">0</b></div>
+      <div class="leitner-box">Kutu 3<br><span style="font-size:9px; color:var(--muted);">4 Günde</span><b id="lBox3">0</b></div>
+      <div class="leitner-box">Kutu 4<br><span style="font-size:9px; color:var(--muted);">7 Günde</span><b id="lBox4">0</b></div>
+      <div class="leitner-box">Kutu 5<br><span style="font-size:9px; color:var(--muted);">14 Günde</span><b id="lBox5">0</b></div>
+    </div>
+    <div id="leitnerKartAlani" style="background:#141821; border:1px solid var(--border); border-radius:10px; padding:16px; text-align:center;">
+      <div id="leitnerSoruTxt" style="font-size:15px; font-weight:700; margin-bottom:10px;">Tekrar edilecek kart bulunmuyor. Feynman sekmesinden not ekleyebilirsiniz.</div>
+      <div id="leitnerCevapTxt" class="hidden" style="font-size:13px; color:#BAE6FD; border-top:1px solid var(--border); padding-top:10px; margin-bottom:12px;"></div>
+      <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+        <button id="btnLeitnerGoster" class="btn btn-primary hidden" onclick="leitnerCevapAc()">👁 Cevabı Göster</button>
+        <button id="btnLeitnerBilemedim" class="btn btn-red hidden" onclick="leitnerCevapla(false)">❌ Bilemedim (Kutu 1'e Dön)</button>
+        <button id="btnLeitnerBildim" class="btn btn-green hidden" onclick="leitnerCevapla(true)">✅ Bildim (Sonraki Kutuya Geç)</button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- 8. MODÜL: BAĞIMSIZ TAVUK DÖNER ISMARLA (SABİT IBAN GÖMÜLÜ BAĞIŞ EKRANI) -->
+<div id="viewBagis" class="container hidden">
+  <div class="sub-topbar">
+    <strong style="color:var(--orange); font-size:15px;">🌯 TAVUK DÖNER ISMARLA • DESTEK VE BAĞIŞ EKRANI</strong>
+    <button class="btn btn-primary" onclick="anaMenuyeDon()">Ana Menüye Dön</button>
+  </div>
+
+  <div class="panel-box" style="text-align:center; border-top: 4px solid var(--orange);">
+    <h2 style="margin:4px 0 8px; color:var(--orange); font-size:21px;">🌯 Geliştiriciye Bir Tavuk Döner Ismarla</h2>
+    <p style="margin:0; font-size:13px; color:var(--muted);">Uygulamayı faydalı bulduysanız aşağıdaki seçeneklerden biriyle doğrudan destek olabilirsiniz.</p>
+
+    <div class="donate-grid">
+      <div class="donate-card" style="border-top: 4px solid var(--orange);">
+        <div style="font-size:12px; font-weight:800; color:var(--orange);">1. SEÇENEK</div>
+        <div style="font-size:26px; font-weight:900; margin:8px 0;">🌯 200 TL</div>
+        <div style="font-size:12px; color:var(--muted); margin-bottom:14px;">Tavuk Döner + Ayran Menü<br>Tek tıkla hızlı destek</div>
+        <button class="btn btn-orange" style="width:100%; justify-content:center; padding:11px; font-size:13px;" onclick="bagisKopyala(200)">⚡ TEK TIKLA 200 TL BAĞIŞLA</button>
+      </div>
+
+      <div class="donate-card" style="border-top: 4px solid var(--accent);">
+        <div style="font-size:12px; font-weight:800; color:var(--accent);">2. SEÇENEK</div>
+        <div style="font-size:18px; font-weight:800; margin:10px 0;">İstediğin Tutarı Bağışla</div>
+        <div style="margin-bottom:12px;">
+          <input type="number" id="ozelBagisTutar" value="100" min="1" placeholder="Tutar (TL)" style="text-align:center; font-weight:800; font-size:15px;">
+        </div>
+        <button class="btn btn-primary" style="width:100%; justify-content:center; padding:11px; font-size:13px;" onclick="bagisKopyala(document.getElementById('ozelBagisTutar').value)">💳 İSTEDİĞİN TUTARI BAĞIŞLA</button>
+      </div>
+    </div>
+
+    <div class="iban-box">
+      <div style="font-size:12px; color:var(--muted); font-weight:700;">ALICI AD SOYAD</div>
+      <div style="font-size:16px; font-weight:900; color:#FFF; margin:3px 0 10px; letter-spacing:0.5px;">MÜCAHİD ÇÖLBEYİ</div>
+      <div style="font-size:12px; color:var(--muted); font-weight:700;">RESMİ IBAN NUMARASI</div>
+      <div class="iban-code" id="sabitIban">TR57001100000000122187084</div>
+      <button class="btn btn-green" style="margin-top:8px;" onclick="bagisKopyala(0)">📋 ALICI ADI VE IBAN'I KOPYALA</button>
+    </div>
+  </div>
+</div>
+<script>
+const DERS_KONU = {
+  "Türkçe": ["Sözcükte ve Cümlede Anlam", "Paragraf Yorumlama", "Ses Bilgisi ve Yazım Kuralları", "Noktalama İşaretleri", "Dil Bilgisi ve Anlatım Bozuklukları"],
+  "Matematik": ["Temel Kavramlar ve Sayılar", "Bölme-Bölünebilme ve OBEB-OKEK", "Rasyonel Sayılar ve Denklemler", "Oran-Orantı ve Problemler", "Kümeler, Fonksiyonlar ve İşlem", "Permütasyon, Kombinasyon, Olasılık", "Temel Geometri"],
+  "Türk Kültür ve Medeniyetleri": ["İslamiyet Öncesi Türk Devletleri", "İlk Türk-İslam Devletleri", "Osmanlı Devlet Yönetimi ve Teşkilatı", "Osmanlı Toplum, Ekonomi ve Hukuk Yapısı", "Osmanlı Kültür, Sanat ve Bilim"],
+  "Atatürk İlkeleri ve İnkılap Tarihi": ["20. Yüzyıl Başlarında Osmanlı ve Trablusgarp/Balkan Savaşları", "I. Dünya Savaşı ve Mondros", "Kurtuluş Savaşı Hazırlık ve Kongreler", "TBMM Dönemi ve Cepheler", "Lozan Barış Antlaşması", "Atatürk İlkeleri ve İnkılapları", "Atatürk Dönemi Türk Dış Politikası"],
+  "Temel Yurttaşlık Bilgisi": ["Hukukun Temel Kavramları ve Kaynakları", "Hukuk Kurallarının Yaptırımı ve Uygulanması", "Hak Kavramı ve Kişilik", "Devlet Şekilleri ve Demokrasi", "Temel Hak ve Hürriyetler"],
+  "Anayasa Hukuku": ["Anayasa Hukukuna Giriş ve Türk Anayasa Tarihi", "1982 Anayasası Temel İlkeler", "Temel Hak ve Ödevler", "Yasama (TBMM)", "Yürütme (Cumhurbaşkanı ve İdare)", "Yargı ve Anayasa Mahkemesi"],
+  "İdare Hukuku": ["İdare Hukukuna Giriş ve İlkeler", "İdari Teşkilat (Merkez ve Yerinden Yönetim)", "İdari İşlemler ve Sözleşmeler", "Kamu Görevlileri (Memurlar)", "Kamu Malları ve Kolluk", "İdarenin Mali Sorumluluğu"],
+  "İdarî Yargılama Usulü": ["İdari Yargı Teşkilatı ve Görev", "İptal ve Tam Yargı Davaları", "Dava Açma Süreleri ve İlk İnceleme", "Yürütmenin Durdurulması", "Kanun Yolları (İstinaf, Temyiz, Yargılamanın Yenilenmesi)"],
+  "Hukuk Yargılama Usulü": ["Görev ve Yetki", "Dava Şartları ve İlk İtirazlar", "Dava Türleri ve Dilekçeler Aşaması", "Tahkikat ve İspat (Deliller)", "Hüküm ve Geçici Hukuki Korumalar", "Kanun Yolları (İstinaf ve Temyiz)"],
+  "Medeni Hukuk": ["Başlangıç Hükümleri ve Kişiler Hukuku", "Aile Hukuku", "Miras Hukuku", "Eşya Hukuku (Zilyetlik, Tapu, Mülkiyet, Sınırlı Ayni Haklar)"],
+  "Milletlerarası Hukuk / MÖHUK": ["Milletlerarası Hukukun Kaynakları ve Andlaşmalar", "Devletler, Tanıma ve Uluslararası Örgütler", "Deniz ve Hava Hukuku / Uyuşmazlıkların Çözümü", "Kanunlar İhtilafı Kuralları (MÖHUK)", "Milletlerarası Usul Hukuku (Yetki, Tanıma ve Tenfiz)", "Vatandaşlık ve Yabancılar Hukuku"]
+};
+let db;
+const dbReq = indexedDB.open("HakimlikAkilliDB", 1);
+dbReq.onupgradeneeded = e => {
+  const d = e.target.result;
+  if (!d.objectStoreNames.contains("sorular")) d.createObjectStore("sorular", { keyPath: "id", autoIncrement: true });
+  if (!d.objectStoreNames.contains("kartlar")) d.createObjectStore("kartlar", { keyPath: "id", autoIncrement: true });
+};
+dbReq.onsuccess = e => { db = e.target.result; anaSayfaSayacGuncelle(); };
+
+function bildirim(msg) {
+  const t = document.getElementById("toastMsg");
+  t.textContent = msg;
+  t.classList.remove("hidden");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.add("hidden"), 3200);
+}
+
+function anaSayfaSayacGuncelle() {
+  if (!db) return;
+  db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = e => {
+    const tum = e.target.result;
+    const simdi = Date.now();
+    const vadesiGelen = tum.filter(s => !s.nextReview || s.nextReview <= simdi).length;
+    document.getElementById("ozetSayacBanner").textContent = `Toplam ${tum.length} Soru • Tekrar Zamanı Gelen: ${vadesiGelen}`;
+  };
+  gunlukHedefGuncelle(0);
+}
+function gunlukHedefGuncelle(eklenen = 0) {
+  const bugun = new Date().toISOString().slice(0, 10);
+  const kayit = JSON.parse(localStorage.getItem("hakimlik_gunluk_hedef") || '{"tarih":"","cozulen":0,"hedef":50}');
+  if (kayit.tarih !== bugun) {
+    kayit.tarih = bugun;
+    kayit.cozulen = 0;
+  }
+  kayit.cozulen += eklenen;
+  localStorage.setItem("hakimlik_gunluk_hedef", JSON.stringify(kayit));
+
+  const yuzde = Math.min(100, Math.round((kayit.cozulen / kayit.hedef) * 100));
+  document.getElementById("gunlukHedefTxt").textContent = `🔥 Bugünkü Çözüm Hedefi: ${kayit.cozulen} / ${kayit.hedef} Soru (%${yuzde})`;
+  document.getElementById("gunlukHedefFill").style.width = yuzde + "%";
+}
+
+function hedefDegistir() {
+  const kayit = JSON.parse(localStorage.getItem("hakimlik_gunluk_hedef") || '{"tarih":"","cozulen":0,"hedef":50}');
+  const yeni = parseInt(prompt("Günlük çözmek istediğiniz hedef soru sayısını girin:", kayit.hedef));
+  if (yeni && yeni > 0) {
+    kayit.hedef = yeni;
+    localStorage.setItem("hakimlik_gunluk_hedef", JSON.stringify(kayit));
+    gunlukHedefGuncelle(0);
+    bildirim("Günlük hedef güncellendi!");
+  }
+}
+window.addEventListener("load", () => {
+  setTimeout(() => document.getElementById("splashScreen").classList.add("hidden"), 1000);
+  const kayitliProfil = localStorage.getItem("hakimlik_profil");
+  if (kayitliProfil) {
+    document.getElementById("profilImg").src = kayitliProfil;
+    document.getElementById("profilImg").classList.remove("hidden");
+    document.getElementById("profilPlaceholder").classList.add("hidden");
+  }
+  const kayitliKey = localStorage.getItem("hakimlik_gemini_key") || "";
+  if (kayitliKey) {
+    document.getElementById("geminiApiKeyInput").value = kayitliKey;
+    document.getElementById("geminiKeyDurum").textContent = "✅ Kayıtlı Gemini API Anahtarı Aktif";
+  }
+
+  const dersSel = document.getElementById("anDers");
+  const cropSel = document.getElementById("cropDers");
+  const pdfSel = document.getElementById("pdfDersSec");
+  const filtreSel = document.getElementById("soruDersFiltre");
+  const feynSel = document.getElementById("feynDers");
+
+  Object.keys(DERS_KONU).forEach(d => {
+    [dersSel, cropSel, pdfSel, filtreSel, feynSel].forEach(sel => {
+      const o = document.createElement("option");
+      o.value = d; o.textContent = d;
+      sel.appendChild(o);
+    });
+  });
+  konulariGuncelle();
+  document.getElementById("anTarih").valueAsDate = new Date();
+  gunlukHedefGuncelle(0);
+});
+function geminiApiKeyKaydet() {
+  const key = document.getElementById("geminiApiKeyInput").value.trim();
+  if (!key) return bildirim("Lütfen geçerli bir Gemini API anahtarı girin!");
+  localStorage.setItem("hakimlik_gemini_key", key);
+  document.getElementById("geminiKeyDurum").textContent = "✅ Gemini API Anahtarı Kaydedildi!";
+  bildirim("🔑 Gemini API Anahtarı başarıyla kaydedildi!");
+}
+
+function profilYukle(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    localStorage.setItem("hakimlik_profil", ev.target.result);
+    document.getElementById("profilImg").src = ev.target.result;
+    document.getElementById("profilImg").classList.remove("hidden");
+    document.getElementById("profilPlaceholder").classList.add("hidden");
+  };
+  r.readAsDataURL(f);
+}
+
+function ekranGoster(id) {
+  ["viewHome", "viewCrop", "viewSoru", "viewKart", "viewAnaliz", "viewYukle", "viewOgrenme", "viewBagis"].forEach(v => {
+    document.getElementById(v).classList.add("hidden");
+  });
+  document.getElementById(id).classList.remove("hidden");
+}
+
+function anaMenuyeDon() {
+  clearInterval(kronometreTimer);
+  anaSayfaSayacGuncelle();
+  ekranGoster("viewHome");
+}
+</script>
+<script>
+// --- KAMERA İLE SORU ÇEKME & PARMAKLA KIRPMA MOTORU ---
+let cropRect = null, cropDragging = false, cropStart = { x: 0, y: 0 };
+
+function kamerayiAc() {
+  const inp = document.getElementById("kameraInput");
+  inp.value = "";
+  inp.click();
+}
+
+function kameraFotografGeldi(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = document.getElementById("cropImg");
+    img.onload = () => {
+      cropRect = null;
+      cropTuvalHazirla();
+    };
+    img.src = ev.target.result;
+    document.getElementById("cropNot").value = "";
+    ekranGoster("viewCrop");
+  };
+  reader.readAsDataURL(file);
+}
+function cropTuvalHazirla() {
+  const img = document.getElementById("cropImg");
+  const cvs = document.getElementById("cropCanvas");
+  cvs.width = img.clientWidth;
+  cvs.height = img.clientHeight;
+  cvs.style.width = img.clientWidth + "px";
+  cvs.style.height = img.clientHeight + "px";
+  cropCiz();
+}
+
+function cropCiz() {
+  const cvs = document.getElementById("cropCanvas");
+  const ctx = cvs.getContext("2d");
+  ctx.clearRect(0, 0, cvs.width, cvs.height);
+  if (!cropRect || cropRect.w < 10 || cropRect.h < 10) return;
+
+  ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+  ctx.fillRect(0, 0, cvs.width, cvs.height);
+  ctx.clearRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
+  ctx.strokeStyle = "#A855F7";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
+}
+const cropCvs = document.getElementById("cropCanvas");
+cropCvs.addEventListener("pointerdown", e => {
+  const r = cropCvs.getBoundingClientRect();
+  cropDragging = true;
+  cropStart = { x: e.clientX - r.left, y: e.clientY - r.top };
+  cropRect = { x: cropStart.x, y: cropStart.y, w: 0, h: 0 };
+});
+
+cropCvs.addEventListener("pointermove", e => {
+  if (!cropDragging) return;
+  const r = cropCvs.getBoundingClientRect();
+  const curX = Math.max(0, Math.min(cropCvs.width, e.clientX - r.left));
+  const curY = Math.max(0, Math.min(cropCvs.height, e.clientY - r.top));
+  cropRect = {
+    x: Math.min(cropStart.x, curX),
+    y: Math.min(cropStart.y, curY),
+    w: Math.abs(curX - cropStart.x),
+    h: Math.abs(curY - cropStart.y)
+  };
+  cropCiz();
+});
+
+window.addEventListener("pointerup", () => { cropDragging = false; });
+
+function kirpmaSifirla() {
+  cropRect = null;
+  cropCiz();
+  bildirim("Tam fotoğraf seçildi");
+}
+function kirpilaniKaydet(hedefHavuz) {
+  const img = document.getElementById("cropImg");
+  const cvs = document.getElementById("cropCanvas");
+  const outCvs = document.createElement("canvas");
+
+  if (cropRect && cropRect.w > 15 && cropRect.h > 15) {
+    const scaleX = img.naturalWidth / cvs.width;
+    const scaleY = img.naturalHeight / cvs.height;
+    outCvs.width = Math.round(cropRect.w * scaleX);
+    outCvs.height = Math.round(cropRect.h * scaleY);
+    outCvs.getContext("2d").drawImage(
+      img,
+      Math.round(cropRect.x * scaleX), Math.round(cropRect.y * scaleY),
+      outCvs.width, outCvs.height,
+      0, 0, outCvs.width, outCvs.height
+    );
+  } else {
+    outCvs.width = img.naturalWidth;
+    outCvs.height = img.naturalHeight;
+    outCvs.getContext("2d").drawImage(img, 0, 0);
+  }
+
+  const finalDataUrl = outCvs.toDataURL("image/jpeg", 0.9);
+  const ders = document.getElementById("cropDers").value;
+  const not = document.getElementById("cropNot").value.trim();
+
+  const tx = db.transaction("sorular", "readwrite");
+  tx.objectStore("sorular").add({
+    data: finalDataUrl,
+    ders: ders,
+    not: not,
+    normal: true,
+    hatali: hedefHavuz === "HATALI",
+    tekrar: hedefHavuz === "TEKRAR",
+    nextReview: Date.now(),
+    interval: 0
+  });
+  tx.oncomplete = () => {
+    bildirim("📷 Soru kırpıldı ve akıllı tekrar havuzuna kaydedildi!");
+    anaMenuyeDon();
+  };
+}
+</script>
+<script>
+// --- 1., 2. VE 7. MODÜL: GEMİNİ AI RESİM ANALİZİ & AKILLI TEKRAR MOTORU ---
+let tumHavuzSorular = [], aktifSorular = [], soruIndex = 0, aktifMod = "NORMAL";
+let kalemRenk = "#EF4444", cizimYapiliyor = false;
+let cizimHafizasi = {}, aktifCizgi = [];
+let gecenSaniye = 0, kronometreAktif = false, kronometreTimer = null;
+
+function soruModuluAc(mod) {
+  aktifMod = mod;
+  const tx = db.transaction("sorular", "readonly");
+  const req = tx.objectStore("sorular").getAll();
+  req.onsuccess = () => {
+    let liste = req.result;
+    if (mod === "HATALI") liste = liste.filter(x => x.hatali);
+    else if (mod === "TEKRAR") liste = liste.filter(x => x.tekrar);
+    else liste = liste.filter(x => x.normal);
+
+    if (liste.length === 0) {
+      bildirim("Bu havuzda henüz soru yok. Kamerayla çekebilir veya PDF yükleyebilirsiniz.");
+      yukleModuluAc();
+      return;
+    }
+
+    liste.sort((a, b) => (a.nextReview || 0) - (b.nextReview || 0));
+    tumHavuzSorular = liste;
+    document.getElementById("soruDersFiltre").value = "TUMU";
+    aktifSorular = [...tumHavuzSorular];
+    soruIndex = 0;
+
+    document.getElementById("soruBaslik").textContent = mod === "HATALI" ? "Hatalı Sorular" : (mod === "TEKRAR" ? "Tekrar Et" : "Akıllı Soru Çöz");
+    const b1 = document.getElementById("btnHavuz1");
+    const b2 = document.getElementById("btnHavuz2");
+    if (mod === "HATALI") { b1.textContent = "✓ Öğrendim"; b2.classList.add("hidden"); }
+    else if (mod === "TEKRAR") { b1.textContent = "✓ Tamam"; b2.classList.add("hidden"); }
+    else { b1.textContent = "⚠ Hatalı"; b2.classList.remove("hidden"); }
+
+    ekranGoster("viewSoru");
+    soruGoster();
+    kronometreBaslat();
+  };
+}
+function dersFiltresiUygula() {
+  const secilen = document.getElementById("soruDersFiltre").value;
+  if (secilen === "TUMU") {
+    aktifSorular = [...tumHavuzSorular];
+  } else {
+    const suzulen = tumHavuzSorular.filter(s => s.ders === secilen);
+    if (!suzulen.length) {
+      bildirim(`"${secilen}" dersine ait soru bulunamadı.`);
+      document.getElementById("soruDersFiltre").value = "TUMU";
+      return;
+    }
+    aktifSorular = suzulen;
+  }
+  soruIndex = 0;
+  soruGoster();
+}
+
+function soruGoster() {
+  const s = aktifSorular[soruIndex];
+  document.getElementById("soruSayac").textContent = `${soruIndex + 1} / ${aktifSorular.length}`;
+  document.getElementById("geminiSonucPanel").classList.add("hidden");
+
+  const notBanner = document.getElementById("soruNotBanner");
+  if (s.not) { notBanner.textContent = "💡 Not / Cevap: " + s.not; notBanner.classList.remove("hidden"); }
+  else notBanner.classList.add("hidden");
+
+  const img = document.getElementById("soruImg");
+  img.onload = () => tuvalHizalaVeCiz(s.id);
+  img.src = s.data;
+}
+// --- RESİM FORMATINDAKİ SORUYU GEMİNİ AI İLE ANALİZ ETME ---
+async function geminiIleSoruyuAnalizEt() {
+  const apiKey = (localStorage.getItem("hakimlik_gemini_key") || "").trim();
+  if (!apiKey) {
+    bildirim("🔑 Önce 06. Modülden Gemini API Anahtarınızı girmelisiniz!");
+    yukleModuluAc();
+    return;
+  }
+
+  const s = aktifSorular[soruIndex];
+  if (!s || !s.data) return;
+
+  const panel = document.getElementById("geminiSonucPanel");
+  const metinBox = document.getElementById("geminiSonucMetin");
+  const btn = document.getElementById("btnGeminiAnaliz");
+
+  panel.classList.remove("hidden");
+  metinBox.textContent = "⏳ Gemini AI görseldeki soruyu okuyor, şıkları analiz ediyor ve konuyu özetliyor...";
+  btn.disabled = true;
+
+  try {
+    const match = s.data.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+    if (!match) throw new Error("Görsel formatı okunamadı.");
+    const mimeType = match[1];
+    const base64Data = match[2];
+
+    const promptMetni = "Sen uzman bir Türkiye Hakimlik Sınavı (Adli ve İdari Yargı) hocasısın. Ekteki resim formatındaki soruyu dikkatlice oku ve öğrenciye konuyu sıfırdan öğretir gibi şu başlıklarla açıkla:\n"
+      + "1. DOĞRU CEVAP VE KISA GEREKÇESİ:\n"
+      + "2. ŞIKLARIN TEK TEK ANALİZİ (Diğer şıklar neden yanlış?):\n"
+      + "3. KONU ANLATIMI VE İLGİLİ KANUN MADDESİ / KURAL:\n"
+      + "4. SINAVDA KARIŞTIRILMAMASI GEREKEN ALTIN İPUCU:";
+
+    const url = `https://googleapis.com{encodeURIComponent(apiKey)}`;
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{
+          parts: [
+            { text: promptMetni },
+            { inline_data: { mime_type: mimeType, data: base64Data } }
+          ]
+        }]
+      })
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error?.message || "Gemini API bağlantısında hata oluştu.");
+    }
+
+    const cevap = data.candidates?.[0]?.content?.parts?.[0]?.text || "Yanıt alınamadı.";
+    metinBox.textContent = cevap;
+    bildirim("✨ Gemini AI analizi hazır!");
+  } catch (err) {
+    metinBox.textContent = "❌ Hata: " + err.message + "\n\n(API anahtarınızın doğru olduğundan ve internet bağlantınızdan emin olun.)";
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function geminiCevabiNotaKaydet() {
+  const s = aktifSorular[soruIndex];
+  const cevap = document.getElementById("geminiSonucMetin").textContent.trim();
+  if (!cevap || cevap.startsWith("⏳") || cevap.startsWith("❌")) return;
+  s.not = cevap.slice(0, 450) + (cevap.length > 450 ? "..." : "");
+  db.transaction("sorular", "readwrite").objectStore("sorular").put(s);
+  const notBanner = document.getElementById("soruNotBanner");
+  notBanner.textContent = "💡 Not / Cevap: " + s.not;
+  notBanner.classList.remove("hidden");
+  bildirim("💾 Gemini açıklaması bu sorunun notuna kaydedildi!");
+}
+
+function geminiCevabiSesliOku() {
+  const metin = document.getElementById("geminiSonucMetin").textContent.trim();
+  if (!metin || !("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(metin);
+  u.lang = "tr-TR";
+  window.speechSynthesis.speak(u);
+  bildirim("🔊 Gemini açıklaması sesli okunuyor...");
+}
+function akilliTekrarPuanla(seviye) {
+  const s = aktifSorular[soruIndex];
+  const birGunMs = 24 * 60 * 60 * 1000;
+  if (seviye === "ZOR") {
+    s.interval = 0;
+    s.nextReview = Date.now() - 1000;
+    s.hatali = true;
+    bildirim("🔴 Zor işaretlendi: Hatalı havuzuna eklendi ve yakında tekrar sorulacak!");
+  } else if (seviye === "ORTA") {
+    s.interval = 1;
+    s.nextReview = Date.now() + birGunMs;
+    bildirim("🟡 Orta işaretlendi: 1 gün sonra tekrar karşına çıkacak.");
+  } else {
+    s.interval = Math.max(4, (s.interval || 1) * 2);
+    s.nextReview = Date.now() + (s.interval * birGunMs);
+    bildirim(`🟢 Kolay işaretlendi: ${s.interval} gün sonra tekrar edilecek.`);
+  }
+  gunlukHedefGuncelle(1);
+  db.transaction("sorular", "readwrite").objectStore("sorular").put(s);
+  soruDegistir(1);
+}
+
+function tuvalHizalaVeCiz(soruId) {
+  const img = document.getElementById("soruImg");
+  const cvs = document.getElementById("drawCanvas");
+  cvs.width = img.clientWidth;
+  cvs.height = img.clientHeight;
+  cvs.style.width = img.clientWidth + "px";
+  cvs.style.height = img.clientHeight + "px";
+  const ctx = cvs.getContext("2d");
+  ctx.clearRect(0, 0, cvs.width, cvs.height);
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+
+  const kayit = cizimHafizasi[soruId] || [];
+  kayit.forEach(cizgi => {
+    if (cizgi.pts.length < 2) return;
+    ctx.strokeStyle = cizgi.renk;
+    ctx.beginPath();
+    ctx.moveTo(cizgi.pts[0].x * cvs.width, cizgi.pts[0].y * cvs.height);
+    for (let i = 1; i < cizgi.pts.length; i++) {
+      ctx.lineTo(cizgi.pts[i].x * cvs.width, cizgi.pts[i].y * cvs.height);
+    }
+    ctx.stroke();
+  });
+}
+
+const drawCvs = document.getElementById("drawCanvas");
+function getPt(e) {
+  const r = drawCvs.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / drawCvs.width, y: (e.clientY - r.top) / drawCvs.height, px: e.clientX - r.left, py: e.clientY - r.top };
+}
+
+drawCvs.addEventListener("pointerdown", e => {
+  cizimYapiliyor = true;
+  const pt = getPt(e);
+  const sId = aktifSorular[soruIndex].id;
+  if (!cizimHafizasi[sId]) cizimHafizasi[sId] = [];
+  aktifCizgi = { renk: kalemRenk, pts: [{ x: pt.x, y: pt.y }] };
+  cizimHafizasi[sId].push(aktifCizgi);
+  const ctx = drawCvs.getContext("2d");
+  ctx.strokeStyle = kalemRenk; ctx.lineWidth = 3; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(pt.px, pt.py);
+});
+
+drawCvs.addEventListener("pointermove", e => {
+  if (!cizimYapiliyor) return;
+  const pt = getPt(e);
+  aktifCizgi.pts.push({ x: pt.x, y: pt.y });
+  const ctx = drawCvs.getContext("2d");
+  ctx.lineTo(pt.px, pt.py); ctx.stroke();
+});
+
+window.addEventListener("pointerup", () => { cizimYapiliyor = false; });
+
+function kalemRenkSec(r) { kalemRenk = r; bildirim("Kalem rengi değiştirildi"); }
+function cizimiTemizle() {
+  const sId = aktifSorular[soruIndex].id;
+  delete cizimHafizasi[sId];
+  tuvalHizalaVeCiz(sId);
+  bildirim("Çizimler silindi");
+}
+
+function soruDegistir(yon) {
+  let yeni = soruIndex + yon;
+  if (yeni < 0) return bildirim("İlk sorudasınız");
+  if (yeni >= aktifSorular.length) { bildirim("Tüm sorular bitti, başa dönüldü"); yeni = 0; }
+  soruIndex = yeni;
+  soruGoster();
+}
+
+function havuzAksiyon1() {
+  const s = aktifSorular[soruIndex];
+  const store = db.transaction("sorular", "readwrite").objectStore("sorular");
+  if (aktifMod === "NORMAL") {
+    s.hatali = true; store.put(s); bildirim("Hatalı sorular havuzuna eklendi!");
+  } else if (aktifMod === "HATALI") {
+    s.hatali = false; store.put(s); aktifSorular.splice(soruIndex, 1);
+    if (aktifSorular.length === 0) return anaMenuyeDon();
+    if (soruIndex >= aktifSorular.length) soruIndex = 0;
+    soruGoster(); bildirim("Hatalı listesinden çıkarıldı!");
+  } else {
+    s.tekrar = false; store.put(s); aktifSorular.splice(soruIndex, 1);
+    if (aktifSorular.length === 0) return anaMenuyeDon();
+    if (soruIndex >= aktifSorular.length) soruIndex = 0;
+    soruGoster(); bildirim("Tekrar listesinden çıkarıldı!");
+  }
+}
+// --- RESİM FORMATINDAKİ SORUYU GEMİNİ AI İLE ANALİZ ETME ---
+async function geminiIleSoruyuAnalizEt() {
+  const apiKey = (localStorage.getItem("hakimlik_gemini_key") || "").trim();
+  if (!apiKey) {
+    bildirim("🔑 Önce 06. Modülden Gemini API Anahtarınızı girmelisiniz!");
+    yukleModuluAc();
+    return;
+  }
+
+  const s = aktifSorular[soruIndex];
+  if (!s || !s.data) return;
+
+  const panel = document.getElementById("geminiSonucPanel");
+  const metinBox = document.getElementById("geminiSonucMetin");
+  const btn = document.getElementById("btnGeminiAnaliz");
+
+  panel.classList.remove("hidden");
+  metinBox.textContent = "⏳ Gemini AI görseldeki soruyu okuyor, şıkları analiz ediyor ve konuyu özetliyor...";
+  btn.disabled = true;
+
+  try {
+    const match = s.data.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+    if (!match) throw new Error("Görsel formatı okunamadı.");
+    const mimeType = match[1];
+    const base64Data = match[2];
+
+    const promptMetni = "Sen uzman bir Türkiye Hakimlik Sınavı (Adli ve İdari Yargı) hocasısın. Ekteki resim formatındaki soruyu dikkatlice oku ve öğrenciye konuyu sıfırdan öğretir gibi şu başlıklarla açıkla:\n"
+      + "1. DOĞRU CEVAP VE KISA GEREKÇESİ:\n"
+      + "2. ŞIKLARIN TEK TEK ANALİZİ (Diğer şıklar neden yanlış?):\n"
+      + "3. KONU ANLATIMI VE İLGİLİ KANUN MADDESİ / KURAL:\n"
+      + "4. SINAVDA KARIŞTIRILMAMASI GEREKEN ALTIN İPUCU:";
+
+    const url = "https://googleapis.com" + encodeURIComponent(apiKey);
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{
+          parts: [
+            { text: promptMetni },
+            { inline_data: { mime_type: mimeType, data: base64Data } }
+          ]
+        }]
+      })
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error?.message || "Gemini API bağlantısında hata oluştu.");
+    }
+
+    const cevap = data.candidates?.[0]?.content?.parts?.[0]?.text || "Yanıt alınamadı.";
+    metinBox.textContent = cevap;
+    bildirim("✨ Gemini AI analizi hazır!");
+  } catch (err) {
+    metinBox.textContent = "❌ Hata: " + err.message + "\n\n(API anahtarınızın doğru olduğundan ve internet bağlantınızdan emin olun.)";
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function geminiCevabiNotaKaydet() {
+  const s = aktifSorular[soruIndex];
+  const cevap = document.getElementById("geminiSonucMetin").textContent.trim();
+  if (!cevap || cevap.startsWith("⏳") || cevap.startsWith("❌")) return;
+  s.not = cevap.slice(0, 450) + (cevap.length > 450 ? "..." : "");
+  db.transaction("sorular", "readwrite").objectStore("sorular").put(s);
+  const notBanner = document.getElementById("soruNotBanner");
+  notBanner.textContent = "💡 Not / Cevap: " + s.not;
+  notBanner.classList.remove("hidden");
+  bildirim("💾 Gemini açıklaması bu sorunun notuna kaydedildi!");
+}
+
+function geminiCevabiSesliOku() {
+  const metin = document.getElementById("geminiSonucMetin").textContent.trim();
+  if (!metin || !("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(metin);
+  u.lang = "tr-TR";
+  window.speechSynthesis.speak(u);
+  bildirim("🔊 Gemini açıklaması sesli okunuyor...");
+}
+
+function havuzAksiyon2() {
+  const s = aktifSorular[soruIndex];
+  s.tekrar = true;
+  db.transaction("sorular", "readwrite").objectStore("sorular").put(s);
+  bildirim("Tekrar Et havuzuna eklendi!");
+}
+
+function kronometreBaslat() {
+  clearInterval(kronometreTimer);
+  gecenSaniye = 0; kronometreAktif = true;
+  kronometreTimer = setInterval(() => {
+    if (!kronometreAktif) return;
+    gecenSaniye++;
+    const dk = String(Math.floor(gecenSaniye / 60)).padStart(2, "0");
+    const sn = String(gecenSaniye % 60).padStart(2, "0");
+    document.getElementById("kronometreTxt").textContent = `⏱ ${dk}:${sn}`;
+  }, 1000);
+}
+function kronometreToggle() { kronometreAktif = !kronometreAktif; }
+function kronometreSifirla() { gecenSaniye = 0; document.getElementById("kronometreTxt").textContent = "⏱ 00:00"; }
+</script>
+<script>
+// --- 3. MODÜL: BİLGİ KARTLARI ---
+let aktifKartlar = [], kartIndex = 0, kartArka = false;
+
+function kartModuluAc() {
+  const req = db.transaction("kartlar", "readonly").objectStore("kartlar").getAll();
+  req.onsuccess = () => {
+    if (req.result.length === 0) {
+      bildirim("Henüz bilgi kartı yok. 06. Modülden ekleyebilirsiniz.");
+      yukleModuluAc();
+      return;
+    }
+    aktifKartlar = req.result.sort(() => Math.random() - 0.5);
+    kartIndex = 0; kartArka = false;
+    ekranGoster("viewKart");
+    kartGoster();
+  };
+}
+function kartGoster() {
+  const k = aktifKartlar[kartIndex];
+  document.getElementById("kartSayac").textContent = `Kart: ${kartIndex + 1} / ${aktifKartlar.length} - ${kartArka ? "ARKA YÜZ" : "ÖN YÜZ"}`;
+  document.getElementById("kartImg").src = kartArka ? k.arka : k.on;
+}
+function kartiCevir() { kartArka = !kartArka; kartGoster(); }
+function kartDegistir(yon) {
+  let yeni = kartIndex + yon;
+  if (yeni < 0) return bildirim("İlk karttasınız");
+  if (yeni >= aktifKartlar.length) { bildirim("Başa dönüldü"); yeni = 0; }
+  kartIndex = yeni; kartArka = false; kartGoster();
+}
+// --- 4. VE 5. MODÜL: HATA ANALİZİ & GRAFİKLER ---
+function konulariGuncelle() {
+  const d = document.getElementById("anDers").value;
+  const kSel = document.getElementById("anKonu");
+  kSel.innerHTML = "";
+  (DERS_KONU[d] || []).forEach(k => {
+    const o = document.createElement("option");
+    o.value = k; o.textContent = k; kSel.appendChild(o);
+  });
+}
+
+function analizModuluAc(sekme) {
+  ekranGoster("viewAnaliz");
+  analizSekmeSec(sekme);
+  analizYenile();
+}
+
+function analizSekmeSec(no) {
+  [1, 2, 3].forEach(i => {
+    document.getElementById("tabBtn" + i).classList.toggle("active", i === no);
+    document.getElementById("tabContent" + i).classList.toggle("hidden", i !== no);
+  });
+}
+
+function analizKaydet() {
+  const tarih = document.getElementById("anTarih").value || new Date().toISOString().slice(0, 10);
+  const ders = document.getElementById("anDers").value;
+  const konu = document.getElementById("anKonu").value;
+  const coz = parseInt(document.getElementById("anCozulen").value) || 0;
+  const hat = parseInt(document.getElementById("anHatali").value) || 0;
+  let bil = parseInt(document.getElementById("anBilgi").value) || 0;
+  const dik = parseInt(document.getElementById("anDikkat").value) || 0;
+
+  if (coz <= 0) return bildirim("Çözülen soru 0'dan büyük olmalı!");
+  if (hat > coz) return bildirim("Hatalı soru çözülen sorudan fazla olamaz!");
+  if (hat > 0 && (bil + dik) < hat) bil += (hat - (bil + dik));
+  if ((bil + dik) > hat) return bildirim("Bilgi + Dikkat toplamı hatalı sayısını geçemez!");
+
+  const kayitlar = JSON.parse(localStorage.getItem("hakimlik_analiz") || "[]");
+  kayitlar.push({ id: Date.now(), tarih, ders, konu, coz, hat, bil, dik });
+  localStorage.setItem("hakimlik_analiz", JSON.stringify(kayitlar));
+  gunlukHedefGuncelle(coz);
+  bildirim("Çalışma kaydı eklendi ve grafikler güncellendi!");
+  analizYenile();
+}
+
+function kayitSil(id) {
+  let kayitlar = JSON.parse(localStorage.getItem("hakimlik_analiz") || "[]");
+  kayitlar = kayitlar.filter(k => k.id !== id);
+  localStorage.setItem("hakimlik_analiz", JSON.stringify(kayitlar));
+  bildirim("Kayıt silindi!");
+  analizYenile();
+}
+function analizYenile() {
+  const kayitlar = JSON.parse(localStorage.getItem("hakimlik_analiz") || "[]");
+  const tbKonu = document.querySelector("#tblKonu tbody");
+  const tbDers = document.querySelector("#tblDers tbody");
+  const tbGecmis = document.querySelector("#tblGecmis tbody");
+  tbKonu.innerHTML = ""; tbDers.innerHTML = ""; tbGecmis.innerHTML = "";
+
+  let topCoz = 0, topHat = 0, topBil = 0, topDik = 0;
+  const dersMap = {}, konuMap = {}, tarihMap = {};
+
+  kayitlar.forEach(k => {
+    topCoz += k.coz; topHat += k.hat; topBil += k.bil; topDik += k.dik;
+    if (!dersMap[k.ders]) dersMap[k.ders] = { coz: 0, hat: 0, bil: 0, dik: 0 };
+    dersMap[k.ders].coz += k.coz; dersMap[k.ders].hat += k.hat; dersMap[k.ders].bil += k.bil; dersMap[k.ders].dik += k.dik;
+
+    const kKey = k.ders + "|" + k.konu;
+    if (!konuMap[kKey]) konuMap[kKey] = { ders: k.ders, konu: k.konu, coz: 0, hat: 0 };
+    konuMap[kKey].coz += k.coz; konuMap[kKey].hat += k.hat;
+
+    if (!tarihMap[k.tarih]) tarihMap[k.tarih] = { coz: 0, hat: 0 };
+    tarihMap[k.tarih].coz += k.coz; tarihMap[k.tarih].hat += k.hat;
+
+    tbGecmis.innerHTML += `<tr><td>${k.tarih}</td><td>${k.ders}</td><td>${k.konu}</td><td>${k.coz}</td><td>${k.hat}</td><td>${k.bil}</td><td>${k.dik}</td><td><button class="btn btn-red" style="padding:3px 7px;" onclick="kayitSil(${k.id})">X</button></td></tr>`;
+  });
+
+  Object.values(konuMap).forEach(x => {
+    const oran = x.coz ? ((x.hat / x.coz) * 100).toFixed(1) : 0;
+    const badge = oran >= 25 ? `<span class="badge bg-red">Zayıf</span>` : (oran >= 10 ? `<span class="badge bg-yellow">Gelişmeli</span>` : `<span class="badge bg-green">Hakim</span>`);
+    tbKonu.innerHTML += `<tr><td>${x.ders}</td><td>${x.konu}</td><td>${x.coz}</td><td>${x.hat}</td><td>%${oran}</td><td>${badge}</td></tr>`;
+  });
+
+  Object.entries(dersMap).forEach(([ders, d]) => {
+    const oran = d.coz ? ((d.hat / d.coz) * 100).toFixed(1) : 0;
+    const bY = d.hat ? ((d.bil / d.hat) * 100).toFixed(1) : 0;
+    const dY = d.hat ? ((d.dik / d.hat) * 100).toFixed(1) : 0;
+    const onc = oran >= 25 ? `<span class="badge bg-red">Acil Tekrar</span>` : (oran >= 10 ? `<span class="badge bg-yellow">Orta Risk</span>` : `<span class="badge bg-green">İyi</span>`);
+    tbDers.innerHTML += `<tr><td>${ders}</td><td>${d.coz}</td><td>${d.hat}</td><td>%${oran}</td><td>%${bY} (${d.bil})</td><td>%${dY} (${d.dik})</td><td>${onc}</td></tr>`;
+  });
+
+  const basari = topCoz ? (((topCoz - topHat) / topCoz) * 100).toFixed(1) : 0;
+  const bOran = topHat ? ((topBil / topHat) * 100).toFixed(1) : 0;
+  const dOran = topHat ? ((topDik / topHat) * 100).toFixed(1) : 0;
+  document.getElementById("genelOzetBox").innerHTML = `
+    <strong style="color:var(--accent);">GENEL İSTATİSTİK ÖZETİ</strong><br>
+    • Toplam Soru: <b>${topCoz}</b> | Doğru: <b>${topCoz - topHat}</b> | Genel Başarı: <b>%${basari}</b><br>
+    • Bilgi Eksikliği: <b>%${bOran} (${topBil} soru)</b> | Dikkat Eksikliği: <b>%${dOran} (${topDik} soru)</b>
+  `;
+
+  grafikCiz(topBil, topDik, tarihMap);
+}
+function grafikCiz(topBil, topDik, tarihMap) {
+  const c = document.getElementById("grafikCanvas");
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, c.width, c.height);
+
+  const tot = topBil + topDik;
+  const cx = 140, cy = 130, r = 80;
+  if (tot > 0) {
+    const aBil = (topBil / tot) * Math.PI * 2;
+    ctx.fillStyle = "#EF4444";
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, 0, aBil); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#00A8E8";
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, aBil, Math.PI * 2); ctx.closePath(); ctx.fill();
+  } else {
+    ctx.strokeStyle = "#2E3648"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.fillStyle = "#FFF"; ctx.font = "bold 13px sans-serif";
+  ctx.fillText(`■ Bilgi Eksiği: ${topBil}`, 50, 240);
+  ctx.fillStyle = "#7DD3FC";
+  ctx.fillText(`■ Dikkat Eksiği: ${topDik}`, 50, 260);
+
+  const pts = Object.entries(tarihMap).sort().map(([t, v]) => ({ t: t.slice(5), y: v.coz ? ((v.coz - v.hat) / v.coz) * 100 : 0 }));
+  const gx = 320, gy = 30, gw = 520, gh = 200;
+  ctx.strokeStyle = "#2E3648"; ctx.lineWidth = 1;
+  ctx.strokeRect(gx, gy, gw, gh);
+  if (pts.length > 0) {
+    ctx.strokeStyle = "#F59E0B"; ctx.lineWidth = 3;
+    ctx.beginPath();
+    pts.forEach((p, idx) => {
+      const px = gx + (pts.length > 1 ? (idx / (pts.length - 1)) * (gw - 40) + 20 : gw / 2);
+      const py = gy + gh - (p.y / 100) * (gh - 30) - 15;
+      if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    pts.forEach((p, idx) => {
+      const px = gx + (pts.length > 1 ? (idx / (pts.length - 1)) * (gw - 40) + 20 : gw / 2);
+      const py = gy + gh - (p.y / 100) * (gh - 30) - 15;
+      ctx.fillStyle = "#22C55E";
+      ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#FFF"; ctx.font = "11px sans-serif";
+      ctx.fillText(`${p.t} (%${Math.round(p.y)})`, px - 22, py - 10);
+    });
+  }
+}
+</script>
+<script>
+// --- 09. MODÜL: BİLİMSEL ÖĞRENME STÜDYOSU (POMODORO, FEYNMAN, CORNELL, LEITNER) ---
+let pomoSure = 25 * 60, pomoKalan = 25 * 60, pomoTimer = null, pomoOturum = 0;
+
+function ogrenmeModuluAc() {
+  ekranGoster("viewOgrenme");
+  studyoSekmeSec(1);
+  feynmanListele();
+  cornellListele();
+  leitnerGuncelle();
+}
+
+function studyoSekmeSec(no) {
+  [1, 2, 3, 4].forEach(i => {
+    document.getElementById("stTab" + i).classList.toggle("active", i === no);
+    document.getElementById("stContent" + i).classList.toggle("hidden", i !== no);
+  });
+  if (no === 4) leitnerGuncelle();
+}
+
+function pomoModSec(dk, baslik) {
+  clearInterval(pomoTimer); pomoTimer = null;
+  pomoSure = dk * 60; pomoKalan = pomoSure;
+  document.getElementById("pomoModBaslik").textContent = baslik;
+  pomoEkranYaz();
+}
+
+function pomoEkranYaz() {
+  const dk = String(Math.floor(pomoKalan / 60)).padStart(2, "0");
+  const sn = String(pomoKalan % 60).padStart(2, "0");
+  document.getElementById("pomoSayacTxt").textContent = `${dk}:${sn}`;
+}
+
+function pomoBaslat() {
+  if (pomoTimer) return;
+  pomoTimer = setInterval(() => {
+    if (pomoKalan > 0) {
+      pomoKalan--;
+      pomoEkranYaz();
+    } else {
+      clearInterval(pomoTimer); pomoTimer = null;
+      pomoOturum++;
+      document.getElementById("pomoOturumSayi").textContent = `Tamamlanan Odak Oturumu: ${pomoOturum}`;
+      bildirim("🍅 Pomodoro süresi tamamlandı! Harika odaklandın.");
+    }
+  }, 1000);
+}
+
+function pomoDurdur() { clearInterval(pomoTimer); pomoTimer = null; }
+function pomoSifirla() { clearInterval(pomoTimer); pomoTimer = null; pomoKalan = pomoSure; pomoEkranYaz(); }
+function metniSesliOku(elementId) {
+  const metin = document.getElementById(elementId).value.trim();
+  if (!metin) return bildirim("Sesli okunacak bir metin yazın!");
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(metin);
+    u.lang = "tr-TR";
+    window.speechSynthesis.speak(u);
+    bildirim("🔊 Türkçe sesli okuma başlatıldı...");
+  } else {
+    bildirim("Cihaz tarayıcısı sesli okumayı desteklemiyor.");
+  }
+}
+
+function feynmanKaydet() {
+  const ders = document.getElementById("feynDers").value;
+  const baslik = document.getElementById("feynBaslik").value.trim();
+  const metin = document.getElementById("feynMetin").value.trim();
+  if (!baslik || !metin) return bildirim("Lütfen başlık ve sade anlatım metnini doldurun!");
+
+  const liste = JSON.parse(localStorage.getItem("hakimlik_feynman") || "[]");
+  liste.unshift({ id: Date.now(), ders, baslik, metin, kutu: 1 });
+  localStorage.setItem("hakimlik_feynman", JSON.stringify(liste));
+
+  document.getElementById("feynBaslik").value = "";
+  document.getElementById("feynMetin").value = "";
+  bildirim("💡 Feynman özeti kaydedildi ve Leitner Kutu 1'e eklendi!");
+  feynmanListele();
+}
+
+function feynmanListele() {
+  const liste = JSON.parse(localStorage.getItem("hakimlik_feynman") || "[]");
+  const alan = document.getElementById("feynListe");
+  alan.innerHTML = liste.map(x => `
+    <div style="background:#141821; border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:8px;">
+      <div style="display:flex; justify-content:space-between; font-size:12px; color:#5EEAD4; font-weight:700;">
+        <span>${x.ders} • ${x.baslik}</span>
+        <span>Leitner Kutu ${x.kutu}</span>
+      </div>
+      <div style="font-size:12px; color:#E2E8F0; margin-top:5px;">${x.metin}</div>
+    </div>
+  `).join("");
+}
+function cornellKaydet() {
+  const baslik = document.getElementById("corBaslik").value.trim();
+  const sorular = document.getElementById("corSorular").value.trim();
+  const notlar = document.getElementById("corNotlar").value.trim();
+  const ozet = document.getElementById("corOzet").value.trim();
+  if (!baslik || !notlar) return bildirim("Lütfen konu başlığı ve detaylı notları girin!");
+
+  const liste = JSON.parse(localStorage.getItem("hakimlik_cornell") || "[]");
+  liste.unshift({ id: Date.now(), baslik, sorular, notlar, ozet });
+  localStorage.setItem("hakimlik_cornell", JSON.stringify(liste));
+
+  ["corBaslik", "corSorular", "corNotlar", "corOzet"].forEach(id => document.getElementById(id).value = "");
+  bildirim("📝 Cornell çalışma sayfası kaydedildi!");
+  cornellListele();
+}
+
+function cornellListele() {
+  const liste = JSON.parse(localStorage.getItem("hakimlik_cornell") || "[]");
+  document.getElementById("corListe").innerHTML = liste.map(c => `
+    <div style="background:#141821; border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:8px;">
+      <strong style="color:var(--accent); font-size:13px;">${c.baslik}</strong>
+      <div style="font-size:12px; color:var(--muted); margin-top:4px;"><b>Anahtar Sorular:</b> ${c.sorular || "-"}</div>
+      <div style="font-size:12px; color:#FFF; margin-top:4px;">${c.notlar}</div>
+      ${c.ozet ? `<div style="font-size:11px; color:var(--green); margin-top:5px;"><b>Özet:</b> ${c.ozet}</div>` : ""}
+    </div>
+  `).join("");
+}
+
+let aktifLeitnerKart = null;
+function leitnerGuncelle() {
+  const liste = JSON.parse(localStorage.getItem("hakimlik_feynman") || "[]");
+  [1, 2, 3, 4, 5].forEach(k => {
+    document.getElementById("lBox" + k).textContent = liste.filter(x => x.kutu === k).length;
+  });
+
+  if (!liste.length) {
+    document.getElementById("leitnerSoruTxt").textContent = "Tekrar edilecek kart bulunmuyor. Feynman sekmesinden kavram ekleyebilirsiniz.";
+    ["leitnerCevapTxt", "btnLeitnerGoster", "btnLeitnerBilemedim", "btnLeitnerBildim"].forEach(id => document.getElementById(id).classList.add("hidden"));
+    return;
+  }
+
+  liste.sort((a, b) => a.kutu - b.kutu);
+  aktifLeitnerKart = liste[0];
+  document.getElementById("leitnerSoruTxt").textContent = `[Kutu ${aktifLeitnerKart.kutu} • ${aktifLeitnerKart.ders}] "${aktifLeitnerKart.baslik}" kavramını kendi cümlelerinle açıkla!`;
+  document.getElementById("leitnerCevapTxt").textContent = aktifLeitnerKart.metin;
+  document.getElementById("leitnerCevapTxt").classList.add("hidden");
+  document.getElementById("btnLeitnerGoster").classList.remove("hidden");
+  document.getElementById("btnLeitnerBilemedim").classList.add("hidden");
+  document.getElementById("btnLeitnerBildim").classList.add("hidden");
+}
+
+function leitnerCevapAc() {
+  document.getElementById("leitnerCevapTxt").classList.remove("hidden");
+  document.getElementById("btnLeitnerGoster").classList.add("hidden");
+  document.getElementById("btnLeitnerBilemedim").classList.remove("hidden");
+  document.getElementById("btnLeitnerBildim").classList.remove("hidden");
+}
+
+function leitnerCevapla(bildiMi) {
+  if (!aktifLeitnerKart) return;
+  const liste = JSON.parse(localStorage.getItem("hakimlik_feynman") || "[]");
+  const hedef = liste.find(x => x.id === aktifLeitnerKart.id);
+  if (hedef) {
+    hedef.kutu = bildiMi ? Math.min(5, hedef.kutu + 1) : 1;
+    localStorage.setItem("hakimlik_feynman", JSON.stringify(liste));
+    bildirim(bildiMi ? `✅ Kutu ${hedef.kutu} seviyesine yükseldi!` : "❌ Kutu 1'e geri alındı, yarın tekrar sorulacak.");
+  }
+  leitnerGuncelle();
+}
+</script>
+<script>
+// --- 6. MODÜL: PDF BÖLME, ANKİDROİD AKTARIM & TOPLU YÜKLEME ---
+function yukleModuluAc() { ekranGoster("viewYukle"); }
+
+async function pdfIsleVeAktar() {
+  const fileInput = document.getElementById("pdfInput");
+  const durum = document.getElementById("pdfDurum");
+  const btn = document.getElementById("btnPdfIsle");
+  const ikiyeBol = document.getElementById("chkPdfIkiyeBol").checked;
+  const seciliDers = document.getElementById("pdfDersSec").value;
+
+  if (!fileInput.files.length) return bildirim("Lütfen önce bir PDF dosyası seçin!");
+  if (!window.pdfjsLib) return bildirim("PDF motoru yükleniyor, internet bağlantısını kontrol edip tekrar deneyin.");
+
+  btn.disabled = true;
+  durum.textContent = "⏳ PDF sayfaları işleniyor, lütfen bekleyin...";
+
+  try {
+    const file = fileInput.files[0];
+    const arrayBuffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    let eklenenSayi = 0;
+
+    for (let i = 1; i <= pdf.numPages; i++) {
+      durum.textContent = `⏳ Sayfa ${i} / ${pdf.numPages} JPG olarak bölünüyor...`;
+      const page = await pdf.getPage(i);
+      const viewport = page.getViewport({ scale: 2.0 });
+      const canvas = document.createElement("canvas");
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport }).promise;
+
+      if (ikiyeBol) {
+        const halfW = Math.floor(canvas.width / 2);
+        const cL = document.createElement("canvas");
+        cL.width = halfW; cL.height = canvas.height;
+        cL.getContext("2d").drawImage(canvas, 0, 0, halfW, canvas.height, 0, 0, halfW, canvas.height);
+
+        const cR = document.createElement("canvas");
+        cR.width = canvas.width - halfW; cR.height = canvas.height;
+        cR.getContext("2d").drawImage(canvas, halfW, 0, canvas.width - halfW, canvas.height, 0, 0, canvas.width - halfW, canvas.height);
+
+        await veritabaninaSoruEkle(cL.toDataURL("image/jpeg", 0.92), seciliDers);
+        await veritabaninaSoruEkle(cR.toDataURL("image/jpeg", 0.92), seciliDers);
+        eklenenSayi += 2;
+      } else {
+        await veritabaninaSoruEkle(canvas.toDataURL("image/jpeg", 0.92), seciliDers);
+        eklenenSayi += 1;
+      }
+    }
+
+    durum.textContent = `✅ Tamamlandı! Toplam ${eklenenSayi} adet JPG soru görseli (${seciliDers}) 1. Modüle aktarıldı.`;
+    bildirim(`Başarılı! ${eklenenSayi} soru eklendi.`);
+  } catch (err) {
+    durum.textContent = "❌ Hata: " + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+function veritabaninaSoruEkle(dataUrl, dersAdi = "") {
+  return new Promise(resolve => {
+    const tx = db.transaction("sorular", "readwrite");
+    tx.objectStore("sorular").add({ data: dataUrl, ders: dersAdi, normal: true, hatali: false, tekrar: false, nextReview: Date.now(), interval: 0 });
+    tx.oncomplete = () => resolve();
+  });
+}
+
+function topluGorselEkle(e, hedef) {
+  const files = Array.from(e.target.files);
+  if (!files.length) return;
+  let sayac = 0;
+  files.forEach(f => {
+    const r = new FileReader();
+    r.onload = ev => {
+      const tx = db.transaction("sorular", "readwrite");
+      tx.objectStore("sorular").add({
+        data: ev.target.result,
+        normal: hedef === "NORMAL",
+        hatali: hedef === "HATALI",
+        tekrar: hedef === "TEKRAR",
+        nextReview: Date.now(),
+        interval: 0
+      });
+      if (++sayac === files.length) bildirim(`${files.length} görsel başarıyla yüklendi!`);
+    };
+    r.readAsDataURL(f);
+  });
+}
+function topluKartEkle(e) {
+  const files = Array.from(e.target.files);
+  if (!files.length) return;
+  const map = {};
+  let okunan = 0;
+  files.forEach(f => {
+    const r = new FileReader();
+    r.onload = ev => {
+      const ad = f.name.replace(/(_on|_arka)?\.[^.]+$/i, "");
+      if (!map[ad]) map[ad] = {};
+      if (/_arka\./i.test(f.name)) map[ad].arka = ev.target.result;
+      else map[ad].on = ev.target.result;
+
+      if (++okunan === files.length) {
+        const tx = db.transaction("kartlar", "readwrite");
+        const st = tx.objectStore("kartlar");
+        Object.values(map).forEach(k => {
+          if (k.on) st.add({ on: k.on, arka: k.arka || k.on });
+        });
+        tx.oncomplete = () => bildirim("Bilgi kartları başarıyla eklendi!");
+      }
+    };
+    r.readAsDataURL(f);
+  });
+}
+
+// --- ANKİDROİD DIŞA AKTARMA ---
+function ankiDroidDisariAktar() {
+  db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = e => {
+    const sorular = e.target.result;
+    if (!sorular.length) return bildirim("Dışa aktarılacak soru bulunamadı!");
+
+    let satirlar = ["#separator:tab", "#html:true", "#tags column:3"];
+    sorular.forEach((s, idx) => {
+      const onYuz = `<img src="${s.data}">`;
+      const arkaYuz = s.not ? s.not : `Soru #${idx + 1} (${s.ders || 'Genel'})`;
+      const etiket = (s.ders || "Hakimlik").replace(/\s+/g, "_");
+      satirlar.push(`${onYuz}\t${arkaYuz}\t${etiket}`);
+    });
+
+    const blob = new Blob([satirlar.join("\n")], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "Hakimlik_AnkiDroid_Paketi.txt";
+    a.click();
+    bildirim("🃏 AnkiDroid paketi indirildi! AnkiDroid -> İçe Aktar ile yükleyebilirsiniz.");
+  };
+}
+function yedekDisariAktar() {
+  const veri = {
+    analiz: JSON.parse(localStorage.getItem("hakimlik_analiz") || "[]"),
+    feynman: JSON.parse(localStorage.getItem("hakimlik_feynman") || "[]"),
+    cornell: JSON.parse(localStorage.getItem("hakimlik_cornell") || "[]")
+  };
+  const blob = new Blob([JSON.stringify(veri, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "Hakimlik_Tam_Yedek_" + new Date().toISOString().slice(0, 10) + ".json";
+  a.click();
+  bildirim("Tüm analiz, Feynman ve Cornell yedekleri indirildi!");
+}
+
+function yedekIceriAktar(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      const veri = JSON.parse(ev.target.result);
+      if (veri.analiz) localStorage.setItem("hakimlik_analiz", JSON.stringify(veri.analiz));
+      if (veri.feynman) localStorage.setItem("hakimlik_feynman", JSON.stringify(veri.feynman));
+      if (veri.cornell) localStorage.setItem("hakimlik_cornell", JSON.stringify(veri.cornell));
+      bildirim("Yedek başarıyla geri yüklendi!");
+    } catch { bildirim("Geçersiz yedek dosyası!"); }
+  };
+  r.readAsText(f);
+}
+// --- 8. MODÜL: SABİT IBAN BAĞIŞ İŞLEMİ ---
+function bagisModuluAc() { ekranGoster("viewBagis"); }
+
+function bagisKopyala(tutar) {
+  const sabitIban = "TR57001100000000122187084";
+  const alici = "MÜCAHİD ÇÖLBEYİ";
+  const t = parseInt(tutar) || 0;
+  if (navigator.clipboard) navigator.clipboard.writeText(sabitIban);
+  if (t > 0) {
+    bildirim(`✅ ${t} TL destek için IBAN kopyalandı! Alıcı: ${alici}`);
+  } else {
+    bildirim(`✅ IBAN kopyalandı: ${sabitIban} (${alici})`);
+  }
+}
+</script>
+</body>
+</html>
