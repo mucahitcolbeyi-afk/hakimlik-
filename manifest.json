@@ -1,17 +1,11 @@
 {
-  "name": "Hakimlik Sınavı Akıllı Takip",
-  "short_name": "Hakimlik Takip",
-  "start_url": "/hakimlik-/",
-  "scope": "/hakimlik-/",
+  "background_color": "#ffffff",
+  "dir": "ltr",
   "display": "standalone",
-  "background_color": "#12151C",
-  "theme_color": "#00A8E8",
-  "icons": [
-    {
-      "src": "https://flaticon.com",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    }
-  ]
+  "name": "mucahitcolbeyi-afk.github",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "mucahitcolbeyi-afk.github",
+  "start_url": "/",
+  "theme_color": "#12151C"
 }
