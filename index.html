@@ -1008,26 +1008,42 @@ async function geminiIleSoruyuAnalizEt() {
       + "3. KONU ANLATIMI VE İLGİLİ KANUN MADDESİ / KURAL:\n"
       + "4. SINAVDA KARIŞTIRILMAMASI GEREKEN ALTIN İPUCU:";
 
-    const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-lite-flash:generateContent?key=" + encodeURIComponent(apiKey);
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{
-          parts: [
-            { text: promptMetni },
-            { inline_data: { mime_type: mimeType, data: base64Data } }
-          ]
-        }]
-      })
-    });
+    const modeller = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+    let cevap = null;
+    let sonHata = "";
 
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.error?.message || "Gemini API bağlantısında hata oluştu.");
+    for (const modelAdi of modeller) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelAdi}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: promptMetni },
+                { inline_data: { mime_type: mimeType, data: base64Data } }
+              ]
+            }]
+          })
+        });
+
+        const data = await response.json();
+        if (response.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
+          cevap = data.candidates[0].content.parts[0].text;
+          break;
+        } else {
+          sonHata = data.error?.message || `${modelAdi} yanıt vermedi.`;
+        }
+      } catch (e) {
+        sonHata = e.message;
+      }
     }
 
-    const cevap = data.candidates?.[0]?.content?.parts?.[0]?.text || "Yanıt alınamadı.";
+    if (!cevap) {
+      throw new Error(sonHata || "Hiçbir Gemini modelinden yanıt alınamadı.");
+    }
+
     metinBox.textContent = cevap;
     bildirim("✨ Gemini AI analizi hazır!");
   } catch (err) {
@@ -1036,7 +1052,6 @@ async function geminiIleSoruyuAnalizEt() {
     btn.disabled = false;
   }
 }
-
 function geminiCevabiNotaKaydet() {
   const s = aktifSorular[soruIndex];
   const cevap = document.getElementById("geminiSonucMetin").textContent.trim();
