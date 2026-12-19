@@ -1,0 +1,17 @@
+{
+  "name": "Hakimlik Sınavı Akıllı Takip",
+  "short_name": "Hakimlik Takip",
+  "start_url": "/hakimlik-/",
+  "scope": "/hakimlik-/",
+  "display": "standalone",
+  "background_color": "#12151C",
+  "theme_color": "#00A8E8",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
