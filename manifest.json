@@ -1,35 +1,35 @@
 {
-  "id": "./index.html",
+  "id": "https://mucahitcolbeyi-afk.github.io/hakimlik-/index.html",
   "name": "Hakimlik Sınavı Akıllı Takip & Gemini AI",
   "short_name": "Hakimlik Takip",
   "description": "Hakimlik Sınavı Soru Çözüm, Gemini AI Analiz ve Bilimsel Öğrenme Sistemi",
-  "start_url": "./index.html",
-  "scope": "./",
+  "start_url": "https://mucahitcolbeyi-afk.github.io/hakimlik-/index.html",
+  "scope": "https://mucahitcolbeyi-afk.github.io/hakimlik-/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#12151C",
   "theme_color": "#12151C",
   "icons": [
     {
-      "src": "./icon-192.png",
+      "src": "https://mucahitcolbeyi-afk.github.io/hakimlik-/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon-192.png",
+      "src": "https://mucahitcolbeyi-afk.github.io/hakimlik-/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "./icon-512.png",
+      "src": "https://mucahitcolbeyi-afk.github.io/hakimlik-/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon-512.png",
+      "src": "https://mucahitcolbeyi-afk.github.io/hakimlik-/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
