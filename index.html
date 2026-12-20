@@ -1141,7 +1141,7 @@ function otomatikKonuIstatistikKaydet(dersAdi, konuAdi, dogruMu) {
   localStorage.setItem("hakimlik_analiz", JSON.stringify(kayitlar));
 }
 
-// --- GEMİNİ API ÇAĞRI MOTORU (HIZLI MOD & DERİN DENETİM MODU) ---
+// --- GÜNCEL GEMİNİ 3.5 / 3.8 + OTOMATİK MODEL KEŞİF MOTORU ---
 async function geminiCagriYap(parts, jsonModu = true, derinDenetim = false) {
   const apiKey = (localStorage.getItem("hakimlik_gemini_key") || "").trim();
   if (!apiKey) {
@@ -1150,10 +1150,16 @@ async function geminiCagriYap(parts, jsonModu = true, derinDenetim = false) {
     throw new Error("API anahtarı eksik.");
   }
 
-  const modeller = ["gemini-2.5-flash", "gemini-2.0-flash"];
+  let modeller = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.5-flash"];
+  const kayitliModel = sessionStorage.getItem("hakimlik_aktif_model");
+  if (kayitliModel && !modeller.includes(kayitliModel)) {
+    modeller.unshift(kayitliModel);
+  }
+
   let sonHata = "";
 
-  for (const modelAdi of modeller) {
+  for (let i = 0; i < modeller.length; i++) {
+    const modelAdi = modeller[i];
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelAdi}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const bodyObj = {
@@ -1164,8 +1170,10 @@ async function geminiCagriYap(parts, jsonModu = true, derinDenetim = false) {
         }
       };
 
-      if (modelAdi.includes("2.5")) {
-        bodyObj.generationConfig.thinkingConfig = { thinkingBudget: derinDenetim ? 2048 : 0 };
+      if (modelAdi.includes("3.8") || modelAdi.includes("3.5-flash")) {
+        bodyObj.generationConfig.thinkingConfig = {
+          thinkingBudget: derinDenetim ? 2048 : 0
+        };
       }
       if (jsonModu) {
         bodyObj.generationConfig.responseMimeType = "application/json";
@@ -1179,12 +1187,28 @@ async function geminiCagriYap(parts, jsonModu = true, derinDenetim = false) {
 
       const data = await response.json();
       if (response.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
+        sessionStorage.setItem("hakimlik_aktif_model", modelAdi);
         return data.candidates[0].content.parts[0].text;
       } else {
         sonHata = data.error?.message || `${modelAdi} yanıt vermedi.`;
       }
     } catch (e) {
       sonHata = e.message;
+    }
+
+    if (i === modeller.length - 1 && !sessionStorage.getItem("hakimlik_liste_cekildi")) {
+      sessionStorage.setItem("hakimlik_liste_cekildi", "1");
+      try {
+        const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+        const listData = await listRes.json();
+        if (listData.models) {
+          const uygunlar = listData.models
+            .filter(m => m.supportedGenerationMethods?.includes("generateContent") && m.name.includes("flash") && !m.name.includes("tts") && !m.name.includes("image") && !m.name.includes("live"))
+            .map(m => m.name.replace("models/", ""))
+            .reverse();
+          uygunlar.forEach(m => { if (!modeller.includes(m)) modeller.push(m); });
+        }
+      } catch {}
     }
   }
   throw new Error(sonHata || "Gemini API bağlantısı kurulamadı.");
