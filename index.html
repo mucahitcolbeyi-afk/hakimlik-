@@ -2521,5 +2521,248 @@ function bagisKopyala(tutar) {
   bildirim(parseInt(tutar) > 0 ? `✅ ${tutar} TL destek için IBAN kopyalandı! (MÜCAHİD ÇÖLBEYİ)` : `✅ IBAN kopyalandı: ${iban}`);
 }
 </script>
+  <!-- ===================================================================== -->
+<!-- BAĞIMSIZ MODÜL: 🛡️ SIFIR HATA • KAYNAKLI & ÇAPRAZ DENETİMLİ SORU ÜRETİCİ -->
+<!-- (Dosyanın en sonuna, </body> etiketinin hemen üstüne yapıştırın)       -->
+<!-- ===================================================================== -->
+<div id="viewSifirHataModul" class="container hidden">
+  <div class="sub-topbar" style="border-color:#22C55E;">
+    <strong style="color:#86EFAC; font-size:15px;">🛡️ SIFIR HATA MODÜLÜ • KAYNAKLI & KÖR DENETİMLİ ÜRETİM</strong>
+    <button class="btn btn-primary" onclick="anaMenuyeDon()">Ana Menüye Dön</button>
+  </div>
+
+  <div class="panel-box" style="border-top: 4px solid #22C55E; background: linear-gradient(145deg, #16241D 0%, #1E232F 100%);">
+    <h3 class="panel-title" style="color:#86EFAC; margin-bottom:6px;">📜 1. Adım: Kesin Kaynak Metni Yapıştırın (Kanun Maddesi / Ders Notu)</h3>
+    <p style="font-size:12px; color:#CBD5E1; margin-top:0; line-height:1.5;">
+      Bu modülde yapay zekâ <b>kendi hafızasından asla bilgi uydurmaz</b>. Yalnızca aşağıya yapıştırdığınız kanun maddesinden veya ders notundan soru üretir ve her soruyu <b>Kör Çapraz Denetim (2. Yargıç)</b> testinden geçirir.
+    </p>
+
+    <div class="form-grid" style="margin-bottom:10px;">
+      <div>
+        <label>Ders Seçin</label>
+        <select id="shDersSec"></select>
+      </div>
+      <div>
+        <label>Konu / Kanun Başlığı</label>
+        <input type="text" id="shKonuBaslik" placeholder="Örn: İİK m.68 İtirazın Kesin Kaldırılması">
+      </div>
+      <div>
+        <label>Hedef Onaylı Soru Sayısı</label>
+        <select id="shSoruAdet">
+          <option value="3">3 Kesin Onaylı Soru (Hızlı)</option>
+          <option value="5" selected>5 Kesin Onaylı Soru (İdeal)</option>
+          <option value="8">8 Kesin Onaylı Soru (Kapsamlı)</option>
+        </select>
+      </div>
+    </div>
+
+    <label style="color:#86EFAC;">Kaynak Metin (Mevzuat.gov.tr veya Ders Notundan Kopyalayıp Yapıştırın)</label>
+    <textarea id="shKaynakMetin" style="min-height:145px; border:1.5px solid #22C55E; font-size:13px;" placeholder="Örnek: Madde 68 - Talebine müstenit bulunduğu senet mahiyeti itibariyle borçlunun ikrarını mutazammın olup da... (Kanun maddesini veya notunuzu buraya yapıştırın)"></textarea>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+      <button id="btnShUretCoz" class="btn btn-green" style="flex:1; justify-content:center; padding:12px; font-size:13px;" onclick="sifirHataSoruUret(true)">
+        🛡️ KÖR DENETİMLİ ÜRET VE HEMEN ÇÖZ
+      </button>
+      <button id="btnShUretHavuz" class="btn btn-teal" style="flex:1; justify-content:center; padding:12px; font-size:13px;" onclick="sifirHataSoruUret(false)">
+        📥 DENETLE VE 'SONRA ÇÖZ' HAVUZUNA AT
+      </button>
+    </div>
+  </div>
+
+  <!-- CANLI DENETİM RAPORU EKRANI -->
+  <div id="shDenetimPanel" class="panel-box hidden" style="border:1.5px solid #60A5FA; background:#121A2B;">
+    <div id="shDurumBaslik" style="font-size:14px; font-weight:800; color:#93C5FD; margin-bottom:8px;">⏳ 1. Aşama: Kaynak metinden aday sorular yazılıyor...</div>
+    <div id="shDenetimLog" style="font-size:12px; line-height:1.6; color:#E2E8F0; background:#0D121D; padding:10px; border-radius:8px; max-height:220px; overflow-y:auto; white-space:pre-wrap;"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // 1. Ana Menüye Bağımsız "Sıfır Hata Modülü" Kartını Otomatik Ekle
+  window.addEventListener("DOMContentLoaded", () => {
+    const grid = document.querySelector("#viewHome .grid-menu");
+    if (grid && !document.getElementById("cardSifirHata")) {
+      const card = document.createElement("div");
+      card.id = "cardSifirHata";
+      card.className = "mod-card";
+      card.style.borderTopColor = "#22C55E";
+      card.style.background = "linear-gradient(145deg, #16261E 0%, #1E232F 100%)";
+      card.onclick = sifirHataModuluAc;
+      card.innerHTML = `
+        <div class="mod-num" style="color:#86EFAC;">🛡️ %100 KAYNAKLI • KÖR DENETİM</div>
+        <div class="mod-title">🛡️ SIFIR HATA SORU ÜRETİCİ</div>
+        <div class="mod-desc">Yapıştırdığın kanun maddesinden dışarı çıkmadan soru üretir; 2. Yapay Zekâ cevabı görmeden soruyu çözüp onaylarsa ekrana verir</div>
+      `;
+      grid.insertBefore(card, grid.firstChild);
+    }
+
+    // Ders listesini doldur
+    const shSel = document.getElementById("shDersSec");
+    if (shSel && typeof DERS_KONU !== "undefined") {
+      Object.keys(DERS_KONU).forEach(d => {
+        const o = document.createElement("option");
+        o.value = d; o.textContent = d;
+        shSel.appendChild(o);
+      });
+    }
+
+    // ekranGoster fonksiyonunu bu yeni ekranı da tanıyacak şekilde genişlet
+    if (typeof window.ekranGoster === "function") {
+      const eskiEkranGoster = window.ekranGoster;
+      window.ekranGoster = function(id) {
+        const el = document.getElementById("viewSifirHataModul");
+        if (el) el.classList.add("hidden");
+        eskiEkranGoster(id);
+      };
+    }
+  });
+
+  window.sifirHataModuluAc = function() {
+    ekranGoster("viewSifirHataModul");
+    document.getElementById("viewSifirHataModul").classList.remove("hidden");
+  };
+
+  function shLogYaz(mesaj, temizle = false) {
+    const panel = document.getElementById("shDenetimPanel");
+    const logEl = document.getElementById("shDenetimLog");
+    panel.classList.remove("hidden");
+    if (temizle) logEl.textContent = mesaj;
+    else logEl.textContent += "\n" + mesaj;
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  // 2. KÖR ÇAPRAZ DENETİM MOTORU (Yazarın cevabını gizleyerek sıfırdan çözer)
+  async function korCaprazDenetimYap(adaylar, kaynakMetin) {
+    // Yazarın cevap anahtarını gizle ki denetçi etkilenmesin!
+    const korSoruListesi = adaylar.map((q, idx) => ({
+      index: idx,
+      soru: q.soru,
+      secenekler: q.secenekler
+    }));
+
+    const denetimPrompt = `Sen Türkiye Hakimlik Sınavı Yüksek Denetçisisin. Sana sadece bir KAYNAK METİN ve bu metinden yazılmış 5 şıklı sorular verilecek. Yazarın hangi şıkkı doğru işaretlediği sana GİZLENMİŞTİR.
+
+GÖREVİN (HER SORU İÇİN):
+1. Soruyu YALNIZCA aşağıdaki KAYNAK METNE dayanarak sıfırdan çöz ve tek doğru şıkkı ("bulunanCevap": "A"|"B"|"C"|"D"|"E") belirle.
+2. Şıkları denetle:
+   - Kaynak metinde geçmeyen bir bilgi doğru kabul edilmişse -> "gecerli": false
+   - İki şık birden doğru olabiliyorsa veya hiçbir şık tam doğru değilse -> "gecerli": false
+   - Metinde olmayan "her zaman, kesinlikle, hiçbir şekilde" gibi mutlaklaştırıcı tuzak ifadeler eklenmişse -> "gecerli": false
+3. Yanlış olan 4 şıkkın her birinin neden yanlış olduğunu kısaca belirt.
+
+KAYNAK METİN:
+"""${kaynakMetin}"""
+
+DENETLENECEK SORULAR:
+${JSON.stringify(korSoruListesi)}
+
+Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
+[
+  {
+    "index": 0,
+    "gecerli": true,
+    "bulunanCevap": "C",
+    "kanitAlinti": "Kaynak metindeki birebir kanıt cümlesi...",
+    "yanlisSikAnalizi": "Diğer şıkların neden yanlış olduğunun kısa kanıtı..."
+  }
+]`;
+
+    const ham = await geminiCagriYap([{ text: denetimPrompt }], true, true);
+    const denetimSonuclari = jsonAyikla(ham, false);
+    const onaylananlar = [];
+
+    denetimSonuclari.forEach(d => {
+      const orijinal = adaylar[d.index];
+      if (!orijinal) return;
+      const yazarCevap = String(orijinal.dogruCevap || "").trim().toUpperCase();
+      const denetciCevap = String(d.bulunanCevap || "").trim().toUpperCase();
+
+      if (d.gecerli === true && yazarCevap === denetciCevap && ["A", "B", "C", "D", "E"].includes(denetciCevap)) {
+        orijinal.aciklama = `🛡️ [Kör Denetim Onaylı • Yazar=${yazarCevap} / Denetçi=${denetciCevap}]\n📜 Kaynak Kanıtı: "${d.kanitAlinti || orijinal.kaynakAlinti || ""}"\n⚖️ Gerekçe: ${orijinal.aciklama}\n🔍 Çeldirici Analizi: ${d.yanlisSikAnalizi || ""}`;
+        onaylananlar.push(orijinal);
+        shLogYaz(`✅ Soru #${d.index + 1} ONAYLANDI (Yazar ve Denetçi bağımsız olarak '${denetciCevap}' şıkkında birleşti).`);
+      } else {
+        shLogYaz(`🗑️ Soru #${d.index + 1} ELENDİ (Uyuşmazlık veya şık riski: Yazar=${yazarCevap}, Denetçi=${denetciCevap}, Geçerli=${d.gecerli}).`);
+      }
+    });
+
+    return onaylananlar;
+  }
+
+  window.sifirHataSoruUret = async function(hemenCoz) {
+    const kaynakMetin = document.getElementById("shKaynakMetin").value.trim();
+    const ders = document.getElementById("shDersSec").value || "Hukuk";
+    const konu = document.getElementById("shKonuBaslik").value.trim() || "Kaynak Metin Denetimli Test";
+    const hedefAdet = parseInt(document.getElementById("shSoruAdet").value) || 5;
+
+    if (kaynakMetin.length < 40) {
+      return bildirim("⚠️ Lütfen en az 1-2 cümlelik kanun maddesi veya ders notu yapıştırın!");
+    }
+
+    const b1 = document.getElementById("btnShUretCoz");
+    const b2 = document.getElementById("btnShUretHavuz");
+    b1.disabled = true; b2.disabled = true;
+
+    const uretimAdet = hedefAdet + 2; // Eleme payı için +2 fazla aday üretilir
+    document.getElementById("shDurumBaslik").textContent = "⏳ 1. Aşama: Kaynak metinden aday sorular oluşturuluyor...";
+    shLogYaz(`🚀 Kaynak metin analiz ediliyor (${kaynakMetin.length} karakter). ${uretimAdet} aday soru üretilecek...`, true);
+
+    try {
+      const yazarPrompt = `Sen Türkiye Hakimlik Sınavı uzman soru yazarısın.
+Aşağıdaki KAYNAK METİNDEN dışarıya tek kelime bile çıkmadan ${uretimAdet} adet 5 şıklı (A, B, C, D, E) test sorusu üret.
+
+KESİN KURALLAR:
+1. Metinde yazmayan hiçbir süreyi, istisnayı veya kuralı kendi hafızandan EKLEME.
+2. Her soruda cevabın metindeki hangi cümleye dayandığını "kaynakAlinti" alanına birebir kopyala.
+3. Yalnızca 1 şık kesin doğru, diğer 4 şık metne göre açıkça yanlış olmalıdır.
+
+KAYNAK METİN:
+"""${kaynakMetin}"""
+
+Yanıtını SADECE geçerli JSON dizisi olarak ver:
+[
+  {
+    "tip": "TEST",
+    "zorluk": "Zor",
+    "soru": "Soru metni...",
+    "secenekler": {"A": "...", "B": "...", "C": "...", "D": "...", "E": "..."},
+    "dogruCevap": "B",
+    "kaynakAlinti": "Metindeki birebir dayanak cümlesi...",
+    "aciklama": "Metne dayalı kısa gerekçe..."
+  }
+]`;
+
+      const hamYazar = await geminiCagriYap([{ text: yazarPrompt }], true, false);
+      const adaySorular = jsonAyikla(hamYazar, false);
+      shLogYaz(`📝 ${adaySorular.length} aday soru yazıldı. 2. Aşama (Kör Çapraz Denetim) başlatılıyor...`);
+
+      document.getElementById("shDurumBaslik").textContent = "🔍 2. Aşama: 2. Yargıç (Kör Denetçi) cevapları görmeden soruları çözüyor...";
+      const onayliSorular = await korCaprazDenetimYap(adaySorular, kaynakMetin);
+      const kesinListe = onayliSorular.slice(0, hedefAdet);
+
+      if (!kesinListe.length) {
+        document.getElementById("shDurumBaslik").textContent = "⚠️ Hiçbir soru Kör Denetimden geçemedi.";
+        shLogYaz("❌ Güvenliğiniz için şüpheli bulunan tüm aday sorular elendi. Lütfen tekrar deneyin.");
+        return;
+      }
+
+      const { idler } = await veritabaninaAiSorulariYaz(kesinListe, ders, konu, hemenCoz);
+      document.getElementById("shDurumBaslik").textContent = `✅ Tamamlandı! ${idler.length} adet %100 onaylı soru hazır.`;
+      bildirim(`🛡️ Kör Denetimden geçen ${idler.length} kesin soru kaydedildi!`);
+
+      if (hemenCoz) {
+        belirliIdlerleSoruModuluAc(idler, `🛡️ ${konu}`);
+      } else {
+        anaMenuyeDon();
+      }
+    } catch (err) {
+      document.getElementById("shDurumBaslik").textContent = "❌ İşlem Hatası";
+      shLogYaz("❌ Hata: " + err.message);
+    } finally {
+      b1.disabled = false; b2.disabled = false;
+    }
+  };
+})();
+</script>
 </body>
 </html>
