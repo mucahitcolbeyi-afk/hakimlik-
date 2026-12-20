@@ -112,13 +112,23 @@
   .btn-teal { background: var(--teal); border-color: var(--teal); color: #041F1D; }
   .btn-gemini { background: linear-gradient(135deg, #2563EB, #7C3AED); border-color: #60A5FA; color: #FFF; }
 
+  /* Zoom & Pan Destekli Tuval Alanı */
   .canvas-wrapper {
-    position: relative; width: 100%; height: 52vh; min-height: 300px; background: #161A23;
+    position: relative; width: 100%; height: 55vh; min-height: 320px; background: #161A23;
     border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
     display: flex; align-items: center; justify-content: center; touch-action: none;
   }
-  #soruImg, #kartImg, #cropImg { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; }
-  #drawCanvas, #cropCanvas { position: absolute; touch-action: none; cursor: crosshair; }
+  .zoom-stage {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    transform-origin: center center; transition: transform 0.06s ease-out;
+  }
+  #soruImg, #kartImg, #cropImg { max-width: 100%; max-height: 54vh; object-fit: contain; user-select: none; display: block; }
+  #drawCanvas, #cropCanvas { position: absolute; inset: 0; touch-action: none; cursor: crosshair; }
+  .zoom-hud {
+    position: absolute; bottom: 10px; right: 10px; z-index: 20;
+    display: flex; gap: 5px; background: rgba(18, 21, 28, 0.9);
+    padding: 5px 7px; border-radius: 10px; border: 1px solid var(--border);
+  }
 
   .text-question-box {
     background: var(--card); border: 1px solid var(--border); border-radius: 14px;
@@ -150,8 +160,7 @@
   .q-explain {
     margin-top: 14px; background: #131B2E; border-left: 4px solid #60A5FA;
     padding: 12px 14px; border-radius: 8px; font-size: 13px; line-height: 1.55; color: #DBEAFE;
-  }
-  .law-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  }.law-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
   .law-pill {
     background: #141821; border: 1.5px solid #3A455E; color: #E2E8F0; padding: 8px 12px;
     border-radius: 10px; font-size: 12px; font-weight: 800; cursor: pointer;
@@ -170,7 +179,9 @@
     font-size: 13px; line-height: 1.6; color: #E2E8F0; white-space: pre-wrap;
     max-height: 320px; overflow-y: auto; background: rgba(18, 21, 28, 0.65);
     padding: 12px; border-radius: 8px; border: 1px solid #2E3648;
-  }.srs-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  }
+
+  .srs-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
   .srs-btn {
     padding: 11px 6px; border-radius: 10px; border: none; font-weight: 800; font-size: 12px;
     cursor: pointer; text-align: center; line-height: 1.3;
@@ -216,14 +227,13 @@
     font-weight: 800; font-size: 13px; z-index: 9999; box-shadow: 0 8px 25px rgba(0,0,0,0.5); text-align: center;
   }
 
-  /* Modal (Gemini Düzeltme & Hafıza Penceresi) */
   .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 9998;
+    position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 9998;
     display: flex; align-items: center; justify-content: center; padding: 16px;
   }
   .modal-card {
     background: var(--card); border: 1px solid var(--orange); border-radius: 14px;
-    max-width: 520px; width: 100%; padding: 18px; box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+    max-width: 560px; width: 100%; padding: 18px; box-shadow: 0 15px 40px rgba(0,0,0,0.65);
   }
 </style>
 </head>
@@ -234,31 +244,23 @@
     <img class="splash-logo" alt="Hakimlik Takip Logo" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='42' fill='%2319233c'/><path d='M96 45v80M96 45l-8 8M96 45l8 8' stroke='%23f59e0b' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><path d='M64 74h64M64 74l-12 24h24zM128 74l-12 24h24zM52 98c0 7 5 12 12 12s12-5 12-12M116 98c0 7 5 12 12 12s12-5 12-12' stroke='%23f59e0b' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M58 128l38 12 38-12M60 125l36 12 36-12' stroke='%23ffffff' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M58 132l38 11 38-11' stroke='%23f59e0b' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
   </div>
   <div class="splash-title">HAKİMLİK SINAVI AKILLI TAKİP</div>
-  <div class="splash-sub">Gemini AI Soru Üretici, Mevzuat & Akıllı Aralıklı Tekrar Sistemi</div>
+  <div class="splash-sub">Mevzuat Denetimli Gemini AI, Zoom OCR & Akıllı Tekrar</div>
   <div class="loader-bar"><div class="loader-fill"></div></div>
 </div>
 
 <div id="toastMsg" class="toast hidden"></div>
 <input type="file" id="kameraInput" accept="image/*" capture="environment" class="hidden" onchange="kameraFotografGeldi(event)">
 
-<!-- GEMİNİ CEVAP DÜZELTME & HAFIZA MODALI -->
-<div id="modalDuzelt" class="modal-backdrop hidden">
+<!-- GEMİNİ OTONOM MEVZUAT DENETİM MODALI -->
+<div id="modalDenetim" class="modal-backdrop hidden">
   <div class="modal-card">
-    <h3 style="margin:0 0 8px; color:var(--orange); font-size:16px;">⚠️ Gemini'nin Cevabını Düzelt & Hafızaya Öğret</h3>
-    <p style="font-size:12px; color:var(--muted); margin:0 0 12px;">
-      Gemini'nin hatalı verdiği cevabı aşağıdan düzeltin. Hem bu soru düzeltilir (yanlış sayıldıysa Hatalı listesinden çıkarılır) hem de girdiğiniz doğru bilgi <b>Gemini Hafızasına</b> kaydedilir.
-    </p>
-    <div style="margin-bottom:10px;">
-      <label>Gerçek Doğru Cevap / Şık</label>
-      <select id="duzeltDogruSik"></select>
+    <h3 id="denetimBaslik" style="margin:0 0 8px; color:var(--orange); font-size:16px;">🔍 Gemini Mevzuat Denetimi</h3>
+    <div id="denetimIcerik" style="font-size:13px; line-height:1.6; color:#E2E8F0; background:#141821; padding:12px; border-radius:10px; border:1px solid var(--border); max-height:320px; overflow-y:auto; white-space:pre-wrap;">
+      ⏳ Gemini Türkiye Cumhuriyeti mevzuatını tarayarak soruyu ve tüm şıkları yeniden denetliyor...
     </div>
-    <div style="margin-bottom:12px;">
-      <label>Doğru Kural / Kanun Maddesi (Gemini bunu hafızasında tutacak)</label>
-      <textarea id="duzeltKuralTxt" placeholder="Örn: İİK m. 62'ye göre ilamsız icrada ödeme emrine itiraz süresi 7 gündür, 10 gün değildir."></textarea>
-    </div>
-    <div style="display:flex; gap:8px; justify-content:flex-end;">
-      <button class="btn" onclick="duzeltModalKapat()">İptal</button>
-      <button class="btn btn-green" onclick="geminiDuzeltmeKaydet()">💾 Düzelt ve Hafızaya Kaydet</button>
+    <div id="denetimButonlar" style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px; flex-wrap:wrap;">
+      <button id="btnDenetimdenSoruUret" class="btn btn-gemini hidden" onclick="denetlenenKuraldanSoruUret()">✨ Bu Doğru Kuraldan 5 Soru Üret</button>
+      <button class="btn btn-primary" onclick="denetimModalKapat()">Tamam / Kapat</button>
     </div>
   </div>
 </div>
@@ -272,7 +274,7 @@
       </div>
       <div class="header-info">
         <h1>HAKİMLİK SINAVI TAKİP PROGRAMI</h1>
-        <p id="ozetSayacBanner">Gemini AI Soru Üretici, Mevzuat & Akıllı Tekrar</p>
+        <p id="ozetSayacBanner">Mevzuat Denetimli Gemini AI & Akıllı Tekrar</p>
       </div>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -300,14 +302,14 @@
 
   <div class="grid-menu">
     <div class="mod-card ai-card" onclick="aiSoruUretModuluAc(1)">
-      <div class="mod-num">✨ YAPAY ZEKA • HEMEN VEYA SONRA ÇÖZ</div>
+      <div class="mod-num">⚡ HIZLI 2+8 • KESİN MEVZUAT</div>
       <div class="mod-title">🤖 GEMİNİ AI SORU & MEVZUAT ÜRET</div>
-      <div class="mod-desc">Konudan 10 soru, TTK/İİK/CMK/TBK/TCK/İdare mevzuatından 10 soru veya Doğru/Yanlış üret; hemen çöz ya da sonra çözmeye kaydet</div>
+      <div class="mod-desc">İlk 2 soruyu anında üretir, sen çözerken 8 soru daha ekler. Aynı soruyu tekrar üretmez, emin olmadığı bilgiden soru yazmaz</div>
     </div>
     <div class="mod-card ai-card" onclick="soruModuluAc('AI_BEKLEYEN')">
       <div class="mod-num">📚 KAYITLI AI HAVUZU</div>
       <div class="mod-title">📥 SONRA ÇÖZ (AI SORULARIM)</div>
-      <div class="mod-desc">Daha sonra çözmek üzere kaydettiğin Gemini sorularını çöz; yanlış yaparsan otomatik Hatalı Sorulara aktarılır</div>
+      <div class="mod-desc">Daha sonra çözmek üzere kaydettiğin Gemini sorularını çöz; yanlış yaparsan Hatalı Sorulara aktarılır</div>
     </div>
     <div class="mod-card srs-card" onclick="akilliTekrarModuluAc()">
       <div class="mod-num">🔔 UNUTMA EĞRİSİ • HATIRLATICI</div>
@@ -320,9 +322,9 @@
       <div class="mod-desc">Soruyu çekip havuza at veya kitap sayfasının resmini çekip o konudan otomatik soru kartları üret</div>
     </div>
     <div class="mod-card" onclick="soruModuluAc('NORMAL')">
-      <div class="mod-num">01 • GEMİNİ AI & BENZER SORU</div>
+      <div class="mod-num">01 • ZOOM OCR & 5 ŞIK TAMAMLA</div>
       <div class="mod-title">SORU ÇÖZ</div>
-      <div class="mod-desc">Hem resimli hem AI sorularını çöz, takıldığında Gemini ile analiz et veya 5 benzer soru üret</div>
+      <div class="mod-desc">Resimli soruları yakınlaştır, metne çevirip 5 şıkka tamamla, şüpheli şıkta mevzuatı denetle</div>
     </div>
     <div class="mod-card" onclick="soruModuluAc('HATALI')">
       <div class="mod-num">02 • OTOMATİK AKTARIM & 5 BENZER</div>
@@ -332,12 +334,12 @@
     <div class="mod-card" onclick="kartModuluAc()">
       <div class="mod-num">03 • GÖRSEL & AI KARTLAR</div>
       <div class="mod-title">KARTLARI ÇÖZ</div>
-      <div class="mod-desc">Yüklediğin veya fotoğraftan Gemini'ye ürettirdiğin ön/arka yüzlü bilgi kartlarıyla tekrar yap</div>
+      <div class="mod-desc">Yüklediğin veya tekrar sorularından Gemini'ye ürettirdiğin ön/arka yüzlü bilgi kartlarıyla çalış</div>
     </div>
     <div class="mod-card" onclick="analizModuluAc(1)">
-      <div class="mod-num">04</div>
+      <div class="mod-num">04 • OTOMATİK HATA KAYDI</div>
       <div class="mod-title">KONU HATA ANALİZİ</div>
-      <div class="mod-desc">Konu bazlı hata yüzdeleri, günlük gelişim çizgisi ve pasta grafiği</div>
+      <div class="mod-desc">Çözdüğün her sorunun konu bazlı hata oranını otomatik kaydeder ve grafikle gösterir</div>
     </div>
     <div class="mod-card" onclick="analizModuluAc(2)">
       <div class="mod-num">05</div>
@@ -347,12 +349,12 @@
     <div class="mod-card" onclick="yukleModuluAc()">
       <div class="mod-num">06 • API, AI HAFIZA & PDF</div>
       <div class="mod-title">YÜKLE, GEMİNİ HAFIZA & PDF</div>
-      <div class="mod-desc">Gemini API anahtarı, öğrettiğin doğru kurallar hafızası, PDF bölme ve AnkiDroid aktarımı</div>
+      <div class="mod-desc">Gemini API anahtarı, otonom düzeltilen mevzuat kuralları hafızası, PDF bölme ve AnkiDroid</div>
     </div>
     <div class="mod-card" onclick="soruModuluAc('TEKRAR')">
-      <div class="mod-num">07</div>
+      <div class="mod-num">07 • TEKRARDAN KART ÜRET</div>
       <div class="mod-title">TEKRAR ET</div>
-      <div class="mod-desc">Özel tekrar havuzuna eklediğin soruları ve not görsellerini çalış</div>
+      <div class="mod-desc">Tekrara aktardığın soruları çöz ve tek tıkla tamamından bilgi kartları üret</div>
     </div>
     <div class="mod-card study-card" onclick="ogrenmeModuluAc()">
       <div class="mod-num">09 • BİLİMSEL METOTLAR</div>
@@ -365,128 +367,128 @@
       <div class="mod-desc">Geliştiriciye tek tıkla 200 TL Tavuk Döner ısmarla veya istediğin tutarı bağışla</div>
     </div>
   </div>
-</div><!-- YENİ MODÜL: GEMİNİ AI SORU, MEVZUAT VE DOĞRU/YANLIŞ ÜRETİCİ -->
+</div><!-- GEMİNİ AI SORU, MEVZUAT & DOĞRU/YANLIŞ ÜRETİCİ MODÜLÜ -->
 <div id="viewAiUret" class="container hidden">
   <div class="sub-topbar">
-    <strong style="color:#93C5FD; font-size:15px;">🤖 GEMİNİ AI SORU, MEVZUAT & DOĞRU/YANLIŞ ÜRETİCİ</strong>
+    <strong style="color:#93C5FD; font-size:15px;">🤖 GEMİNİ AI HIZLI (2+8) & KESİN MEVZUAT SORU ÜRETİCİ</strong>
     <button class="btn btn-primary" onclick="anaMenuyeDon()">Ana Menüye Dön</button>
   </div>
 
   <div class="tabs">
-    <button id="aiTab1" class="tab-btn active" onclick="aiSekmeSec(1)">📝 Konudan 10 Test Sorusu</button>
-    <button id="aiTab2" class="tab-btn" onclick="aiSekmeSec(2)">⚖️ Mevzuattan 10 Soru (TTK/İİK/CMK...)</button>
-    <button id="aiTab3" class="tab-btn" onclick="aiSekmeSec(3)">✔️❌ Doğru / Yanlış 10 Soru</button>
+    <button id="aiTab1" class="tab-btn active" onclick="aiSekmeSec(1)">📚 Konudan 10 Soru (2+8)</button>
+    <button id="aiTab2" class="tab-btn" onclick="aiSekmeSec(2)">⚖️ Mevzuattan 10 Soru (2+8)</button>
+    <button id="aiTab3" class="tab-btn" onclick="aiSekmeSec(3)">✅❌ Doğru / Yanlış (2+8)</button>
   </div>
 
-  <!-- SEKME 1: KONUDAN 10 SORU ÜRET -->
+  <div id="aiUretDurum" class="panel-box hidden" style="border-color:#60A5FA; background:#141E33; text-align:center;">
+    <div id="aiUretDurumTxt" style="font-size:13.5px; font-weight:700; color:#93C5FD;">⏳ İlk 2 soru hızla hazırlanıyor...</div>
+  </div>
+
+  <!-- SEKME 1: KONUDAN 10 SORU -->
   <div id="aiContent1" class="panel-box">
-    <h3 class="panel-title">Konudan 10 Adet Hakimlik Test Sorusu Üret (5 Şıklı)</h3>
-    <p style="font-size:12px; color:var(--muted); margin-top:0;">Üretilen 10 soruyu ister hemen çözün ister <b>Sonra Çöz</b> havuzuna kaydedin. Yanlış cevapladığınız sorular otomatik olarak <b>02. Hatalı Soruları Çöz</b> modülüne aktarılır.</p>
+    <h3 class="panel-title" style="color:#93C5FD;">Seçtiğin Dersten ve Konudan Hızlı 2+8 Soru Üret</h3>
+    <p style="font-size:12px; color:var(--muted); margin-top:0;">İlk 2 soru anında açılır; sen çözerken kalan 8 nitelikli soru arka planda üretilir. Daha önce üretilen sorular tekrar edilmez.</p>
     <div class="form-grid" style="margin-bottom:10px;">
       <div>
-        <label>Ders Seçin</label>
+        <label>Ders Seç</label>
         <select id="aiKonuDers" onchange="aiKonuListesiGuncelle()"></select>
       </div>
       <div>
-        <label>Müfredat Konusu</label>
+        <label>Konu Seç</label>
         <select id="aiKonuSec"></select>
       </div>
     </div>
-    <div style="margin-bottom:12px;">
-      <label>Özel Alt Konu / Detay (İsteğe Bağlı - Doldurursanız bu konuya odaklanır)</label>
-      <input type="text" id="aiOzelKonuInput" placeholder="Örn: İlamsız icrada ödeme emrine itiraz ve itirazın iptali davası">
-    </div>
-    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:8px;">
-      <button id="btnAiKonuUret" class="btn btn-gemini" style="justify-content:center; padding:12px; font-size:13px;" onclick="aiKonudanOnSoruUret(true)">✨ ÜRET VE HEMEN ÇÖZ (10 SORU)</button>
-      <button id="btnAiKonuSonra" class="btn btn-teal" style="justify-content:center; padding:12px; font-size:13px;" onclick="aiKonudanOnSoruUret(false)">📥 ÜRET VE SONRA ÇÖZ'E KAYDET</button>
+    <label>Alt Başlık veya Özel Odak (İsteğe Bağlı)</label>
+    <input type="text" id="aiOzelKonuInput" placeholder="Örn: İdari Yargıda Dava Açma Süreleri, Zamanaşımı, Tutuklama Şartları..." style="margin-bottom:12px;">
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button id="btnAiKonuUret" class="btn btn-gemini" style="flex:1; justify-content:center; padding:12px;" onclick="aiKonudanOnSoruUret(true)">⚡ HEMEN ÜRET VE ÇÖZMEYE BAŞLA</button>
+      <button id="btnAiKonuSonra" class="btn btn-purple" style="flex:1; justify-content:center; padding:12px;" onclick="aiKonudanOnSoruUret(false)">📥 SONRA ÇÖZ HAVUZUNA EKLE</button>
     </div>
   </div>
 
-  <!-- SEKME 2: MEVZUATTAN 10 SORU ÜRET -->
+  <!-- SEKME 2: MEVZUATTAN 10 SORU -->
   <div id="aiContent2" class="panel-box hidden">
-    <h3 class="panel-title">Kanun Mevzuatlarından 10 Soru Üret</h3>
-    <p style="font-size:12px; color:var(--muted); margin-top:0;">FSEK m. 31 gereği kanun metinleri kamuya açıktır. Kanunu seçip madde veya bölüm belirterek doğrudan mevzuat odaklı 10 soru üretebilirsiniz.</p>
-    <label>Mevzuat Seçin</label>
+    <h3 class="panel-title" style="color:#93C5FD;">Doğrudan Kanun / Mevzuat Metninden Soru Üret</h3>
+    <p style="font-size:12px; color:var(--muted); margin-top:0;">Gemini yalnızca kanun metninden %100 emin olduğu maddelerden soru üretir; emin olmadığı hiçbir bilgiden soru yazmaz.</p>
+    <label>Hedef Mevzuat Seçin</label>
     <div class="law-pills" id="mevzuatPills">
-      <div class="law-pill active" data-law="6102 sayılı Türk Ticaret Kanunu (TTK)" onclick="mevzuatSec(this)">📘 TTK (Türk Ticaret K.)</div>
-      <div class="law-pill" data-law="2004 sayılı İcra ve İflas Kanunu (İİK)" onclick="mevzuatSec(this)">📕 İİK (İcra İflas K.)</div>
-      <div class="law-pill" data-law="5271 sayılı Ceza Muhakemesi Kanunu (CMK)" onclick="mevzuatSec(this)">⚖️ CMK (Ceza Muhakemesi)</div>
-      <div class="law-pill" data-law="6098 sayılı Türk Borçlar Kanunu (TBK)" onclick="mevzuatSec(this)">📗 TBK (Türk Borçlar K.)</div>
-      <div class="law-pill" data-law="5237 sayılı Türk Ceza Kanunu (TCK)" onclick="mevzuatSec(this)">📙 TCK (Türk Ceza K.)</div>
-      <div class="law-pill" data-law="2577 sayılı İdari Yargılama Usulü Kanunu (İYUK), 657 sayılı DMK ve İdare Mevzuatı" onclick="mevzuatSec(this)">🏛️ İdare Mevzuatı (İYUK / 657)</div>
+      <div class="law-pill active" data-law="6102 sayılı Türk Ticaret Kanunu (TTK)" onclick="mevzuatSec(this)">TTK (Ticaret)</div>
+      <div class="law-pill" data-law="2004 sayılı İcra ve İflas Kanunu (İİK)" onclick="mevzuatSec(this)">İİK (İcra İflas)</div>
+      <div class="law-pill" data-law="6100 sayılı Hukuk Muhakemeleri Kanunu (HMK)" onclick="mevzuatSec(this)">HMK (Hukuk Usul)</div>
+      <div class="law-pill" data-law="2577 sayılı İdari Yargılama Usulü Kanunu (İYUK)" onclick="mevzuatSec(this)">İYUK (İdari Yargı)</div>
+      <div class="law-pill" data-law="4721 sayılı Türk Medeni Kanunu (TMK)" onclick="mevzuatSec(this)">TMK (Medeni)</div>
+      <div class="law-pill" data-law="6098 sayılı Türk Borçlar Kanunu (TBK)" onclick="mevzuatSec(this)">TBK (Borçlar)</div>
+      <div class="law-pill" data-law="5237 sayılı Türk Ceza Kanunu (TCK)" onclick="mevzuatSec(this)">TCK (Ceza)</div>
+      <div class="law-pill" data-law="5271 sayılı Ceza Muhakemesi Kanunu (CMK)" onclick="mevzuatSec(this)">CMK (Ceza Usul)</div>
+      <div class="law-pill" data-law="1982 Türkiye Cumhuriyeti Anayasası" onclick="mevzuatSec(this)">1982 Anayasası</div>
     </div>
-    <div class="form-grid" style="margin-bottom:12px;">
+    <div class="form-grid" style="margin-bottom:10px;">
       <div>
         <label>Soru Tipi</label>
         <select id="mevzuatSoruTip">
-          <option value="TEST">5 Şıklı Test Sorusu (10 Soru)</option>
-          <option value="DY">Doğru / Yanlış Sorusu (10 Soru)</option>
+          <option value="TEST">5 Şıklı Test Sorusu (2+8)</option>
+          <option value="DY">Doğru / Yanlış (D/Y) Soruları (2+8)</option>
         </select>
       </div>
       <div>
-        <label>Özel Madde Aralığı / Konu (İsteğe Bağlı)</label>
-        <input type="text" id="mevzuatDetayInput" placeholder="Örn: Kıymetli Evrak / Kambiyo Senetleri veya m. 62-72">
+        <label>Özel Kanun Maddesi / Bölüm (İsteğe Bağlı)</label>
+        <input type="text" id="mevzuatDetayInput" placeholder="Örn: Kambiyo Senetleri, İtirazın İptali, m. 125...">
       </div>
     </div>
-    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:8px;">
-      <button id="btnAiMevzuatUret" class="btn btn-gemini" style="justify-content:center; padding:12px; font-size:13px;" onclick="aiMevzuattanOnSoruUret(true)">⚖️ ÜRET VE HEMEN ÇÖZ (10 SORU)</button>
-      <button id="btnAiMevzuatSonra" class="btn btn-teal" style="justify-content:center; padding:12px; font-size:13px;" onclick="aiMevzuattanOnSoruUret(false)">📥 ÜRET VE SONRA ÇÖZ'E KAYDET</button>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button id="btnAiMevzuatUret" class="btn btn-gemini" style="flex:1; justify-content:center; padding:12px;" onclick="aiMevzuattanOnSoruUret(true)">⚖️ MEVZUATTAN ÜRET VE ÇÖZ</button>
+      <button id="btnAiMevzuatSonra" class="btn btn-purple" style="flex:1; justify-content:center; padding:12px;" onclick="aiMevzuattanOnSoruUret(false)">📥 SONRA ÇÖZ HAVUZUNA EKLE</button>
     </div>
   </div>
 
-  <!-- SEKME 3: DOĞRU / YANLIŞ 10 SORU ÜRET -->
+  <!-- SEKME 3: DOĞRU / YANLIŞ SORU ÜRETİCİ -->
   <div id="aiContent3" class="panel-box hidden">
-    <h3 class="panel-title">✔️❌ Doğru / Yanlış 10 Soru Üret</h3>
-    <p style="font-size:12px; color:var(--muted); margin-top:0;">Örnek: <i>"İlamsız takiplerde ödeme emrinin tebliğ süresi 10 gündür."</i> → <b>Yanlış</b> (Doğrusu 7 gündür) diyerek hızlı süre/kural pratiği yapın. Yanlış bildikleriniz Hatalı Sorulara aktarılır.</p>
-    <div class="form-grid" style="margin-bottom:12px;">
+    <h3 class="panel-title" style="color:#93C5FD;">Hızlı Refleks: Doğru / Yanlış (D/Y) Yargı Soruları Üret</h3>
+    <div class="form-grid" style="margin-bottom:10px;">
       <div>
-        <label>Ders / Alan</label>
+        <label>Ders Seç</label>
         <select id="dyDersSec"></select>
       </div>
       <div>
-        <label>Konu veya Kanun Adı (İsteğe Bağlı)</label>
-        <input type="text" id="dyKonuInput" placeholder="Örn: İİK Süreler, CMK Koruma Tedbirleri, İYUK Süreler">
+        <label>Konu / Kural Odağı (İsteğe Bağlı)</label>
+        <input type="text" id="dyKonuInput" placeholder="Örn: Tebligat Süreleri, Yetki, Zamanaşımı...">
       </div>
     </div>
-    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:8px;">
-      <button id="btnAiDyUret" class="btn btn-green" style="justify-content:center; padding:12px; font-size:13px;" onclick="aiDogruYanlisOnSoruUret(true)">✔️❌ ÜRET VE HEMEN ÇÖZ (10 SORU)</button>
-      <button id="btnAiDySonra" class="btn btn-teal" style="justify-content:center; padding:12px; font-size:13px;" onclick="aiDogruYanlisOnSoruUret(false)">📥 ÜRET VE SONRA ÇÖZ'E KAYDET</button>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button id="btnAiDyUret" class="btn btn-gemini" style="flex:1; justify-content:center; padding:12px;" onclick="aiDogruYanlisOnSoruUret(true)">✅❌ D/Y ÜRET VE HEMEN ÇÖZ</button>
+      <button id="btnAiDySonra" class="btn btn-purple" style="flex:1; justify-content:center; padding:12px;" onclick="aiDogruYanlisOnSoruUret(false)">📥 SONRA ÇÖZ HAVUZUNA EKLE</button>
     </div>
-  </div>
-
-  <div id="aiUretDurum" class="panel-box hidden" style="text-align:center; border-color:#60A5FA;">
-    <div style="font-size:14px; font-weight:800; color:#93C5FD;" id="aiUretDurumTxt">⏳ Gemini AI 10 adet özgün Hakimlik sorusu hazırlıyor...</div>
   </div>
 </div>
 
-<!-- YENİ MODÜL: HATALI SORULAR İÇİN AKILLI ARALIKLI TEKRAR & HATIRLATICI -->
+<!-- AKILLI TEKRAR & HATIRLATICI PLANLAYICI MODÜLÜ -->
 <div id="viewAkilliTekrar" class="container hidden">
   <div class="sub-topbar">
     <strong style="color:#FCA5A5; font-size:15px;">⏰ HATALI SORULAR İÇİN AKILLI ARALIKLI TEKRAR & HATIRLATICI</strong>
     <button class="btn btn-primary" onclick="anaMenuyeDon()">Ana Menüye Dön</button>
   </div>
 
-  <div class="panel-box" style="border-top:3px solid var(--red);">
-    <h3 class="panel-title" style="color:#FCA5A5;">🔔 Günlük Hatırlatıcı Ayarları</h3>
-    <p style="font-size:12px; color:var(--muted); margin-top:0;">Hatalı sorularınız unutma eğrisine göre (1 gün, 3 gün, 7 gün, 15 gün) otomatik planlanır. Hatırlatma saatini kurarak bildirim alabilirsiniz.</p>
+  <div class="panel-box" style="border-top: 3px solid var(--orange);">
+    <h3 class="panel-title" style="color:var(--orange);">🔔 Günlük Otomatik Tekrar Hatırlatıcısı</h3>
+    <p style="font-size:12px; color:var(--muted); margin-top:0;">Hatalı yaptığınız sorular <b>1 gün → 3 gün → 7 gün → 14 gün</b> aralıklarıyla tekrar karşınıza çıkarılır. Hatırlatma saati seçerek tarayıcı bildirimi alabilirsiniz.</p>
     <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
-      <div style="flex:1; min-width:140px;">
+      <div style="flex:1; min-width:160px;">
         <label>Günlük Hatırlatma Saati</label>
         <input type="time" id="hatirlaticiSaat" value="20:00">
       </div>
-      <button class="btn btn-orange" style="padding:10px 14px;" onclick="hatirlaticiKaydet()">🔔 Hatırlatıcıyı Kur & İzin Ver</button>
-      <button class="btn btn-red" style="padding:10px 14px;" onclick="vadesiGelenleriCoz()">▶ Vadesi Gelenleri Şimdi Çöz</button>
+      <button class="btn btn-orange" style="padding:10px 16px;" onclick="hatirlaticiKaydet()">🔔 Hatırlatıcıyı Kur & İzin Ver</button>
+      <button class="btn btn-red" style="padding:10px 16px;" onclick="vadesiGelenleriCoz()">▶ Vadesi Gelenleri Şimdi Çöz</button>
     </div>
-    <div id="hatirlaticiDurumTxt" style="font-size:12px; color:var(--green); margin-top:8px; font-weight:700;"></div>
+    <div id="hatirlaticiDurumTxt" style="font-size:12px; color:var(--green); margin-top:8px;"></div>
   </div>
 
   <div class="panel-box" style="overflow-x:auto;">
-    <h3 class="panel-title">Hatalı Soru Tekrar Takvimi (SM-2 Algoritması)</h3>
+    <h3 class="panel-title">📋 Hatalı Sorular Tekrar Takvimi</h3>
     <table id="tblAkilliTekrar">
       <thead>
         <tr>
           <th>Tür</th>
-          <th>Ders / Konu</th>
+          <th>Ders</th>
           <th>Soru Özeti</th>
           <th>Tekrar Seviyesi</th>
           <th>Sonraki Tekrar</th>
@@ -498,190 +500,210 @@
   </div>
 </div>
 
-<!-- KAMERA FOTOĞRAFI KIRPMA VE HAVUZ / KART ÜRETİM EKRANI -->
+<!-- KAMERA İLE SORU ÇEKME, KIRPMA & KONUDAN SORU KARTI ÜRETME EKRANI -->
 <div id="viewCrop" class="container hidden">
   <div class="sub-topbar">
-    <strong style="color:#D8B4FE; font-size:14px;">✂️ SORUYU VEYA KONU SAYFASINI KIRP</strong>
-    <div style="display:flex; gap:6px;">
-      <button class="btn" onclick="kirpmaSifirla()">↺ Tam Resim</button>
-      <button class="btn btn-primary" onclick="anaMenuyeDon()">İptal</button>
+    <strong style="color:#D8B4FE; font-size:15px;">📷 KAMERA GÖRÜNTÜSÜNÜ KIRP VEYA SORU KARTI ÜRET</strong>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <button class="btn" onclick="kirpmaSifirla()">Tam Fotoğraf</button>
+      <button class="btn btn-red" onclick="anaMenuyeDon()">İptal</button>
     </div>
   </div>
+  <p style="font-size:12px; color:var(--muted); margin:0 0 8px;">Parmağınızla soruyu veya kitap sayfasındaki konuyu seçin. Dilerseniz soruyu havuza atabilir, dilerseniz <b>"Bu Konudan Soru Kartı Üret"</b> ile otomatik kartlar oluşturabilirsiniz.</p>
 
-  <p style="font-size:12px; color:var(--muted); margin:0 0 8px;">İpucu: Soruyu veya ders notundaki ilgili konuyu parmağınla kutu içine al; ister havuza kaydet, ister o konudan otomatik <b>Soru Kartları</b> ürettir.</p>
-
-  <div class="canvas-wrapper" style="height:48vh;">
-    <img id="cropImg" alt="Çekilen Soru">
+  <div class="canvas-wrapper" style="height:46vh;">
+    <img id="cropImg" alt="Çekilen Fotoğraf">
     <canvas id="cropCanvas"></canvas>
   </div>
 
-  <div class="panel-box" style="margin-top:10px;">
+  <div class="panel-box" style="margin-top:12px;">
     <div class="form-grid" style="margin-bottom:10px;">
       <div>
-        <label>Ders Etiketi</label>
+        <label>Bu Görsel Hangi Derse Ait?</label>
         <select id="cropDers"></select>
       </div>
       <div>
-        <label>Kısa Not / Cevap Anahtarı (Anki & Tekrar İçin)</label>
-        <input type="text" id="cropNot" placeholder="Örn: Cevap C - İdari Yargı Süresi 60 gün">
+        <label>Kısa Cevap / Konu Notu (İsteğe Bağlı)</label>
+        <input type="text" id="cropNot" placeholder="Örn: Cevap C - İİK m.68">
       </div>
     </div>
-    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:8px;">
-      <button id="btnCropKartUret" class="btn btn-gemini" style="justify-content:center; padding:11px;" onclick="kirpilandanSoruKartiUret()">🃏 BU KONUDAN SORU KARTI ÜRET</button>
-      <button class="btn btn-primary" style="justify-content:center; padding:11px;" onclick="kirpilaniKaydet('NORMAL')">💾 1. Soru Çöz'e Ekle</button>
-      <button class="btn btn-orange" style="justify-content:center; padding:11px;" onclick="kirpilaniKaydet('HATALI')">⚠ 2. Hatalı Sorulara Ekle</button>
-      <button class="btn btn-purple" style="justify-content:center; padding:11px;" onclick="kirpilaniKaydet('TEKRAR')">🔁 7. Tekrar Et'e Ekle</button>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-green" style="flex:1; justify-content:center; padding:11px;" onclick="kirpilaniKaydet('NORMAL')">✅ 1. Modüle (Soru Çöz) Ekle</button>
+      <button class="btn btn-red" style="flex:1; justify-content:center; padding:11px;" onclick="kirpilaniKaydet('HATALI')">⚠ 2. Modüle (Hatalı) Ekle</button>
+      <button id="btnCropKartUret" class="btn btn-gemini" style="flex:1; justify-content:center; padding:11px;" onclick="kirpilandanSoruKartiUret()">🃏 BU KONUDAN SORU KARTI ÜRET</button>
     </div>
   </div>
-</div><!-- 1., 2. VE 7. MODÜL: SORU ÇÖZME (RESİM + AI METİN + BENZER 5 SORU + DÜZELTME) -->
+</div><!-- 1., 2. VE 7. MODÜL: SORU ÇÖZME EKRANI (ZOOM OCR, 5 ŞIK TAMAMLA, OTONOM DENETİM, BENZER 5 SORU & TEKRARDAN KART) -->
 <div id="viewSoru" class="container hidden">
   <div class="sub-topbar">
     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-      <strong id="soruBaslik" style="color:var(--accent); font-size:13px;">Soru Çöz</strong>
-      <span id="soruSayac" style="font-size:12px; color:var(--muted);">0 / 0</span>
-      <select id="soruDersFiltre" onchange="dersFiltresiUygula()" style="width:auto; padding:4px 8px; font-size:11px;">
-        <option value="TUMU">Tüm Dersler</option>
+      <strong id="soruBaslik" style="color:var(--accent); font-size:14px;">Soru Çöz</strong>
+      <select id="soruDersFiltre" style="width:auto; padding:5px 8px; font-size:12px;" onchange="dersFiltresiUygula()">
+        <option value="TUMU">📚 Tüm Dersler</option>
       </select>
-      <span id="kronometreTxt" style="font-weight:800; color:var(--green); font-size:13px;">⏱ 00:00</span>
-      <button class="btn" style="padding:5px 8px;" onclick="kronometreToggle()">⏸</button>
-      <button class="btn" style="padding:5px 8px;" onclick="kronometreSifirla()">↺</button>
+      <span id="soruSayac" class="badge bg-yellow">0 / 0</span>
+      <span id="kronometreTxt" style="font-size:13px; font-weight:700; color:var(--green);">⏱ 00:00</span>
+      <button class="btn" style="padding:4px 7px;" onclick="kronometreToggle()">⏯</button>
+      <button class="btn" style="padding:4px 7px;" onclick="kronometreSifirla()">↺</button>
     </div>
-    <div style="display:flex; flex-wrap:wrap; gap:5px;">
-      <button id="btnBenzerSoru" class="btn btn-gemini" onclick="benzerBesSoruUret()">🧬 Benzer 5 Soru Üret (Basit-Çok Zor)</button>
-      <button id="btnGeminiAnaliz" class="btn btn-teal" onclick="geminiIleSoruyuAnalizEt()">✨ Analiz Et</button>
-      <button id="btnCevapHatali" class="btn btn-orange" onclick="duzeltModalAc()">⚠️ Gemini Cevabı Hatalı</button>
-      <button class="btn btn-purple" onclick="kamerayiAc()">📷 Çek</button>
-      <button class="btn cizim-arac" style="border-color:#EF4444; color:#FCA5A5;" onclick="kalemRenkSec('#EF4444')">Kırmızı</button>
-      <button class="btn cizim-arac" style="border-color:#38BDF8; color:#7DD3FC;" onclick="kalemRenkSec('#38BDF8')">Mavi</button>
-      <button class="btn cizim-arac" style="border-color:#22C55E; color:#86EFAC;" onclick="kalemRenkSec('#22C55E')">Yeşil</button>
-      <button class="btn btn-red cizim-arac" onclick="cizimiTemizle()">🗑 Sil</button>
-      <button id="btnHavuz1" class="btn btn-orange" onclick="havuzAksiyon1()">⚠ Hatalı</button>
-      <button id="btnHavuz2" class="btn" onclick="havuzAksiyon2()">🔁 Tekrar</button>
-      <button class="btn" onclick="soruDegistir(-1)">◀</button>
-      <button class="btn" onclick="soruDegistir(1)">▶</button>
-      <button class="btn btn-primary" onclick="anaMenuyeDon()">Menü</button>
+    <div style="display:flex; gap:5px; flex-wrap:wrap;">
+      <button id="btnCizimMod" class="btn cizim-arac" onclick="etkilesimModuDegistir()">✋ Gezinme / ✏️ Çizim</button>
+      <button class="btn cizim-arac" style="background:#EF4444;" onclick="kalemRenkSec('#EF4444')"> </button>
+      <button class="btn cizim-arac" style="background:#3B82F6;" onclick="kalemRenkSec('#3B82F6')"> </button>
+      <button class="btn cizim-arac" style="background:#22C55E;" onclick="kalemRenkSec('#22C55E')"> </button>
+      <button class="btn cizim-arac" onclick="cizimiTemizle()">Temizle</button>
+      <button class="btn btn-primary" onclick="anaMenuyeDon()">Ana Menü</button>
     </div>
   </div>
 
-  <div id="soruNotBanner" class="hidden" style="background:#1A2234; border:1px solid var(--accent); padding:7px 12px; border-radius:8px; font-size:12px; margin-bottom:8px; color:#BAE6FD;"></div>
+  <!-- İKİNCİL AKILLI ARAÇ ÇUBUĞU: METNE ÇEVİR & 5 ŞIK, DENETİM, BENZER 5 SORU, TEKRARDAN KART, GEÇ -->
+  <div class="sub-topbar" style="background:#161D2B; border-color:#2D3A54;">
+    <button id="btnMetneCevir" class="btn btn-teal hidden" onclick="resmiMetinSorusunaDonustur()">📝 Metni Çıkar & 5 Şıklı Çöz</button>
+    <button id="btnCevapHatali" class="btn btn-orange" onclick="geminiOtonomDenetimBaslat()">⚠️ Bu Soru / Şık Hatalı (Denetle)</button>
+    <button id="btnBenzerSoru" class="btn btn-gemini" onclick="benzerBesSoruUret()">🧬 Benzer 5 Soru (Basit-Çok Zor)</button>
+    <button id="btnBuSorudanKart" class="btn btn-purple" onclick="mevcutSorudanKartUret()">🃏 Bu Sorudan Kart Üret</button>
+    <button id="btnTumTekrardanKart" class="btn btn-purple hidden" onclick="tekrarHavuzundanTopluKartUret()">🗂️ Tüm Tekrar Sorularından Kart Üret</button>
+    <button id="btnSoruyuGizle" class="btn btn-red" onclick="soruyuKaliciGizle()">🚫 Biliyorum (Geç)</button>
+  </div>
 
-  <!-- RESİM FORMATINDAKİ SORU TUVALİ -->
+  <div id="soruNotBanner" class="hidden" style="background:#1E293B; border-left:4px solid var(--orange); padding:8px 12px; border-radius:8px; margin-bottom:8px; font-size:12px; color:#FDE68A;"></div>
+
+  <!-- RESİMLİ SORU ALANI (KOLAY YAKINLAŞTIRMA & KAYDIRMA DESTEKLİ) -->
   <div class="canvas-wrapper" id="canvasBox">
-    <img id="soruImg" alt="Soru">
-    <canvas id="drawCanvas"></canvas>
+    <div class="zoom-stage" id="zoomStage">
+      <img id="soruImg" alt="Soru Görseli">
+      <canvas id="drawCanvas"></canvas>
+    </div>
+    <div class="zoom-hud">
+      <button class="btn" style="padding:5px 9px;" onclick="zoomDegistir(-0.35)">🔍-</button>
+      <span id="zoomOranTxt" style="font-size:11px; font-weight:800; color:#93C5FD; align-self:center; padding:0 4px;">100%</span>
+      <button class="btn" style="padding:5px 9px;" onclick="zoomDegistir(0.35)">🔍+</button>
+      <button class="btn btn-primary" style="padding:5px 8px;" onclick="zoomSifirla()">Sıfırla</button>
+    </div>
   </div>
 
-  <!-- METİN TABANLI AI SORU & DOĞRU/YANLIŞ ALANI -->
+  <!-- METİN / ŞIKLI / DOĞRU-YANLIŞ SORU ALANI -->
   <div id="textQuestionBox" class="text-question-box hidden">
     <div>
       <div class="q-meta">
         <span class="q-tag" id="tqDersTag">Ders</span>
         <span class="q-tag" id="tqZorlukTag" style="color:#FCD34D;">Orta</span>
-        <span class="q-tag" id="tqTipTag" style="color:#86EFAC;">Test</span>
+        <span class="q-tag" id="tqTipTag" style="color:#86EFAC;">5 Şıklı Test</span>
       </div>
       <div class="q-stem" id="tqSoruMetni"></div>
       <div id="tqSecenekAlani" class="options-list"></div>
       <div id="tqDyAlani" class="tf-grid hidden">
-        <button id="btnDyDogru" class="tf-btn" onclick="metinSoruCevapla('DOGRU')">✔️ DOĞRU</button>
+        <button id="btnDyDogru" class="tf-btn" onclick="metinSoruCevapla('DOGRU')">✅ DOĞRU</button>
         <button id="btnDyYanlis" class="tf-btn" onclick="metinSoruCevapla('YANLIS')">❌ YANLIŞ</button>
       </div>
     </div>
     <div id="tqAciklamaBox" class="q-explain hidden"></div>
   </div>
 
-  <!-- GEMİNİ AI ÇÖZÜM VE KONU ANLATIMI PANELİ -->
+  <!-- ARALIKLI TEKRAR (UNUTMA EĞRİSİ) ZORLUK BUTONLARI -->
+  <div class="srs-bar">
+    <button class="srs-btn srs-hard" onclick="akilliTekrarPuanla('ZOR')">🔴 ZOR / BİLEMEDİM<br><span style="font-size:10px; font-weight:500;">Hatalı & Akıllı Tekrara At</span></button>
+    <button class="srs-btn srs-med" onclick="akilliTekrarPuanla('ORTA')">🟡 ORTA<br><span style="font-size:10px; font-weight:500;">1 Gün Sonra Sor</span></button>
+    <button class="srs-btn srs-easy" onclick="akilliTekrarPuanla('KOLAY')">🟢 KOLAY / ÖĞRENDİM<br><span style="font-size:10px; font-weight:500;">4+ Gün Sonra Sor</span></button>
+  </div>
+
+  <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; margin-top:10px;">
+    <div style="display:flex; gap:8px;">
+      <button class="btn" style="padding:10px 14px;" onclick="soruDegistir(-1)">⬅ Önceki</button>
+      <button class="btn btn-primary" style="padding:10px 16px;" onclick="soruDegistir(1)">Sonraki ➡</button>
+    </div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <button id="btnGeminiAnaliz" class="btn btn-gemini" onclick="geminiIleSoruyuAnalizEt()">✨ Gemini ile Çöz & Anlat</button>
+      <button id="btnHavuz1" class="btn btn-red" onclick="havuzAksiyon1()">⚠ Hatalı</button>
+      <button id="btnHavuz2" class="btn btn-orange" onclick="havuzAksiyon2()">🔁 Tekrar Et</button>
+    </div>
+  </div>
+
+  <!-- GEMİNİ AI ÇÖZÜM VE KONU ANLATIM PANELİ -->
   <div id="geminiSonucPanel" class="gemini-box hidden">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
-      <strong style="color:#93C5FD; font-size:14px;">✨ Gemini AI Çözüm & Konu Öğretimi</strong>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; flex-wrap:wrap;">
+      <strong style="color:#93C5FD; font-size:13px;">🤖 GEMİNİ AI SORU ÇÖZÜMÜ & KONU ANLATIMI</strong>
       <div style="display:flex; gap:6px;">
-        <button class="btn btn-purple" style="padding:5px 9px; font-size:11px;" onclick="geminiCevabiSesliOku()">🔊 Sesli Dinle</button>
-        <button class="btn btn-green" style="padding:5px 9px; font-size:11px;" onclick="geminiCevabiNotaKaydet()">💾 Nota Kaydet</button>
-        <button class="btn btn-red" style="padding:5px 9px; font-size:11px;" onclick="document.getElementById('geminiSonucPanel').classList.add('hidden')">✕ Kapat</button>
+        <button class="btn btn-teal" style="padding:4px 8px; font-size:11px;" onclick="geminiCevabiSesliOku()">🔊 Sesli Dinle</button>
+        <button class="btn btn-green" style="padding:4px 8px; font-size:11px;" onclick="geminiCevabiNotaKaydet()">💾 Soruya Not Et</button>
+        <button class="btn btn-red" style="padding:4px 8px; font-size:11px;" onclick="document.getElementById('geminiSonucPanel').classList.add('hidden')">Kapat</button>
       </div>
     </div>
-    <div id="geminiSonucMetin" class="gemini-content">Analiz bekleniyor...</div>
-  </div>
-
-  <!-- BİLİMSEL ARALIKLI TEKRAR (SPACED REPETITION) BUTONLARI -->
-  <div class="srs-bar">
-    <button class="srs-btn srs-hard" onclick="akilliTekrarPuanla('ZOR')">🔴 ZORLANDIM / YANLIŞ<br><span style="font-size:10px; font-weight:600;">Hatalıya At & Hemen Sor</span></button>
-    <button class="srs-btn srs-med" onclick="akilliTekrarPuanla('ORTA')">🟡 ORTA / TEREDDÜTLÜ<br><span style="font-size:10px; font-weight:600;">1 Gün Sonra Sor</span></button>
-    <button class="srs-btn srs-easy" onclick="akilliTekrarPuanla('KOLAY')">🟢 KOLAY / ÖĞRENDİM<br><span style="font-size:10px; font-weight:600;">4+ Gün Sonra Sor</span></button>
+    <div id="geminiSonucMetin" class="gemini-content"></div>
   </div>
 </div>
 
-<!-- 3. MODÜL: BİLGİ KARTLARI EKRANI (GÖRSEL + METİN KARTLARI) -->
+<!-- 3. MODÜL: BİLGİ KARTLARI (GÖRSEL + AI METİN KARTLARI) -->
 <div id="viewKart" class="container hidden">
   <div class="sub-topbar">
-    <div>
-      <strong id="kartSayac" style="color:var(--accent); font-size:14px;">Kart: 0 / 0 - ÖN YÜZ</strong>
-    </div>
-    <div style="display:flex; gap:6px;">
-      <button class="btn btn-orange" onclick="kartiCevir()">🔄 Kartı Çevir</button>
-      <button class="btn" onclick="kartDegistir(-1)">◀ Önceki</button>
-      <button class="btn" onclick="kartDegistir(1)">Sonraki ▶</button>
-      <button class="btn btn-primary" onclick="anaMenuyeDon()">Ana Menü</button>
-    </div>
+    <strong id="kartSayac" style="color:var(--accent); font-size:14px;">Kart: 0 / 0 - ÖN YÜZ</strong>
+    <button class="btn btn-primary" onclick="anaMenuyeDon()">Ana Menüye Dön</button>
   </div>
-  <div class="canvas-wrapper" onclick="kartiCevir()" style="cursor:pointer;">
+  <div class="canvas-wrapper" style="height:56vh; cursor:pointer;" onclick="kartiCevir()">
     <img id="kartImg" alt="Bilgi Kartı">
     <div id="kartTextBox" class="text-flashcard hidden">
-      <span id="kartTextEtiket" class="q-tag" style="margin-bottom:12px;">ÖN YÜZ</span>
-      <div id="kartTextIcerik" style="font-size:17px; font-weight:700; line-height:1.6; max-width:680px; white-space:pre-wrap;"></div>
-      <div style="font-size:11px; color:var(--muted); margin-top:16px;">(Cevabı görmek için karta dokunun)</div>
+      <div id="kartTextEtiket" class="badge bg-yellow" style="margin-bottom:14px;">ÖN YÜZ</div>
+      <div id="kartTextIcerik" style="font-size:17px; line-height:1.65; font-weight:700; color:#F8FAFC; white-space:pre-wrap;"></div>
+      <div style="margin-top:20px; font-size:11px; color:var(--muted);">(Kartı çevirmek için dokunun)</div>
     </div>
+  </div>
+  <div style="display:flex; gap:10px; justify-content:center; margin-top:12px;">
+    <button class="btn" style="padding:11px 16px;" onclick="kartDegistir(-1)">⬅ Önceki Kart</button>
+    <button class="btn btn-orange" style="padding:11px 20px;" onclick="kartiCevir()">🔄 Kartı Çevir</button>
+    <button class="btn btn-primary" style="padding:11px 16px;" onclick="kartDegistir(1)">Sonraki Kart ➡</button>
   </div>
 </div>
 
-<!-- 4. VE 5. MODÜL: HATA ANALİZİ & GRAFİKLER EKRANI -->
+<!-- 4. VE 5. MODÜL: HATA ANALİZİ & GRAFİKLER -->
 <div id="viewAnaliz" class="container hidden">
   <div class="sub-topbar">
-    <strong style="color:var(--accent); font-size:15px;">GÜNLÜK ÇALIŞMA VE HATA ANALİZ MERKEZİ</strong>
+    <strong style="color:var(--accent); font-size:15px;">4 & 5. KONU VE SORU HATA ANALİZİ</strong>
     <button class="btn btn-primary" onclick="anaMenuyeDon()">Ana Menüye Dön</button>
   </div>
 
   <div class="panel-box">
-    <h3 class="panel-title">Yeni Çalışma Kaydı Ekle</h3>
+    <h3 class="panel-title">Yeni Çalışma / Test Sonucu Ekle (Otomatik Kayıtlara Ek Olarak)</h3>
     <div class="form-grid">
       <div><label>Tarih</label><input type="date" id="anTarih"></div>
       <div><label>Ders</label><select id="anDers" onchange="konulariGuncelle()"></select></div>
       <div><label>Konu</label><select id="anKonu"></select></div>
-      <div><label>Çözülen Soru</label><input type="number" id="anCozulen" value="20" min="1"></div>
-      <div><label>Toplam Hatalı</label><input type="number" id="anHatali" value="0" min="0"></div>
-      <div><label>Bilgi Eksiği</label><input type="number" id="anBilgi" value="0" min="0"></div>
-      <div><label>Dikkat Eksiği</label><input type="number" id="anDikkat" value="0" min="0"></div>
+      <div><label>Çözülen</label><input type="number" id="anCozulen" value="20" min="1"></div>
+      <div><label>Hatalı</label><input type="number" id="anHatali" value="3" min="0"></div>
+      <div><label>Bilgi Eksiği</label><input type="number" id="anBilgi" value="2" min="0"></div>
+      <div><label>Dikkat Eksiği</label><input type="number" id="anDikkat" value="1" min="0"></div>
     </div>
-    <button class="btn btn-green" style="width:100%; justify-content:center; margin-top:12px; padding:11px;" onclick="analizKaydet()">💾 KAYDET VE GRAFİKLERİ GÜNCELLE</button>
+    <button class="btn btn-green" style="width:100%; justify-content:center; margin-top:12px; padding:11px;" onclick="analizKaydet()">➕ ANALİZ KAYDI EKLE VE GRAFİKLERİ GÜNCELLE</button>
   </div>
-
-  <div id="genelOzetBox" class="panel-box" style="font-size:13px; line-height:1.6;"></div>
 
   <div class="tabs">
-    <button id="tabBtn1" class="tab-btn active" onclick="analizSekmeSec(1)">Konu Analizi & Grafikler (4. Modül)</button>
-    <button id="tabBtn2" class="tab-btn" onclick="analizSekmeSec(2)">Soru Hata & Bilgi/Dikkat % (5. Modül)</button>
-    <button id="tabBtn3" class="tab-btn" onclick="analizSekmeSec(3)">Kayıt Geçmişi & Silme</button>
+    <button id="tabBtn1" class="tab-btn active" onclick="analizSekmeSec(1)">4. Konu Hata Analizi</button>
+    <button id="tabBtn2" class="tab-btn" onclick="analizSekmeSec(2)">5. Soru Hata & Grafik</button>
+    <button id="tabBtn3" class="tab-btn" onclick="analizSekmeSec(3)">Kayıt Geçmişi</button>
   </div>
 
-  <div id="tabContent1">
-    <div class="panel-box" style="overflow-x:auto;">
-      <table id="tblKonu"><thead><tr><th>Ders</th><th>Konu</th><th>Çözülen</th><th>Hatalı</th><th>Hata %</th><th>Durum</th></tr></thead><tbody></tbody></table>
-    </div>
-    <div class="panel-box">
-      <h3 class="panel-title">Gelişim Trendi ve Bilgi / Dikkat Dağılım Grafikleri</h3>
-      <canvas id="grafikCanvas" width="880" height="280" style="width:100%; height:auto; background:#141821; border-radius:8px;"></canvas>
-    </div>
+  <div id="tabContent1" class="panel-box" style="overflow-x:auto;">
+    <table id="tblKonu">
+      <thead><tr><th>Ders</th><th>Konu</th><th>Çözülen</th><th>Hatalı</th><th>Hata %</th><th>Durum</th></tr></thead>
+      <tbody></tbody>
+    </table>
   </div>
 
-  <div id="tabContent2" class="hidden">
-    <div class="panel-box" style="overflow-x:auto;">
-      <table id="tblDers"><thead><tr><th>Ders</th><th>Çözülen</th><th>Hatalı</th><th>Hata %</th><th>Bilgi %</th><th>Dikkat %</th><th>Öncelik</th></tr></thead><tbody></tbody></table>
+  <div id="tabContent2" class="panel-box hidden">
+    <div id="genelOzetBox" style="background:#141821; padding:12px; border-radius:8px; margin-bottom:12px; font-size:13px; line-height:1.6;"></div>
+    <div style="overflow-x:auto; margin-bottom:14px;">
+      <table id="tblDers">
+        <thead><tr><th>Ders</th><th>Çözülen</th><th>Hatalı</th><th>Hata %</th><th>Bilgi %</th><th>Dikkat %</th><th>Öncelik</th></tr></thead>
+        <tbody></tbody>
+      </table>
     </div>
+    <canvas id="grafikCanvas" width="880" height="290" style="width:100%; background:#141821; border-radius:10px; border:1px solid var(--border);"></canvas>
   </div>
 
-  <div id="tabContent3" class="hidden">
-    <div class="panel-box" style="overflow-x:auto;">
-      <table id="tblGecmis"><thead><tr><th>Tarih</th><th>Ders</th><th>Konu</th><th>Çöz.</th><th>Hat.</th><th>Bilgi</th><th>Dikkat</th><th>Sil</th></tr></thead><tbody></tbody></table>
-    </div>
+  <div id="tabContent3" class="panel-box hidden" style="overflow-x:auto;">
+    <table id="tblGecmis">
+      <thead><tr><th>Tarih</th><th>Ders</th><th>Konu</th><th>Çözülen</th><th>Hatalı</th><th>Bilgi</th><th>Dikkat</th><th>Sil</th></tr></thead>
+      <tbody></tbody>
+    </table>
   </div>
 </div><!-- 6. MODÜL: GEMİNİ API AYARI, AI DÜZELTME HAFIZASI, PDF BÖLME & YEDEKLEME -->
 <div id="viewYukle" class="container hidden">
@@ -693,7 +715,7 @@
   <!-- GEMİNİ API ANAHTARI KUTUSU -->
   <div class="panel-box" style="border-top: 3px solid #60A5FA;">
     <h3 class="panel-title" style="color:#93C5FD;">🔑 Gemini AI API Anahtarı</h3>
-    <p style="font-size:12px; color:var(--muted); margin-top:0;">Soru üretme, mevzuat tarama, fotoğraftan kart çıkarma ve soru analizi için Google AI Studio API anahtarınızı girin.</p>
+    <p style="font-size:12px; color:var(--muted); margin-top:0;">Hızlı soru üretme, otonom mevzuat denetimi, resimden soru çıkarma ve kart üretimi için Google AI Studio API anahtarınızı girin.</p>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy... şeklindeki Gemini API Anahtarınızı yapıştırın" style="flex:1; min-width:220px;">
       <button class="btn btn-gemini" onclick="geminiApiKeyKaydet()">💾 API Anahtarını Kaydet</button>
@@ -701,10 +723,10 @@
     <div id="geminiKeyDurum" style="font-size:11px; color:var(--green); margin-top:6px;"></div>
   </div>
 
-  <!-- GEMİNİ DÜZELTME HAFIZASI YÖNETİMİ -->
+  <!-- GEMİNİ OTONOM DÜZELTME HAFIZASI YÖNETİMİ -->
   <div class="panel-box" style="border-top: 3px solid var(--orange);">
-    <h3 class="panel-title" style="color:var(--orange);">🧠 Gemini Düzeltme Hafızası (Öğrettiğiniz Doğru Kurallar)</h3>
-    <p style="font-size:12px; color:var(--muted); margin-top:0;">Soru çözerken <b>"Gemini Cevabı Hatalı"</b> diyerek kaydettiğiniz doğru hukuk kuralları burada saklanır ve yeni soru üretimlerinde Gemini'ye otomatik iletilir.</p>
+    <h3 class="panel-title" style="color:var(--orange);">🧠 Gemini Otonom Mevzuat Denetim Hafızası</h3>
+    <p style="font-size:12px; color:var(--muted); margin-top:0;">Soru çözerken <b>"Bu Soru / Şık Hatalı"</b> dediğinizde Gemini'nin mevzuatı araştırarak doğruladığı kesin hukuk kuralları burada saklanır ve yeni soru üretimlerinde temel alınır.</p>
     <div id="aiHafizaListe" style="max-height:220px; overflow-y:auto;"></div>
   </div>
 
@@ -913,7 +935,7 @@ const DERS_KONU = {
   "İdarî Yargılama Usulü": ["İdari Yargı Teşkilatı ve Görev", "İptal ve Tam Yargı Davaları", "Dava Açma Süreleri ve İlk İnceleme", "Yürütmenin Durdurulması", "Kanun Yolları (İstinaf, Temyiz, Yargılamanın Yenilenmesi)"],
   "Hukuk Yargılama Usulü (HMK)": ["Görev ve Yetki", "Dava Şartları ve İlk İtirazlar", "Dava Türleri ve Dilekçeler Aşaması", "Tahkikat ve İspat (Deliller)", "Hüküm ve Geçici Hukuki Korumalar", "Kanun Yolları (İstinaf ve Temyiz)"],
   "Medeni Hukuk": ["Başlangıç Hükümleri ve Kişiler Hukuku", "Aile Hukuku", "Miras Hukuku", "Eşya Hukuku (Zilyetlik, Tapu, Mülkiyet, Sınırlı Ayni Haklar)"],
-  "Borçlar Hukuku (TBK)": ["Sözleşmeden Doğan Borç İlişkileri", "Haksız Fiil ve Sebepsiz Zenginleşme", "Borçların İfası ve İfa Edilmemesi", "Borç İlişkilerinde Özel Durumlar ve Sona Erme", "Özel Borç İlişkileri (Satış, Kira, Eser, Vekalet)"],
+  "Borçlar Hukuku (TBK)": ["Sözleşmeden Doğan Borç İlişkileri", "Haksız Fiil ve Sebepsiz Zenginleşme", "Borçların İfası ve İfa Edilmemesi", "Borç İlişkilerinde Özel Durumlar ve Sona Erme", "Özel Borç İşkileri (Satış, Kira, Eser, Vekalet)"],
   "Ticaret Hukuku (TTK)": ["Ticari İşletme Hukuku", "Şirketler Hukuku (Anonim, Limited, Kollektif)", "Kıymetli Evrak Hukuku (Poliçe, Bono, Çek)", "Taşıma ve Deniz Ticareti Hukuku"],
   "İcra ve İflas Hukuku (İİK)": ["İlamsız İcra ve Ödeme Emrine İtiraz", "İlamlı İcra ve Kambiyo Senetlerine Özgü Takip", "Haciz, Paraya Çevirme ve Sıra Cetveli", "İflas Yoluyla Takip ve Konkordato", "Tasarrufun İptali Davası"],
   "Ceza Hukuku (TCK)": ["Ceza Hukukuna Hakim İlkeler ve Zaman/Yer Bakımından Uygulama", "Suçun Unsurları (Maddi, Manevi, Hukuka Aykırılık)", "Teşebbüs, İştirak ve İçtima", "Yaptırımlar ve Dava/Ceza Zamanaşımı", "Kişilere ve Malvarlığına Karşı Suçlar"],
@@ -935,17 +957,17 @@ function bildirim(msg) {
   t.textContent = msg;
   t.classList.remove("hidden");
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => t.classList.add("hidden"), 3400);
+  window._toastTimer = setTimeout(() => t.classList.add("hidden"), 3600);
 }
 
 function anaSayfaSayacGuncelle() {
   if (!db) return;
   db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = e => {
-    const tum = e.target.result;
+    const tum = e.target.result.filter(s => !s.gizli);
     const simdi = Date.now();
     const hataliVadesiGelen = tum.filter(s => s.hatali && (!s.nextReview || s.nextReview <= simdi)).length;
     const aiBekleyen = tum.filter(s => s.aiBekleyen).length;
-    document.getElementById("ozetSayacBanner").textContent = `Toplam ${tum.length} Soru • Sonra Çöz (AI): ${aiBekleyen} • Tekrar Bekleyen Hatalı: ${hataliVadesiGelen}`;
+    document.getElementById("ozetSayacBanner").textContent = `Aktif ${tum.length} Soru • Sonra Çöz (AI): ${aiBekleyen} • Tekrar Bekleyen Hatalı: ${hataliVadesiGelen}`;
 
     const banner = document.getElementById("hatirlaticiBanner");
     if (hataliVadesiGelen > 0) {
@@ -1031,7 +1053,36 @@ function anaMenuyeDon() {
   ekranGoster("viewHome");
 }
 
-// --- GEMİNİ DÜZELTME HAFIZASI YÖNETİMİ ---
+// --- SIFIR HALÜSİNASYON & KESİN MEVZUAT KURALI ---
+const SIFIR_HALUSINASYON_KURALI = `
+ZORUNLU DOĞRULUK VE SIFIR HALÜSİNASYON PROTOKOLÜ:
+1. Yalnızca yürürlükteki Türkiye Cumhuriyeti mevzuatından (kanun maddeleri, süreler, görev/yetki kuralları ve yerleşik yargı içtihatları) %100 EMİN OLDUĞUN bilgilerden soru üret.
+2. Süre, rakam, yetkili merci veya kanun hükmü konusunda en ufak bir tereddüdün varsa o soruyu ASLA üretme; tamamen emin olduğun başka bir kanun maddesine geç.
+3. Şıklardan SADECE BİRİ kesin olarak doğru (veya yanlış soru kökünde kesin yanlış), diğer dört şık ise tartışmasız biçimde hatalı olmalıdır. Yorum farkı doğurabilecek muğlak şıklar yazma.
+`;
+
+// --- TEKRAR ÖNLEME HAFIZASI ---
+function getUretilenSoruGecmisi(konuAnahtari) {
+  const tum = JSON.parse(localStorage.getItem("hakimlik_uretilen_gecmis") || "{}");
+  return tum[konuAnahtari] || [];
+}
+
+function uretilenSoruGecmisineEkle(konuAnahtari, yeniSorular) {
+  const tum = JSON.parse(localStorage.getItem("hakimlik_uretilen_gecmis") || "{}");
+  const mevcut = tum[konuAnahtari] || [];
+  const ozetler = yeniSorular.map(q => (q.soru || "").replace(/\s+/g, " ").trim().slice(0, 115));
+  tum[konuAnahtari] = [...ozetler, ...mevcut].slice(0, 50);
+  localStorage.setItem("hakimlik_uretilen_gecmis", JSON.stringify(tum));
+}
+
+function gecmisSorularPromptEki(konuAnahtari, ekSorular = []) {
+  const gecmis = [...ekSorular, ...getUretilenSoruGecmisi(konuAnahtari)].slice(0, 35);
+  if (!gecmis.length) return "";
+  const liste = gecmis.map((s, i) => `${i + 1}. ${s}`).join("\n");
+  return `\nTEKRAR YASAĞI - DAHA ÖNCE ÜRETİLEN SORULAR:\nAşağıdaki sorular daha önce üretildi. Bunlarla AYNI veya BENZER olay kurgularını, aynı rakamları veya aynı madde sorularını KESİNLİKLE tekrar üretme. Farklı kanun maddelerine ve istisnalara geç:\n${liste}\n`;
+}
+
+// --- GEMİNİ OTONOM DÜZELTME HAFIZASI ---
 function getAiDuzeltmeHafizasi() {
   return JSON.parse(localStorage.getItem("hakimlik_ai_duzeltmeler") || "[]");
 }
@@ -1039,8 +1090,8 @@ function getAiDuzeltmeHafizasi() {
 function getAiHafizaPromptEki() {
   const hafiza = getAiDuzeltmeHafizasi();
   if (!hafiza.length) return "";
-  const satirlar = hafiza.slice(0, 25).map((h, i) => `${i + 1}. ${h.kural}`).join("\n");
-  return `\n\nÖNEMLİ - KULLANICININ ÖĞRETTİĞİ DOĞRULANMIŞ HUKUK KURALLARI (Soru üretirken ve cevaplarken bu doğruları kesinlikle esas al):\n${satirlar}\n`;
+  const satirlar = hafiza.slice(0, 25).map((h, i) => `${i + 1}. [${h.ders}] ${h.kural}`).join("\n");
+  return `\nDOĞRULANMIŞ MEVZUAT KURALLARI HAFIZASI (Soru üretirken ve denetlerken bu doğruları kesinlikle esas al):\n${satirlar}\n`;
 }
 
 function aiHafizaListele() {
@@ -1048,13 +1099,16 @@ function aiHafizaListele() {
   const kutu = document.getElementById("aiHafizaListe");
   if (!kutu) return;
   if (!liste.length) {
-    kutu.innerHTML = `<div style="font-size:12px; color:var(--muted);">Henüz düzeltme kaydı yok. Soru çözerken "⚠️ Gemini Cevabı Hatalı" butonunu kullandığınızda öğrettiğiniz doğrular burada listelenir.</div>`;
+    kutu.innerHTML = `<div style="font-size:12px; color:var(--muted);">Henüz denetim kaydı yok. Soru çözerken <b>"⚠️ Bu Soru / Şık Hatalı"</b> butonuna bastığınızda Gemini'nin mevzuatı araştırarak doğruladığı kurallar burada listelenir.</div>`;
     return;
   }
   kutu.innerHTML = liste.map(item => `
     <div style="background:#141821; border:1px solid var(--border); border-radius:8px; padding:8px 10px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
       <div style="font-size:12px; color:#FDE68A;"><b>[${item.ders || "Genel"}]</b> ${item.kural}</div>
-      <button class="btn btn-red" style="padding:3px 7px; font-size:11px;" onclick="aiHafizaSil(${item.id})">Sil</button>
+      <div style="display:flex; gap:5px; flex-shrink:0;">
+        <button class="btn btn-gemini" style="padding:3px 7px; font-size:11px;" onclick="kayitliKuraldanSoruUret(${item.id})">Soru Üret</button>
+        <button class="btn btn-red" style="padding:3px 7px; font-size:11px;" onclick="aiHafizaSil(${item.id})">Sil</button>
+      </div>
     </div>
   `).join("");
 }
@@ -1066,8 +1120,29 @@ function aiHafizaSil(id) {
   bildirim("Kural hafızadan silindi.");
 }
 
-// --- ORTAK GEMİNİ API ÇAĞRI MOTORU ---
-async function geminiCagriYap(parts) {
+// --- OTOMATİK KONU HATA ANALİZİ KAYIT MOTORU ---
+function otomatikKonuIstatistikKaydet(dersAdi, konuAdi, dogruMu) {
+  const ders = dersAdi || "Genel Hukuk";
+  const konu = konuAdi || (DERS_KONU[ders] ? DERS_KONU[ders][0] : "Genel Konular");
+  const bugun = new Date().toISOString().slice(0, 10);
+
+  const kayitlar = JSON.parse(localStorage.getItem("hakimlik_analiz") || "[]");
+  let kayit = kayitlar.find(k => k.tarih === bugun && k.ders === ders && k.konu === konu);
+
+  if (!kayit) {
+    kayit = { id: Date.now(), tarih: bugun, ders, konu, coz: 0, hat: 0, bil: 0, dik: 0 };
+    kayitlar.push(kayit);
+  }
+  kayit.coz += 1;
+  if (!dogruMu) {
+    kayit.hat += 1;
+    kayit.bil += 1;
+  }
+  localStorage.setItem("hakimlik_analiz", JSON.stringify(kayitlar));
+}
+
+// --- GEMİNİ API ÇAĞRI MOTORU (HIZLI MOD & DERİN DENETİM MODU) ---
+async function geminiCagriYap(parts, jsonModu = true, derinDenetim = false) {
   const apiKey = (localStorage.getItem("hakimlik_gemini_key") || "").trim();
   if (!apiKey) {
     bildirim("🔑 Önce 06. Modülden Gemini API Anahtarınızı girmelisiniz!");
@@ -1075,49 +1150,57 @@ async function geminiCagriYap(parts) {
     throw new Error("API anahtarı eksik.");
   }
 
-  let adayModeller = ["gemini-2.5-flash", "gemini-2.0-flash"];
-  try {
-    const listeRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-    const listeData = await listeRes.json();
-    if (listeRes.ok && Array.isArray(listeData.models)) {
-      const aktifFlash = listeData.models
-        .filter(m => m.supportedGenerationMethods?.includes("generateContent") && /gemini-(3|2\.5|2\.0).*flash/i.test(m.name))
-        .map(m => m.name.replace("models/", ""))
-        .sort((a, b) => b.localeCompare(a));
-      if (aktifFlash.length > 0) adayModeller = [...new Set([...aktifFlash, ...adayModeller])];
-    }
-  } catch (_) {}
-
+  const modeller = ["gemini-2.5-flash", "gemini-2.0-flash"];
   let sonHata = "";
-  for (const modelAdi of adayModeller) {
+
+  for (const modelAdi of modeller) {
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelAdi}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const bodyObj = {
+        contents: [{ parts }],
+        generationConfig: {
+          temperature: derinDenetim ? 0.15 : 0.35,
+          maxOutputTokens: 4096
+        }
+      };
+
+      if (modelAdi.includes("2.5")) {
+        bodyObj.generationConfig.thinkingConfig = { thinkingBudget: derinDenetim ? 2048 : 0 };
+      }
+      if (jsonModu) {
+        bodyObj.generationConfig.responseMimeType = "application/json";
+      }
+
       const response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts }] })
+        body: JSON.stringify(bodyObj)
       });
+
       const data = await response.json();
       if (response.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
         return data.candidates[0].content.parts[0].text;
       } else {
         sonHata = data.error?.message || `${modelAdi} yanıt vermedi.`;
       }
-    } catch (e) { sonHata = e.message; }
+    } catch (e) {
+      sonHata = e.message;
+    }
   }
   throw new Error(sonHata || "Gemini API bağlantısı kurulamadı.");
 }
 
-function jsonAyikla(hamMetin) {
+function jsonAyikla(hamMetin, nesneMi = false) {
   const temiz = hamMetin.replace(/```json/gi, "").replace(/```/g, "").trim();
-  const ilk = temiz.indexOf("[");
-  const son = temiz.lastIndexOf("]");
-  if (ilk === -1 || son === -1) throw new Error("Yapay zekâ yanıtı işlenemedi, lütfen tekrar deneyin.");
+  const acilis = nesneMi ? "{" : "[";
+  const kapanis = nesneMi ? "}" : "]";
+  const ilk = temiz.indexOf(acilis);
+  const son = temiz.lastIndexOf(kapanis);
+  if (ilk === -1 || son === -1) throw new Error("Yapay zekâ yanıtı işlenemedi, tekrar deneyin.");
   return JSON.parse(temiz.slice(ilk, son + 1));
-}
-
-// --- GEMİNİ AI SORU, MEVZUAT & DOĞRU/YANLIŞ ÜRETİCİ MODÜLÜ ---
+}// --- GEMİNİ AI SORU, MEVZUAT & DOĞRU/YANLIŞ ÜRETİCİ MODÜLÜ (2+8 AŞAMALI) ---
 let seciliMevzuat = "6102 sayılı Türk Ticaret Kanunu (TTK)";
+let aktifArkaPlanUretimId = 0;
 
 function aiSoruUretModuluAc(sekme = 1) {
   ekranGoster("viewAiUret");
@@ -1147,68 +1230,120 @@ function mevzuatSec(el) {
   seciliMevzuat = el.getAttribute("data-law");
 }
 
-async function aiSorulariUretVeKaydet(promptMetni, dersAdi, hemenCoz) {
+function veritabaninaAiSorulariYaz(liste, dersAdi, konuAdi, hemenCoz) {
+  return new Promise(resolve => {
+    const idler = [];
+    const kayitObjeleri = [];
+    const tx = db.transaction("sorular", "readwrite");
+    const store = tx.objectStore("sorular");
+
+    liste.forEach(q => {
+      const kayit = {
+        tur: "TEXT",
+        soruTipi: q.tip || "TEST",
+        ders: dersAdi,
+        konu: konuAdi,
+        zorluk: q.zorluk || "Orta",
+        soruMetni: q.soru,
+        secenekler: q.secenekler || null,
+        dogruCevap: String(q.dogruCevap || "").trim().toUpperCase(),
+        aciklama: q.aciklama || "",
+        normal: true,
+        aiBekleyen: !hemenCoz,
+        hatali: false,
+        tekrar: false,
+        gizli: false,
+        nextReview: Date.now(),
+        interval: 0
+      };
+      const req = store.add(kayit);
+      req.onsuccess = ev => {
+        kayit.id = ev.target.result;
+        idler.push(kayit.id);
+        kayitObjeleri.push(kayit);
+      };
+    });
+    tx.oncomplete = () => resolve({ idler, kayitObjeleri });
+  });
+}
+
+async function aiSorulariUretVeKaydet(temelPrompt, dersAdi, konuAdi, hemenCoz) {
   const durumBox = document.getElementById("aiUretDurum");
   const durumTxt = document.getElementById("aiUretDurumTxt");
   const butonlar = ["btnAiKonuUret", "btnAiKonuSonra", "btnAiMevzuatUret", "btnAiMevzuatSonra", "btnAiDyUret", "btnAiDySonra"];
   butonlar.forEach(id => { const b = document.getElementById(id); if (b) b.disabled = true; });
+
   durumBox.classList.remove("hidden");
-  durumTxt.textContent = "⏳ Gemini AI 10 adet özgün Türkiye Hakimlik Sınavı sorusu hazırlıyor...";
+  durumTxt.textContent = "⚡ İlk 2 soru kesin mevzuat denetimiyle hızla hazırlanıyor...";
+
+  const konuAnahtari = `${dersAdi}|${konuAdi}`;
+  const hafizaEki = getAiHafizaPromptEki();
+  const tekrarYasagi = gecmisSorularPromptEki(konuAnahtari);
 
   try {
-    const ham = await geminiCagriYap([{ text: promptMetni + getAiHafizaPromptEki() }]);
-    const liste = jsonAyikla(ham);
-    if (!Array.isArray(liste) || !liste.length) throw new Error("Soru listesi boş döndü.");
+    // 1. AŞAMA: İLK 2 SORUYU ANINDA ÜRET
+    const promptIlk2 = `${temelPrompt}\n\nADET TALİMATI: Hız için SADECE 2 ADET özgün soru üret (1. soru Orta, 2. soru Zor seviye olsun).${SIFIR_HALUSINASYON_KURALI}${hafizaEki}${tekrarYasagi}`;
+    const hamIlk2 = await geminiCagriYap([{ text: promptIlk2 }], true, false);
+    const ilkIkiListe = jsonAyikla(hamIlk2, false);
+    if (!Array.isArray(ilkIkiListe) || !ilkIkiListe.length) throw new Error("İlk sorular üretilemedi.");
 
-    const eklenenIdler = [];
-    await new Promise(resolve => {
-      const tx = db.transaction("sorular", "readwrite");
-      const store = tx.objectStore("sorular");
-      liste.forEach(q => {
-        const kayit = {
-          tur: "TEXT",
-          soruTipi: q.tip || "TEST",
-          ders: dersAdi,
-          zorluk: q.zorluk || "Orta",
-          soruMetni: q.soru,
-          secenekler: q.secenekler || null,
-          dogruCevap: String(q.dogruCevap || "").trim().toUpperCase(),
-          aciklama: q.aciklama || "",
-          normal: true,
-          aiBekleyen: !hemenCoz,
-          hatali: false,
-          tekrar: false,
-          nextReview: Date.now(),
-          interval: 0
-        };
-        const req = store.add(kayit);
-        req.onsuccess = ev => eklenenIdler.push(ev.target.result);
-      });
-      tx.oncomplete = () => resolve();
-    });
+    uretilenSoruGecmisineEkle(konuAnahtari, ilkIkiListe);
+    const { idler: ilkIdler } = await veritabaninaAiSorulariYaz(ilkIkiListe, dersAdi, konuAdi, hemenCoz);
 
     durumBox.classList.add("hidden");
+    butonlar.forEach(id => { const b = document.getElementById(id); if (b) b.disabled = false; });
+
+    const uretimOturumId = ++aktifArkaPlanUretimId;
+
     if (hemenCoz) {
-      bildirim(`✨ ${eklenenIdler.length} soru hazır! Çözüm başlıyor.`);
-      belirliIdlerleSoruModuluAc(eklenenIdler, `${dersAdi} • AI Testi`);
+      bildirim(`⚡ İlk ${ilkIdler.length} soru hazır! Kalan 8 soru siz çözerken arka planda üretiliyor...`);
+      belirliIdlerleSoruModuluAc(ilkIdler, konuAdi);
     } else {
-      bildirim(`📥 ${eklenenIdler.length} soru "Sonra Çöz (AI Sorularım)" havuzuna kaydedildi!`);
+      bildirim(`📥 İlk ${ilkIdler.length} soru kaydedildi, kalan 8 soru arka planda ekleniyor...`);
       anaMenuyeDon();
     }
+
+    // 2. AŞAMA: ARKA PLANDA KALAN 8 NİTELİKLİ SORUYU ÜRET VE CANLI EKLE
+    (async () => {
+      try {
+        const ilkIkiOzet = ilkIkiListe.map(q => (q.soru || "").slice(0, 115));
+        const guncelTekrarYasagi = gecmisSorularPromptEki(konuAnahtari, ilkIkiOzet);
+        const promptKalan8 = `${temelPrompt}\n\nADET VE KALİTE TALİMATI: TAM 8 ADET yüksek nitelikli, sınav ayarında, kesin mevzuata dayalı özgün soru üret (2 Orta, 4 Zor, 2 Çok Zor seviye olsun).${SIFIR_HALUSINASYON_KURALI}${hafizaEki}${guncelTekrarYasagi}`;
+
+        const hamKalan8 = await geminiCagriYap([{ text: promptKalan8 }], true, false);
+        const kalanSekizListe = jsonAyikla(hamKalan8, false);
+        if (!Array.isArray(kalanSekizListe) || !kalanSekizListe.length) return;
+
+        uretilenSoruGecmisineEkle(konuAnahtari, kalanSekizListe);
+        const { kayitObjeleri } = await veritabaninaAiSorulariYaz(kalanSekizListe, dersAdi, konuAdi, hemenCoz);
+
+        if (hemenCoz && aktifArkaPlanUretimId === uretimOturumId && !document.getElementById("viewSoru").classList.contains("hidden")) {
+          tumHavuzSorular.push(...kayitObjeleri);
+          aktifSorular.push(...kayitObjeleri);
+          document.getElementById("soruSayac").textContent = `${soruIndex + 1} / ${aktifSorular.length}`;
+        }
+        anaSayfaSayacGuncelle();
+        bildirim(`✨ Kalan ${kayitObjeleri.length} nitelikli soru hazırlandı ve eklendi (Toplam ${ilkIdler.length + kayitObjeleri.length} soru)!`);
+      } catch (bgErr) {
+        console.warn("Arka plan 8 soru üretimi:", bgErr);
+      }
+    })();
+
   } catch (err) {
     durumTxt.textContent = "❌ Hata: " + err.message;
-  } finally {
     butonlar.forEach(id => { const b = document.getElementById(id); if (b) b.disabled = false; });
   }
-}function aiKonudanOnSoruUret(hemenCoz) {
+}
+
+function aiKonudanOnSoruUret(hemenCoz) {
   const ders = document.getElementById("aiKonuDers").value;
   const konu = document.getElementById("aiKonuSec").value;
   const ozel = document.getElementById("aiOzelKonuInput").value.trim();
-  const hedefKonu = ozel ? `${konu} (${ozel})` : konu;
+  const hedefKonu = ozel ? `${konu} - ${ozel}` : konu;
 
   const prompt = `Sen Türkiye Hakimlik Sınavı (Adli/İdari Yargı) uzman soru yazarısın.
-"${ders}" dersi "${hedefKonu}" konusunda ÖSYM formatında 10 adet 5 şıklı (A, B, C, D, E) özgün test sorusu üret.
-Yanıtını SADECE geçerli bir JSON dizisi olarak ver, başka hiçbir metin ekleme:
+"${ders}" dersi "${hedefKonu}" konusunda ÖSYM formatında 5 şıklı (A, B, C, D, E) özgün test soruları üret.
+Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
 [
   {
     "tip": "TEST",
@@ -1216,35 +1351,36 @@ Yanıtını SADECE geçerli bir JSON dizisi olarak ver, başka hiçbir metin ekl
     "soru": "Soru metni...",
     "secenekler": {"A": "...", "B": "...", "C": "...", "D": "...", "E": "..."},
     "dogruCevap": "C",
-    "aciklama": "İlgili kanun maddesi ve doğru cevabın kısa gerekçesi..."
+    "aciklama": "İlgili kanun maddesi ve doğru cevabın gerekçesi..."
   }
 ]`;
-  aiSorulariUretVeKaydet(prompt, ders, hemenCoz);
+  aiSorulariUretVeKaydet(prompt, ders, hedefKonu, hemenCoz);
 }
 
 function aiMevzuattanOnSoruUret(hemenCoz) {
   const tip = document.getElementById("mevzuatSoruTip").value;
   const detay = document.getElementById("mevzuatDetayInput").value.trim();
+  const kisaKanunAdi = seciliMevzuat.split("(")[0].trim();
+  const konuBasligi = detay ? `${kisaKanunAdi} (${detay})` : kisaKanunAdi;
   const odak = detay ? `Özellikle şu bölüm/maddelere odaklan: ${detay}.` : "Kanunun sınavda en çok çıkan kritik maddelerinden karma seç.";
 
   let prompt = "";
   if (tip === "DY") {
-    prompt = `Sen Türkiye Hakimlik Sınavı mevzuat uzmanısın. Doğrudan "${seciliMevzuat}" hükümlerine dayanarak 10 adet Doğru/Yanlış (D/Y) yargı cümlesi üret. ${odak}
-Süreler, yetkili merciler ve istisnalar üzerinden çeldirici yargılar kur.
-Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
+    prompt = `Sen Türkiye Hakimlik Sınavı mevzuat uzmanısın. Doğrudan "${seciliMevzuat}" hükümlerine dayanarak Doğru/Yanlış (D/Y) yargı cümleleri üret. ${odak}
+Yanıtını SADECE geçerli JSON dizisi olarak ver:
 [
   {
     "tip": "DY",
     "zorluk": "Orta",
-    "soru": "Örn: İlamsız takiplerde ödeme emrine itiraz süresi tebliğden itibaren 10 gündür.",
+    "soru": "Yargı cümlesi...",
     "dogruCevap": "YANLIS",
-    "aciklama": "İİK m. 62 uyarınca ödeme emrine itiraz süresi 7 gündür."
+    "aciklama": "Kanun madde numarası ve gerekçesi..."
   }
 ]`;
   } else {
-    prompt = `Sen Türkiye Hakimlik Sınavı mevzuat uzmanısın. Doğrudan "${seciliMevzuat}" hükümlerine ve kanun sistematiğine dayanarak 10 adet 5 şıklı (A, B, C, D, E) sınav sorusu üret. ${odak}
+    prompt = `Sen Türkiye Hakimlik Sınavı mevzuat uzmanısın. Doğrudan "${seciliMevzuat}" hükümlerine dayanarak 5 şıklı (A, B, C, D, E) sınav soruları üret. ${odak}
 Her sorunun açıklamasında mutlaka ilgili kanun madde numarasını belirt.
-Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
+Yanıtını SADECE geçerli JSON dizisi olarak ver:
 [
   {
     "tip": "TEST",
@@ -1256,18 +1392,18 @@ Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
   }
 ]`;
   }
-  aiSorulariUretVeKaydet(prompt, seciliMevzuat.split("(")[0].trim(), hemenCoz);
+  aiSorulariUretVeKaydet(prompt, kisaKanunAdi, konuBasligi, hemenCoz);
 }
 
 function aiDogruYanlisOnSoruUret(hemenCoz) {
   const ders = document.getElementById("dyDersSec").value;
   const konu = document.getElementById("dyKonuInput").value.trim();
+  const konuBasligi = konu ? `${konu} (D/Y)` : `${ders} Genel (D/Y)`;
   const odak = konu ? `"${konu}" alt başlığı` : `"${ders}" dersinin en kritik sınav kuralları ve süreleri`;
 
-  const prompt = `Sen Türkiye Hakimlik Sınavı uzmanısın. "${ders}" dersi kapsamında ${odak} hakkında 10 adet Doğru/Yanlış (D/Y) yargı cümlesi üret.
-Örnek tarz: "İlamsız takiplerde ödeme emrinin tebliğ süresi 10 gündür." -> dogruCevap: "YANLIS" (Doğrusu 7 gündür).
-Yargıların yaklaşık yarısı DOGRU, yarısı YANLIS olsun. dogruCevap alanında SADECE "DOGRU" veya "YANLIS" yaz.
-Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
+  const prompt = `Sen Türkiye Hakimlik Sınavı uzmanısın. "${ders}" dersi kapsamında ${odak} hakkında Doğru/Yanlış (D/Y) yargı cümleleri üret.
+dogruCevap alanında SADECE "DOGRU" veya "YANLIS" yaz.
+Yanıtını SADECE geçerli JSON dizisi olarak ver:
 [
   {
     "tip": "DY",
@@ -1277,16 +1413,14 @@ Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
     "aciklama": "Kanun maddesi ve kısa açıklaması..."
   }
 ]`;
-  aiSorulariUretVeKaydet(prompt, ders, hemenCoz);
-}
-
-// --- HATALI SORULAR İÇİN AKILLI ARALIKLI TEKRAR & HATIRLATICI ---
+  aiSorulariUretVeKaydet(prompt, ders, konuBasligi, hemenCoz);
+}// --- AKILLI TEKRAR & HATIRLATICI PLANLAYICI ---
 function akilliTekrarModuluAc() {
   ekranGoster("viewAkilliTekrar");
   const kayitliSaat = localStorage.getItem("hakimlik_hatirlatici_saat") || "20:00";
   document.getElementById("hatirlaticiSaat").value = kayitliSaat;
   if (localStorage.getItem("hakimlik_hatirlatici_aktif") === "1") {
-    document.getElementById("hatirlaticiDurumTxt").textContent = `✅ Hatırlatıcı aktif: Her gün saat ${kayitliSaat} itibarıyla tekrar zamanı gelen hatalı sorular hatırlatılır.`;
+    document.getElementById("hatirlaticiDurumTxt").textContent = `✅ Günlük hatırlatıcı aktif: Her gün saat ${kayitliSaat} için kurulu.`;
   }
   akilliTekrarTabloDoldur();
 }
@@ -1295,75 +1429,71 @@ function hatirlaticiKaydet() {
   const saat = document.getElementById("hatirlaticiSaat").value || "20:00";
   localStorage.setItem("hakimlik_hatirlatici_saat", saat);
   localStorage.setItem("hakimlik_hatirlatici_aktif", "1");
-  document.getElementById("hatirlaticiDurumTxt").textContent = `✅ Hatırlatıcı kuruldu: Her gün saat ${saat} için aktif!`;
+  document.getElementById("hatirlaticiDurumTxt").textContent = `✅ Günlük hatırlatıcı aktif: Her gün saat ${saat} için kurulu.`;
   if ("Notification" in window && Notification.permission !== "granted") {
     Notification.requestPermission().then(p => {
-      if (p === "granted") new Notification("Hakimlik Takip", { body: `Günlük hatalı soru tekrar hatırlatıcısı ${saat} için kuruldu!` });
+      bildirim(p === "granted" ? `🔔 Bildirim izni verildi! Saat ${saat}'te hatırlatılacak.` : "⏰ Uygulama içi hatırlatıcı kuruldu.");
     });
+  } else {
+    bildirim(`🔔 Günlük tekrar hatırlatıcısı ${saat} olarak kaydedildi!`);
   }
-  bildirim(`🔔 Günlük ${saat} hatırlatıcısı kaydedildi!`);
 }
 
 function hatirlaticiKontrolEt() {
   setInterval(() => {
     if (localStorage.getItem("hakimlik_hatirlatici_aktif") !== "1" || !db) return;
-    const hedefSaat = localStorage.getItem("hakimlik_hatirlatici_saat") || "20:00";
     const simdi = new Date();
-    const suAnSaat = String(simdi.getHours()).padStart(2, "0") + ":" + String(simdi.getMinutes()).padStart(2, "0");
+    const hhmm = String(simdi.getHours()).padStart(2, "0") + ":" + String(simdi.getMinutes()).padStart(2, "0");
+    const hedefSaat = localStorage.getItem("hakimlik_hatirlatici_saat") || "20:00";
     const bugun = simdi.toISOString().slice(0, 10);
-    if (suAnSaat === hedefSaat && localStorage.getItem("hakimlik_son_bildirim_tarih") !== bugun) {
-      localStorage.setItem("hakimlik_son_bildirim_tarih", bugun);
+    if (hhmm === hedefSaat && localStorage.getItem("hakimlik_son_bildirim") !== bugun) {
+      localStorage.setItem("hakimlik_son_bildirim", bugun);
       db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = e => {
-        const vadesiGelen = e.target.result.filter(s => s.hatali && (!s.nextReview || s.nextReview <= Date.now())).length;
-        if (vadesiGelen > 0) {
-          bildirim(`🔔 Tekrar Zamanı! ${vadesiGelen} adet hatalı sorunuz tekrar bekliyor.`);
-          if ("Notification" in window && Notification.permission === "granted") {
-            new Notification("Hakimlik Akıllı Tekrar Zamanı!", { body: `${vadesiGelen} adet hatalı sorunuzun tekrar vakti geldi.` });
-          }
+        const sayi = e.target.result.filter(s => !s.gizli && s.hatali && (!s.nextReview || s.nextReview <= Date.now())).length;
+        if (sayi > 0 && "Notification" in window && Notification.permission === "granted") {
+          new Notification("Hakimlik Sınavı Akıllı Tekrar", { body: `Tekrar zamanı gelmiş ${sayi} hatalı sorunuz var!` });
         }
       };
     }
   }, 30000);
 }
 
+function vadesiGelenleriCoz() {
+  db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = e => {
+    const vadesiGelen = e.target.result.filter(s => !s.gizli && s.hatali && (!s.nextReview || s.nextReview <= Date.now()));
+    if (!vadesiGelen.length) return bildirim("Harika! Şu an tekrar zamanı gelmiş hatalı soru bulunmuyor.");
+    belirliIdlerleSoruModuluAc(vadesiGelen.map(x => x.id), "⏰ Akıllı Tekrar (Vadesi Gelenler)");
+  };
+}
+
 function akilliTekrarTabloDoldur() {
   db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = e => {
-    const hatalilar = e.target.result.filter(s => s.hatali).sort((a, b) => (a.nextReview || 0) - (b.nextReview || 0));
-    const tbody = document.querySelector("#tblAkilliTekrar tbody");
-    tbody.innerHTML = "";
-    if (!hatalilar.length) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted);">Hatalı havuzunda soru bulunmuyor. Harika gidiyorsunuz!</td></tr>`;
+    const liste = e.target.result.filter(s => !s.gizli && s.hatali);
+    const tb = document.querySelector("#tblAkilliTekrar tbody");
+    tb.innerHTML = "";
+    if (!liste.length) {
+      tb.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted);">Hatalı soru havuzunuz şu an boş.</td></tr>`;
       return;
     }
     const simdi = Date.now();
-    hatalilar.forEach(s => {
+    liste.forEach(s => {
       const vadeGeldi = !s.nextReview || s.nextReview <= simdi;
-      const tarihTxt = vadeGeldi ? `<span class="badge bg-red">ŞİMDİ TEKRAR ET</span>` : `<span class="badge bg-green">${new Date(s.nextReview).toLocaleDateString("tr-TR")}</span>`;
-      const ozet = s.tur === "TEXT" ? (s.soruMetni || "").slice(0, 55) + "..." : (s.not || "Resimli Soru #" + s.id);
-      const seviye = s.interval ? `${s.interval} Günlük Periyot` : "Yeni Hata (0. Gün)";
-      tbody.innerHTML += `<tr>
-        <td>${s.tur === "TEXT" ? "AI Metin" : "Görsel"}</td>
-        <td>${s.ders || "Genel"}</td>
+      const tarihTxt = vadeGeldi ? `<span class="badge bg-red">Şimdi Tekrar Et</span>` : `<span class="badge bg-green">${new Date(s.nextReview).toLocaleDateString("tr-TR")}</span>`;
+      const ozet = s.tur === "TEXT" ? (s.soruMetni || "").slice(0, 48) + "..." : (s.not || "Görsel Soru");
+      tb.innerHTML += `<tr>
+        <td>${s.tur === "TEXT" ? "🤖 AI" : "📷 Görsel"}</td>
+        <td>${s.ders || "-"}</td>
         <td>${ozet}</td>
-        <td>${seviye}</td>
+        <td>${s.interval || 0} Gün</td>
         <td>${tarihTxt}</td>
-        <td><button class="btn btn-primary" style="padding:4px 8px; font-size:11px;" onclick="belirliIdlerleSoruModuluAc([${s.id}], 'Akıllı Tekrar')">Çöz</button></td>
+        <td><button class="btn btn-primary" style="padding:4px 8px;" onclick="belirliIdlerleSoruModuluAc([${s.id}], 'Tekrar Sorusu')">Çöz</button></td>
       </tr>`;
     });
   };
 }
 
-function vadesiGelenleriCoz() {
-  db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = e => {
-    const simdi = Date.now();
-    const liste = e.target.result.filter(s => s.hatali && (!s.nextReview || s.nextReview <= simdi)).map(s => s.id);
-    if (!liste.length) return bildirim("Şu an tekrar vakti gelmiş hatalı soru bulunmuyor!");
-    belirliIdlerleSoruModuluAc(liste, "⏰ Vadesi Gelen Hatalı Sorular");
-  };
-}
-
-// --- KAMERA İLE SORU ÇEKME, KIRPMA VE KONUDAN SORU KARTI ÜRETME ---
-let cropRect = null, cropDragging = false, cropStart = { x: 0, y: 0 };
+// --- KAMERA İLE ÇEKME, KIRPMA & KONUDAN KART ÜRETME ---
+let kirpmaAktif = false, cropStart = { x: 0, y: 0 }, cropRect = null;
 
 function kamerayiAc() {
   const inp = document.getElementById("kameraInput");
@@ -1374,26 +1504,30 @@ function kamerayiAc() {
 function kameraFotografGeldi(e) {
   const file = e.target.files[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
+  const r = new FileReader();
+  r.onload = ev => {
     const img = document.getElementById("cropImg");
-    img.onload = () => { cropRect = null; cropTuvalHazirla(); };
+    img.onload = () => { cropTuvalHazirla(); kirpmaSifirla(); };
     img.src = ev.target.result;
     document.getElementById("cropNot").value = "";
     ekranGoster("viewCrop");
   };
-  reader.readAsDataURL(file);
+  r.readAsDataURL(file);
 }
 
 function cropTuvalHazirla() {
   const img = document.getElementById("cropImg");
   const cvs = document.getElementById("cropCanvas");
   if (!img.clientWidth || !img.clientHeight) return;
-  cvs.width = img.clientWidth;
-  cvs.height = img.clientHeight;
-  cvs.style.width = img.clientWidth + "px";
-  cvs.style.height = img.clientHeight + "px";
+  cvs.width = img.clientWidth; cvs.height = img.clientHeight;
+  cvs.style.width = img.clientWidth + "px"; cvs.style.height = img.clientHeight + "px";
   cropCiz();
+}
+
+function kirpmaSifirla() {
+  cropRect = null;
+  const cvs = document.getElementById("cropCanvas");
+  cvs.getContext("2d").clearRect(0, 0, cvs.width, cvs.height);
 }
 
 function cropCiz() {
@@ -1401,119 +1535,162 @@ function cropCiz() {
   const ctx = cvs.getContext("2d");
   ctx.clearRect(0, 0, cvs.width, cvs.height);
   if (!cropRect || cropRect.w < 10 || cropRect.h < 10) return;
-  ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+  ctx.fillStyle = "rgba(0,0,0,0.55)";
   ctx.fillRect(0, 0, cvs.width, cvs.height);
   ctx.clearRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
-  ctx.strokeStyle = "#A855F7";
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#A855F7"; ctx.lineWidth = 3;
   ctx.strokeRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
 }
 
 const cropCvs = document.getElementById("cropCanvas");
 cropCvs.addEventListener("pointerdown", e => {
   const r = cropCvs.getBoundingClientRect();
-  cropDragging = true;
+  kirpmaAktif = true;
   cropStart = { x: e.clientX - r.left, y: e.clientY - r.top };
   cropRect = { x: cropStart.x, y: cropStart.y, w: 0, h: 0 };
 });
 cropCvs.addEventListener("pointermove", e => {
-  if (!cropDragging) return;
+  if (!kirpmaAktif) return;
   const r = cropCvs.getBoundingClientRect();
-  const curX = Math.max(0, Math.min(cropCvs.width, e.clientX - r.left));
-  const curY = Math.max(0, Math.min(cropCvs.height, e.clientY - r.top));
-  cropRect = { x: Math.min(cropStart.x, curX), y: Math.min(cropStart.y, curY), w: Math.abs(curX - cropStart.x), h: Math.abs(curY - cropStart.y) };
+  const cx = Math.max(0, Math.min(cropCvs.width, e.clientX - r.left));
+  const cy = Math.max(0, Math.min(cropCvs.height, e.clientY - r.top));
+  cropRect = { x: Math.min(cropStart.x, cx), y: Math.min(cropStart.y, cy), w: Math.abs(cx - cropStart.x), h: Math.abs(cy - cropStart.y) };
   cropCiz();
 });
-window.addEventListener("pointerup", () => { cropDragging = false; });
+window.addEventListener("pointerup", () => { kirpmaAktif = false; });
 
-function kirpmaSifirla() { cropRect = null; cropCiz(); bildirim("Tam fotoğraf seçildi"); }
-
-function kirpilmisDataUrlAl() {
+function seciliGorselDataUrlAl() {
   const img = document.getElementById("cropImg");
   const cvs = document.getElementById("cropCanvas");
-  const outCvs = document.createElement("canvas");
+  const out = document.createElement("canvas");
   if (cropRect && cropRect.w > 15 && cropRect.h > 15) {
     const scaleX = img.naturalWidth / cvs.width;
     const scaleY = img.naturalHeight / cvs.height;
-    outCvs.width = Math.round(cropRect.w * scaleX);
-    outCvs.height = Math.round(cropRect.h * scaleY);
-    outCvs.getContext("2d").drawImage(img, Math.round(cropRect.x * scaleX), Math.round(cropRect.y * scaleY), outCvs.width, outCvs.height, 0, 0, outCvs.width, outCvs.height);
+    out.width = Math.round(cropRect.w * scaleX);
+    out.height = Math.round(cropRect.h * scaleY);
+    out.getContext("2d").drawImage(img, cropRect.x * scaleX, cropRect.y * scaleY, out.width, out.height, 0, 0, out.width, out.height);
   } else {
-    outCvs.width = img.naturalWidth;
-    outCvs.height = img.naturalHeight;
-    outCvs.getContext("2d").drawImage(img, 0, 0);
+    out.width = img.naturalWidth; out.height = img.naturalHeight;
+    out.getContext("2d").drawImage(img, 0, 0);
   }
-  return outCvs.toDataURL("image/jpeg", 0.9);
+  return out.toDataURL("image/jpeg", 0.92);
 }
 
-function kirpilaniKaydet(hedefHavuz) {
-  const finalDataUrl = kirpilmisDataUrlAl();
+function kirpilaniKaydet(hedef) {
+  const dataUrl = seciliGorselDataUrlAl();
   const ders = document.getElementById("cropDers").value;
   const not = document.getElementById("cropNot").value.trim();
   const tx = db.transaction("sorular", "readwrite");
   tx.objectStore("sorular").add({
-    tur: "IMAGE", data: finalDataUrl, ders, not, normal: true,
-    hatali: hedefHavuz === "HATALI", tekrar: hedefHavuz === "TEKRAR",
+    tur: "IMAGE", data: dataUrl, ders, not,
+    normal: hedef === "NORMAL", hatali: hedef === "HATALI", tekrar: false, gizli: false,
     nextReview: Date.now(), interval: 0
   });
-  tx.oncomplete = () => { bildirim("📷 Soru kırpıldı ve havuza kaydedildi!"); anaMenuyeDon(); };
+  tx.oncomplete = () => {
+    bildirim(hedef === "HATALI" ? "⚠️ Fotoğraf 2. Modüle (Hatalı) eklendi!" : "✅ Fotoğraf 1. Modüle (Soru Çöz) eklendi!");
+    anaMenuyeDon();
+  };
 }
 
 async function kirpilandanSoruKartiUret() {
-  const btn = document.getElementById("btnCropKartUret");
+  const dataUrl = seciliGorselDataUrlAl();
   const ders = document.getElementById("cropDers").value;
-  const dataUrl = kirpilmisDataUrlAl();
-  const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
-  if (!match) return bildirim("Görsel okunamadı.");
+  const btn = document.getElementById("btnCropKartUret");
+  btn.disabled = true; btn.textContent = "⏳ Kartlar Üretiliyor...";
 
-  btn.disabled = true;
-  btn.textContent = "⏳ Gemini Konuyu Okuyup Soru Kartları Üretiyor...";
   try {
-    const prompt = `Sen Türkiye Hakimlik Sınavı hocasısın. Ekteki fotoğrafta yer alan ders notu / kanun metni / konuyu dikkatlice oku ve bu konudan öğrencinin ezberlemesi gereken en kritik bilgileri içeren 5 adet Ön Yüz (Soru) / Arka Yüz (Cevap ve Kanun Gerekçesi) bilgi kartı üret.
+    const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+    const prompt = `Sen Türkiye Hakimlik Sınavı uzmanısın. Ekteki görseldeki hukuk metnini/sorusunu analiz et ve sınavda çıkabilecek en kritik bilgilerden TAM 6 ADET Ön Yüz (Soru/Kavram) ve Arka Yüz (Net Cevap ve Kanun Maddesi) bilgi kartı üret.${SIFIR_HALUSINASYON_KURALI}${getAiHafizaPromptEki()}
 Yanıtını SADECE geçerli JSON dizisi olarak ver:
-[
-  {"on": "Soru / Kavram...", "arka": "Net Cevap ve Kanun Maddesi..."}
-]${getAiHafizaPromptEki()}`;
+[{"on": "Soru veya kavram...", "arka": "Doğru cevap ve ilgili kanun maddesi..."}]`;
 
-    const ham = await geminiCagriYap([{ text: prompt }, { inline_data: { mime_type: match[1], data: match[2] } }]);
-    const kartlar = jsonAyikla(ham);
+    const ham = await geminiCagriYap([{ text: prompt }, { inline_data: { mime_type: match[1], data: match[2] } }], true, false);
+    const kartlar = jsonAyikla(ham, false);
     if (!Array.isArray(kartlar) || !kartlar.length) throw new Error("Kart üretilemedi.");
 
-    await new Promise(resolve => {
-      const tx = db.transaction("kartlar", "readwrite");
-      const st = tx.objectStore("kartlar");
-      kartlar.forEach(k => st.add({ tur: "TEXT", ders, on: k.on, arka: k.arka }));
-      tx.oncomplete = () => resolve();
-    });
-    bildirim(`🃏 Harika! Fotoğraftaki konudan ${kartlar.length} adet Soru Kartı üretildi ve 03. Kartları Çöz modülüne eklendi!`);
-    kartModuluAc();
+    const tx = db.transaction("kartlar", "readwrite");
+    const st = tx.objectStore("kartlar");
+    kartlar.forEach(k => st.add({ tur: "TEXT", ders, on: k.on, arka: k.arka }));
+    tx.oncomplete = () => {
+      bildirim(`🃏 ${kartlar.length} adet bilgi kartı oluşturuldu! 03. Kartları Çöz modülünden çalışabilirsiniz.`);
+      anaMenuyeDon();
+    };
   } catch (err) {
     bildirim("❌ Hata: " + err.message);
   } finally {
-    btn.disabled = false;
-    btn.textContent = "🃏 BU KONUDAN SORU KARTI ÜRET";
+    btn.disabled = false; btn.textContent = "🃏 BU KONUDAN SORU KARTI ÜRET";
   }
-}// --- 1., 2. VE 7. MODÜL: SORU ÇÖZME, BENZER 5 SORU, CEVAP DÜZELTME & AKILLI TEKRAR ---
+}
+
+// --- 1., 2. VE 7. MODÜL: SORU ÇÖZME, ZOOM/PAN, OCR 5 ŞIK TAMAMLA, OTONOM DENETİM & TEKRARDAN KART ---
 let tumHavuzSorular = [], aktifSorular = [], soruIndex = 0, aktifMod = "NORMAL";
-let kalemRenk = "#EF4444", cizimYapiliyor = false;
-let cizimHafizasi = {}, aktifCizgi = [];
+let kalemRenk = "#EF4444", cizimYapiliyor = false, cizimHafizasi = {}, aktifCizgi = [];
 let gecenSaniye = 0, kronometreAktif = false, kronometreTimer = null;
+
+// Zoom & Pan Değişkenleri
+let zoomScale = 1, panX = 0, panY = 0, isPanning = false, panStartX = 0, panStartY = 0, pinchStartDist = 0, pinchStartScale = 1, cizimModuAktif = false;
+
+function zoomUygula() {
+  const stage = document.getElementById("zoomStage");
+  stage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
+  document.getElementById("zoomOranTxt").textContent = `${Math.round(zoomScale * 100)}%`;
+}
+
+function zoomDegistir(delta) {
+  zoomScale = Math.max(1, Math.min(4.5, +(zoomScale + delta).toFixed(2)));
+  if (zoomScale === 1) { panX = 0; panY = 0; }
+  zoomUygula();
+}
+
+function zoomSifirla() {
+  zoomScale = 1; panX = 0; panY = 0;
+  zoomUygula();
+}
+
+function etkilesimModuDegistir() {
+  cizimModuAktif = !cizimModuAktif;
+  const btn = document.getElementById("btnCizimMod");
+  btn.textContent = cizimModuAktif ? "✏️ Mod: Kalem Çizimi" : "✋ Mod: Gezinme / Kaydır";
+  btn.classList.toggle("btn-orange", cizimModuAktif);
+  bildirim(cizimModuAktif ? "✏️ Kalem çizim modu aktif" : "✋ Parmağınızla yakınlaştırıp kaydırabilirsiniz");
+}
+
+const canvasBoxEl = document.getElementById("canvasBox");
+canvasBoxEl.addEventListener("touchstart", e => {
+  if (e.touches.length === 2) {
+    pinchStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    pinchStartScale = zoomScale;
+  } else if (e.touches.length === 1 && !cizimModuAktif) {
+    isPanning = true;
+    panStartX = e.touches[0].clientX - panX;
+    panStartY = e.touches[0].clientY - panY;
+  }
+}, { passive: true });
+
+canvasBoxEl.addEventListener("touchmove", e => {
+  if (e.touches.length === 2) {
+    const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    zoomScale = Math.max(1, Math.min(4.5, +(pinchStartScale * (dist / pinchStartDist)).toFixed(2)));
+    zoomUygula();
+  } else if (e.touches.length === 1 && isPanning && !cizimModuAktif && zoomScale > 1) {
+    panX = e.touches[0].clientX - panStartX;
+    panY = e.touches[0].clientY - panStartY;
+    zoomUygula();
+  }
+}, { passive: true });
+
+canvasBoxEl.addEventListener("touchend", () => { isPanning = false; });
 
 function soruModuluAc(mod) {
   aktifMod = mod;
-  const tx = db.transaction("sorular", "readonly");
-  const req = tx.objectStore("sorular").getAll();
-  req.onsuccess = () => {
-    let liste = req.result;
+  db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = req => {
+    let liste = req.target.result.filter(x => !x.gizli);
     if (mod === "HATALI") liste = liste.filter(x => x.hatali);
     else if (mod === "TEKRAR") liste = liste.filter(x => x.tekrar);
     else if (mod === "AI_BEKLEYEN") liste = liste.filter(x => x.aiBekleyen);
     else liste = liste.filter(x => x.normal);
 
-    if (liste.length === 0) {
-      bildirim("Bu havuzda henüz soru yok. AI Soru Üreticiden veya Kameradan ekleyebilirsiniz.");
-      return;
-    }
+    if (!liste.length) return bildirim("Bu havuzda henüz aktif soru yok.");
 
     liste.sort((a, b) => (a.nextReview || 0) - (b.nextReview || 0));
     tumHavuzSorular = liste;
@@ -1521,16 +1698,13 @@ function soruModuluAc(mod) {
     aktifSorular = [...tumHavuzSorular];
     soruIndex = 0;
 
-    const baslikMap = {
-      HATALI: "02. Hatalı Soruları Çöz",
-      TEKRAR: "07. Tekrar Et",
-      AI_BEKLEYEN: "📥 AI Sorularım (Sonra Çöz)",
-      NORMAL: "01. Akıllı Soru Çöz"
-    };
+    const baslikMap = { HATALI: "02. Hatalı Soruları Çöz", TEKRAR: "07. Tekrar Et", AI_BEKLEYEN: "📥 AI Sorularım (Sonra Çöz)", NORMAL: "01. Akıllı Soru Çöz" };
     document.getElementById("soruBaslik").textContent = baslikMap[mod] || "Soru Çöz";
 
     const b1 = document.getElementById("btnHavuz1");
     const b2 = document.getElementById("btnHavuz2");
+    document.getElementById("btnTumTekrardanKart").classList.toggle("hidden", mod !== "TEKRAR");
+
     if (mod === "HATALI") { b1.textContent = "✓ Öğrendim"; b2.classList.add("hidden"); }
     else if (mod === "TEKRAR") { b1.textContent = "✓ Tamam"; b2.classList.add("hidden"); }
     else { b1.textContent = "⚠ Hatalı"; b2.classList.remove("hidden"); }
@@ -1544,7 +1718,7 @@ function soruModuluAc(mod) {
 function belirliIdlerleSoruModuluAc(idListesi, ozelBaslik = "Özel Soru Seti") {
   db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = e => {
     const idSet = new Set(idListesi);
-    const liste = e.target.result.filter(x => idSet.has(x.id));
+    const liste = e.target.result.filter(x => !x.gizli && idSet.has(x.id));
     if (!liste.length) return bildirim("Sorular yüklenemedi.");
     aktifMod = "OZEL";
     tumHavuzSorular = liste;
@@ -1553,6 +1727,7 @@ function belirliIdlerleSoruModuluAc(idListesi, ozelBaslik = "Özel Soru Seti") {
     document.getElementById("soruBaslik").textContent = ozelBaslik;
     document.getElementById("btnHavuz1").textContent = "⚠ Hatalı";
     document.getElementById("btnHavuz2").classList.remove("hidden");
+    document.getElementById("btnTumTekrardanKart").classList.add("hidden");
     ekranGoster("viewSoru");
     soruGoster();
     kronometreBaslat();
@@ -1577,6 +1752,8 @@ function dersFiltresiUygula() {
 
 function soruGoster() {
   const s = aktifSorular[soruIndex];
+  if (!s) return;
+  zoomSifirla();
   document.getElementById("soruSayac").textContent = `${soruIndex + 1} / ${aktifSorular.length}`;
   document.getElementById("geminiSonucPanel").classList.add("hidden");
 
@@ -1588,14 +1765,60 @@ function soruGoster() {
   document.getElementById("canvasBox").classList.toggle("hidden", isText);
   document.getElementById("textQuestionBox").classList.toggle("hidden", !isText);
   document.getElementById("btnGeminiAnaliz").classList.toggle("hidden", isText);
+  document.getElementById("btnMetneCevir").classList.toggle("hidden", isText);
   document.querySelectorAll(".cizim-arac").forEach(el => el.classList.toggle("hidden", isText));
 
-  if (isText) {
-    metinSorusunuCiz(s);
-  } else {
+  if (isText) metinSorusunuCiz(s);
+  else {
     const img = document.getElementById("soruImg");
     img.onload = () => tuvalHizalaVeCiz(s.id);
     img.src = s.data;
+  }
+}
+
+// --- RESİMLİ SORUYU METNE ÇEVİR & EKSİK ŞIKLARI 5'E TAMAMLA ---
+async function resmiMetinSorusunaDonustur() {
+  const s = aktifSorular[soruIndex];
+  if (!s || s.tur === "TEXT" || !s.data) return;
+
+  const btn = document.getElementById("btnMetneCevir");
+  btn.disabled = true; btn.textContent = "⏳ Metin Çıkarılıyor & 5 Şıkka Tamamlanıyor...";
+
+  try {
+    const match = s.data.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+    if (!match) throw new Error("Görsel okunamadı.");
+
+    const prompt = `Sen Türkiye Hakimlik Sınavı uzmanısın. Ekteki fotoğrafta yer alan soruyu ve şıkları eksiksiz oku ve temiz bir metne dönüştür.
+ÖNEMLİ KURAL:
+- Fotoğraftaki şıklar kesilmişse, okunmuyorsa veya 5 şıktan azsa (örneğin 3 veya 4 şık varsa), eksik şıkları sorunun hukuki bağlamına ve ÖSYM sınav disiplinine uygun mantıklı çeldiricilerle mutlaka TAM 5 ŞIKKA (A, B, C, D, E) tamamla.
+- Doğru cevabı ve ilgili kanun maddesini kesin olarak doğrula.${SIFIR_HALUSINASYON_KURALI}${getAiHafizaPromptEki()}
+Yanıtını SADECE geçerli bir JSON nesnesi olarak ver:
+{
+  "soru": "Görselden çıkarılan tam soru metni...",
+  "secenekler": {"A": "...", "B": "...", "C": "...", "D": "...", "E": "..."},
+  "dogruCevap": "C",
+  "aciklama": "İlgili kanun maddesi ve gerekçesi..."
+}`;
+
+    const ham = await geminiCagriYap([{ text: prompt }, { inline_data: { mime_type: match[1], data: match[2] } }], true, true);
+    const sonuc = jsonAyikla(ham, true);
+    if (!sonuc || !sonuc.soru || !sonuc.secenekler) throw new Error("Soru metni ayrıştırılamadı.");
+
+    // Soruyu veritabanında interaktif 5 şıklı metin sorusuna dönüştür
+    s.tur = "TEXT";
+    s.soruTipi = "TEST";
+    s.soruMetni = sonuc.soru;
+    s.secenekler = sonuc.secenekler;
+    s.dogruCevap = String(sonuc.dogruCevap || "A").trim().toUpperCase();
+    s.aciklama = sonuc.aciklama || "";
+    db.transaction("sorular", "readwrite").objectStore("sorular").put(s);
+
+    soruGoster();
+    bildirim("✅ Resimli soru metne çıkarıldı ve 5 şıklı interaktif teste dönüştürüldü!");
+  } catch (err) {
+    bildirim("❌ Hata: " + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = "📝 Metni Çıkar & 5 Şıklı Çöz";
   }
 }
 
@@ -1622,8 +1845,7 @@ function metinSorusunuCiz(s) {
   } else {
     dyAlan.classList.add("hidden");
     secAlan.classList.remove("hidden");
-    const harfler = ["A", "B", "C", "D", "E"];
-    harfler.forEach(h => {
+    ["A", "B", "C", "D", "E"].forEach(h => {
       if (!s.secenekler || !s.secenekler[h]) return;
       const btn = document.createElement("button");
       btn.className = "opt-btn";
@@ -1646,10 +1868,7 @@ function metinSoruCevapla(secilen) {
     bD.disabled = true; bY.disabled = true;
     if (dogru === "DOGRU") bD.classList.add("correct");
     if (dogru === "YANLIS") bY.classList.add("correct");
-    if (!dogruMu) {
-      if (secilen === "DOGRU") bD.classList.add("wrong");
-      else bY.classList.add("wrong");
-    }
+    if (!dogruMu) { if (secilen === "DOGRU") bD.classList.add("wrong"); else bY.classList.add("wrong"); }
   } else {
     document.querySelectorAll("#tqSecenekAlani .opt-btn").forEach(btn => {
       btn.disabled = true;
@@ -1662,210 +1881,246 @@ function metinSoruCevapla(secilen) {
   document.getElementById("tqAciklamaBox").classList.remove("hidden");
   s.aiBekleyen = false;
   gunlukHedefGuncelle(1);
+  otomatikKonuIstatistikKaydet(s.ders, s.konu, dogruMu);
 
   if (dogruMu) {
     s.interval = Math.max(2, (s.interval || 1) * 2);
     s.nextReview = Date.now() + s.interval * 24 * 60 * 60 * 1000;
-    bildirim("✅ Tebrikler, doğru cevap!");
+    bildirim("✅ Doğru cevap! Konu istatistiğine kaydedildi.");
   } else {
-    s.hatali = true;
-    s.interval = 0;
-    s.nextReview = Date.now();
-    bildirim("❌ Yanlış cevap! 02. Hatalı Soruları Çöz & Akıllı Tekrar havuzuna aktarıldı.");
+    s.hatali = true; s.interval = 0; s.nextReview = Date.now();
+    bildirim("❌ Yanlış! Hatalı Sorulara eklendi ve konu hata oranına işlendi.");
   }
   db.transaction("sorular", "readwrite").objectStore("sorular").put(s);
 }
 
-// --- SORU ÇÖZ & HATALI ÇÖZ EKRANINDA: BENZER 5 SORU ÜRET (BASİT - ORTA - ZOR - ÇOK ZOR) ---
+// --- GEMİNİ OTONOM MEVZUAT DENETİMİ (TEK TIKLA ARAŞTIR & DÜZELT) ---
+let sonDenetlenenKural = null;
+
+async function geminiOtonomDenetimBaslat() {
+  const s = aktifSorular[soruIndex];
+  if (!s) return;
+
+  sonDenetlenenKural = null;
+  document.getElementById("btnDenetimdenSoruUret").classList.add("hidden");
+  document.getElementById("denetimBaslik").textContent = "🔍 Gemini Otonom Mevzuat Denetimi";
+  document.getElementById("denetimIcerik").textContent = "⏳ Gemini yürürlükteki Türkiye Cumhuriyeti kanunlarını tarayarak soruyu, tüm şıkları ve cevap anahtarını yeniden denetliyor...";
+  document.getElementById("modalDenetim").classList.remove("hidden");
+
+  try {
+    let parts = [];
+    const denetimTalimati = `Sen Türkiye Cumhuriyeti Yüksek Yargı ve Mevzuat Denetçisisin. Kullanıcı bu soruda veya cevap şıkkında hata olduğunu bildirdi.
+Görevin: Soruyu, tüm şıkları ve mevcut cevap anahtarını yürürlükteki kanun maddelerine (Anayasa, TCK, CMK, TMK, TBK, TTK, HMK, İİK, İYUK vb.) göre adım adım denetlemektir.
+- Eğer soruda veya cevap şıkkında GERÇEKTEN bir mevzuat hatası varsa "hataliMi": true döndür, doğru şıkkı ve kesin kanun maddesi kuralını yaz.
+- Eğer soru ve mevcut cevap anahtarı mevzuata %100 uygunsa "hataliMi": false döndür ve neden doğru olduğunu kanun maddesiyle ispatla.
+Yanıtını SADECE geçerli bir JSON nesnesi olarak ver:
+{
+  "hataliMi": true,
+  "dogruSik": "B",
+  "kanunMaddesi": "İİK m. 68",
+  "dogrulanmisKural": "İtirazın kesin kaldırılması talebi ödeme emrine itirazın tebliğinden itibaren 6 ay içinde icra mahkemesinden istenir.",
+  "detayliAnaliz": "Adım adım mevzuat denetimi ve şıkların değerlendirmesi..."
+}`;
+
+    if (s.tur === "TEXT") {
+      parts = [{
+        text: `${denetimTalimati}\n\nDENETLENECEK SORU:\nDers: ${s.ders}\nSoru: ${s.soruMetni}\nŞıklar: ${JSON.stringify(s.secenekler || {})}\nMevcut Cevap Anahtarı: ${s.dogruCevap}\nMevcut Açıklama: ${s.aciklama}`
+      }];
+    } else {
+      const match = s.data.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+      parts = [{ text: denetimTalimati }, { inline_data: { mime_type: match[1], data: match[2] } }];
+    }
+
+    const ham = await geminiCagriYap(parts, true, true);
+    const sonuc = jsonAyikla(ham, true);
+
+    if (sonuc.hataliMi) {
+      const dogruSik = String(sonuc.dogruSik || "A").trim().toUpperCase();
+      if (s.tur === "TEXT") {
+        s.dogruCevap = dogruSik;
+        s.aciklama = `[MEVZUAT DENETİMİ İLE DÜZELTİLDİ • ${sonuc.kanunMaddesi}] ${sonuc.dogrulanmisKural}\n\n${sonuc.detayliAnaliz}`;
+      } else {
+        s.not = `[DÜZELTİLDİ - Doğru: ${dogruSik} • ${sonuc.kanunMaddesi}] ${sonuc.dogrulanmisKural}`;
+      }
+      s.hatali = false;
+      db.transaction("sorular", "readwrite").objectStore("sorular").put(s);
+
+      // Kalıcı AI hafızasına kaydet
+      const hafiza = getAiDuzeltmeHafizasi();
+      const yeniKuralObj = {
+        id: Date.now(),
+        ders: s.ders || "Hukuk",
+        kural: `[${sonuc.kanunMaddesi}] ${sonuc.dogrulanmisKural}`
+      };
+      hafiza.unshift(yeniKuralObj);
+      localStorage.setItem("hakimlik_ai_duzeltmeler", JSON.stringify(hafiza));
+      aiHafizaListele();
+
+      sonDenetlenenKural = yeniKuralObj;
+      document.getElementById("denetimBaslik").textContent = `✅ Hata Tespit Edildi ve Düzeltildi (Doğru: ${dogruSik})`;
+      document.getElementById("denetimIcerik").textContent = `📌 Doğrulanmış Mevzuat Kuralı (${sonuc.kanunMaddesi}):\n${sonuc.dogrulanmisKural}\n\n📖 Denetim Raporu:\n${sonuc.detayliAnaliz}\n\n💾 Bu kural Gemini hafızasına kaydedildi; ileride bu maddeden doğru sorular üretilecek.`;
+      document.getElementById("btnDenetimdenSoruUret").classList.remove("hidden");
+      soruGoster();
+    } else {
+      document.getElementById("denetimBaslik").textContent = "🛡️ Mevzuat Denetimi: Soru Doğru";
+      document.getElementById("denetimIcerik").textContent = `✅ Yapılan mevzuat incelemesinde sorunun ve cevap anahtarının (${sonuc.kanunMaddesi}) doğru olduğu tespit edildi.\n\n📖 Gerekçe:\n${sonuc.detayliAnaliz}`;
+    }
+  } catch (err) {
+    document.getElementById("denetimIcerik").textContent = "❌ Denetim sırasında hata oluştu: " + err.message;
+  }
+}
+
+function denetimModalKapat() { document.getElementById("modalDenetim").classList.add("hidden"); }
+
+function denetlenenKuraldanSoruUret() {
+  if (!sonDenetlenenKural) return;
+  denetimModalKapat();
+  kuraldanBesSoruUret(sonDenetlenenKural.ders, sonDenetlenenKural.kural);
+}
+
+function kayitliKuraldanSoruUret(id) {
+  const kayit = getAiDuzeltmeHafizasi().find(x => x.id === id);
+  if (kayit) kuraldanBesSoruUret(kayit.ders, kayit.kural);
+}
+
+async function kuraldanBesSoruUret(ders, kural) {
+  bildirim("✨ Doğrulanmış kuraldan 5 yeni soru üretiliyor...");
+  const prompt = `Sen Türkiye Hakimlik Sınavı uzmanısın. Aşağıdaki doğrulanmış hukuk kuralını ölçen TAM 5 ADET özgün, 5 şıklı (A, B, C, D, E) sınav sorusu üret:\nKural: ${kural}\n${SIFIR_HALUSINASYON_KURALI}
+Yanıtını SADECE geçerli JSON dizisi olarak ver:
+[{"tip": "TEST", "zorluk": "Orta", "soru": "...", "secenekler": {"A": "...", "B": "...", "C": "...", "D": "...", "E": "..."}, "dogruCevap": "A", "aciklama": "..."}]`;
+  try {
+    const ham = await geminiCagriYap([{ text: prompt }], true, false);
+    const liste = jsonAyikla(ham, false);
+    const { idler } = await veritabaninaAiSorulariYaz(liste, ders, "Doğrulanmış Kural Testi", true);
+    belirliIdlerleSoruModuluAc(idler, "✨ Doğrulanmış Kuraldan 5 Soru");
+  } catch (e) {
+    bildirim("❌ Hata: " + e.message);
+  }
+}
+
+// --- TEKRARA AKTARILAN SORULARDAN BİLGİ KARTI ÜRET (TEKİL & TOPLU) ---
+async function mevcutSorudanKartUret() {
+  const s = aktifSorular[soruIndex];
+  if (!s) return;
+  const btn = document.getElementById("btnBuSorudanKart");
+  btn.disabled = true; btn.textContent = "⏳ Kart Üretiliyor...";
+
+  try {
+    let parts = [];
+    const talimat = `Sen Türkiye Hakimlik Sınavı uzmanısın. Bu sorunun ölçtüğü temel hukuk bilgisini ezberletmek için TAM 2 ADET yüksek kaliteli Ön Yüz (Soru/Kavram) ve Arka Yüz (Net Cevap ve Kanun Maddesi) bilgi kartı üret.${SIFIR_HALUSINASYON_KURALI}
+Yanıtını SADECE geçerli JSON dizisi olarak ver: [{"on": "...", "arka": "..."}]`;
+
+    if (s.tur === "TEXT") {
+      parts = [{ text: `${talimat}\n\nSoru: ${s.soruMetni}\nDoğru Cevap: ${s.dogruCevap}\nAçıklama: ${s.aciklama}` }];
+    } else {
+      const match = s.data.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+      parts = [{ text: talimat }, { inline_data: { mime_type: match[1], data: match[2] } }];
+    }
+
+    const ham = await geminiCagriYap(parts, true, false);
+    const kartlar = jsonAyikla(ham, false);
+    const tx = db.transaction("kartlar", "readwrite");
+    const st = tx.objectStore("kartlar");
+    kartlar.forEach(k => st.add({ tur: "TEXT", ders: s.ders || "Hukuk", on: k.on, arka: k.arka }));
+    tx.oncomplete = () => bildirim(`🃏 Bu sorudan ${kartlar.length} adet bilgi kartı üretildi ve 03. Kartları Çöz modülüne eklendi!`);
+  } catch (err) {
+    bildirim("❌ Hata: " + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = "🃏 Bu Sorudan Kart Üret";
+  }
+}
+
+async function tekrarHavuzundanTopluKartUret() {
+  const metinSorular = aktifSorular.filter(s => s.tur === "TEXT").slice(0, 15);
+  if (!metinSorular.length && aktifSorular.length > 0) {
+    return mevcutSorudanKartUret();
+  }
+  if (!metinSorular.length) return bildirim("Tekrar havuzunda soru bulunamadı.");
+
+  const btn = document.getElementById("btnTumTekrardanKart");
+  btn.disabled = true; btn.textContent = "⏳ Tüm Tekrar Sorularından Kartlar Üretiliyor...";
+
+  try {
+    const ozetListe = metinSorular.map((s, i) => `${i + 1}. [${s.ders}] ${s.soruMetni} -> Doğru: ${s.dogruCevap} (${s.aciklama})`).join("\n");
+    const prompt = `Sen Türkiye Hakimlik Sınavı uzmanısın. Aşağıdaki tekrar havuzu sorularının her birinden sınavda doğrudan soru çözdürecek hap bilgi niteliğinde Ön Yüz (Soru/Kural) ve Arka Yüz (Net Cevap & Kanun Maddesi) bilgi kartları üret.${SIFIR_HALUSINASYON_KURALI}
+Sorular:\n${ozetListe}\n
+Yanıtını SADECE geçerli JSON dizisi olarak ver: [{"ders": "Ders Adı", "on": "...", "arka": "..."}]`;
+
+    const ham = await geminiCagriYap([{ text: prompt }], true, false);
+    const kartlar = jsonAyikla(ham, false);
+    const tx = db.transaction("kartlar", "readwrite");
+    const st = tx.objectStore("kartlar");
+    kartlar.forEach(k => st.add({ tur: "TEXT", ders: k.ders || "Tekrar Kartı", on: k.on, arka: k.arka }));
+    tx.oncomplete = () => bildirim(`🗂️ Tekrar havuzundan toplam ${kartlar.length} adet bilgi kartı üretildi! 03. Kartları Çöz'den çalışabilirsiniz.`);
+  } catch (err) {
+    bildirim("❌ Hata: " + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = "🗂️ Tüm Tekrar Sorularından Kart Üret";
+  }
+}
+
+// --- BENZER 5 SORU ÜRET (BASİT -> ÇOK ZOR) ---
 async function benzerBesSoruUret() {
   const s = aktifSorular[soruIndex];
   if (!s) return;
   const btn = document.getElementById("btnBenzerSoru");
-  btn.disabled = true;
-  btn.textContent = "⏳ Benzer 5 Soru Üretiliyor...";
+  btn.disabled = true; btn.textContent = "⏳ Benzer 5 Soru Üretiliyor...";
 
   try {
     const hafizaEki = getAiHafizaPromptEki();
     let parts = [];
+    const temel = `Sen Türkiye Hakimlik Sınavı uzman soru yazarısın. Referans sorunun ölçtüğü hukuki kurala benzer TAM 5 ADET özgün, 5 şıklı (A, B, C, D, E) test sorusu üret.
+Zorluk dağılımı: 1. Basit, 2. Orta, 3. Orta, 4. Zor, 5. Çok Zor.${SIFIR_HALUSINASYON_KURALI}${hafizaEki}
+Yanıtını SADECE geçerli JSON dizisi olarak ver:
+[{"tip": "TEST", "zorluk": "Basit", "soru": "...", "secenekler": {"A": "...", "B": "...", "C": "...", "D": "...", "E": "..."}, "dogruCevap": "A", "aciklama": "..."}]`;
 
     if (s.tur === "TEXT") {
-      const soruMetni = `Soru: ${s.soruMetni}\nŞıklar: ${JSON.stringify(s.secenekler || {})}\nDoğru Cevap: ${s.dogruCevap}\nAçıklama: ${s.aciklama}`;
-      parts = [{
-        text: `Sen Türkiye Hakimlik Sınavı uzman soru yazarısın. Aşağıdaki sorunun ölçtüğü hukuki kurala ve mantığa benzer TAM 5 ADET yeni ve özgün 5 şıklı (A, B, C, D, E) test sorusu üret.
-Zorluk dağılımı kesinlikle şöyle olsun:
-1. Soru: "Basit"
-2. Soru: "Orta"
-3. Soru: "Orta"
-4. Soru: "Zor"
-5. Soru: "Çok Zor"
-
-Referans Soru:
-${soruMetni}
-${hafizaEki}
-Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
-[
-  {
-    "tip": "TEST",
-    "zorluk": "Basit",
-    "soru": "...",
-    "secenekler": {"A": "...", "B": "...", "C": "...", "D": "...", "E": "..."},
-    "dogruCevap": "A",
-    "aciklama": "..."
-  }
-]`
-      }];
+      parts = [{ text: `${temel}\n\nReferans Soru: ${s.soruMetni}\nŞıklar: ${JSON.stringify(s.secenekler || {})}\nDoğru: ${s.dogruCevap}` }];
     } else {
       const match = s.data.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
-      if (!match) throw new Error("Görsel okunamadı.");
-      parts = [
-        {
-          text: `Sen Türkiye Hakimlik Sınavı uzman soru yazarısın. Ekteki resimdeki sorunun konusuna ve hukuki mantığına benzer TAM 5 ADET yeni ve özgün 5 şıklı (A, B, C, D, E) test sorusu üret.
-Zorluk dağılımı kesinlikle şöyle olsun:
-1. Soru: "Basit"
-2. Soru: "Orta"
-3. Soru: "Orta"
-4. Soru: "Zor"
-5. Soru: "Çok Zor"
-${hafizaEki}
-Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
-[
-  {
-    "tip": "TEST",
-    "zorluk": "Basit",
-    "soru": "...",
-    "secenekler": {"A": "...", "B": "...", "C": "...", "D": "...", "E": "..."},
-    "dogruCevap": "A",
-    "aciklama": "..."
-  }
-]`
-        },
-        { inline_data: { mime_type: match[1], data: match[2] } }
-      ];
+      parts = [{ text: temel }, { inline_data: { mime_type: match[1], data: match[2] } }];
     }
 
-    const ham = await geminiCagriYap(parts);
-    const liste = jsonAyikla(ham);
-    if (!Array.isArray(liste) || !liste.length) throw new Error("Benzer sorular üretilemedi.");
-
-    const yeniIdler = [];
-    await new Promise(resolve => {
-      const tx = db.transaction("sorular", "readwrite");
-      const store = tx.objectStore("sorular");
-      liste.forEach(q => {
-        const req = store.add({
-          tur: "TEXT",
-          soruTipi: "TEST",
-          ders: s.ders || "Hukuk",
-          zorluk: q.zorluk || "Orta",
-          soruMetni: q.soru,
-          secenekler: q.secenekler,
-          dogruCevap: String(q.dogruCevap || "A").trim().toUpperCase(),
-          aciklama: q.aciklama || "",
-          normal: true,
-          aiBekleyen: false,
-          hatali: false,
-          tekrar: false,
-          nextReview: Date.now(),
-          interval: 0
-        });
-        req.onsuccess = ev => yeniIdler.push(ev.target.result);
-      });
-      tx.oncomplete = () => resolve();
-    });
-
-    bildirim(`🧬 ${yeniIdler.length} adet benzer soru (Basit → Çok Zor) üretildi!`);
-    belirliIdlerleSoruModuluAc(yeniIdler, "🧬 Benzer 5 Soru (Basit → Çok Zor)");
+    const ham = await geminiCagriYap(parts, true, false);
+    const liste = jsonAyikla(ham, false);
+    const { idler } = await veritabaninaAiSorulariYaz(liste, s.ders || "Hukuk", s.konu || "Benzer Sorular", true);
+    bildirim(`🧬 ${idler.length} adet benzer soru (Basit → Çok Zor) üretildi!`);
+    belirliIdlerleSoruModuluAc(idler, "🧬 Benzer 5 Soru (Basit → Çok Zor)");
   } catch (err) {
     bildirim("❌ Hata: " + err.message);
   } finally {
-    btn.disabled = false;
-    btn.textContent = "🧬 Benzer 5 Soru Üret (Basit-Çok Zor)";
+    btn.disabled = false; btn.textContent = "🧬 Benzer 5 Soru (Basit-Çok Zor)";
   }
 }
 
-// --- GEMİNİ CEVABI HATALI DÜZELTME & HAFIZAYA KAYDETME ---
-function duzeltModalAc() {
+function soruyuKaliciGizle() {
   const s = aktifSorular[soruIndex];
   if (!s) return;
-  const sel = document.getElementById("duzeltDogruSik");
-  sel.innerHTML = "";
-  if (s.tur === "TEXT" && s.soruTipi === "DY") {
-    [["DOGRU", "DOĞRU"], ["YANLIS", "YANLIŞ"]].forEach(([v, t]) => {
-      const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o);
-    });
-  } else {
-    ["A", "B", "C", "D", "E"].forEach(h => {
-      const o = document.createElement("option"); o.value = h; o.textContent = `${h} Şıkkı`; sel.appendChild(o);
-    });
-  }
-  document.getElementById("duzeltKuralTxt").value = "";
-  document.getElementById("modalDuzelt").classList.remove("hidden");
-}
-
-function duzeltModalKapat() {
-  document.getElementById("modalDuzelt").classList.add("hidden");
-}
-
-function geminiDuzeltmeKaydet() {
-  const s = aktifSorular[soruIndex];
-  const yeniDogru = document.getElementById("duzeltDogruSik").value;
-  const kural = document.getElementById("duzeltKuralTxt").value.trim();
-  if (!kural) return bildirim("Lütfen Gemini'nin hafızasında tutması için doğru kuralı yazın!");
-
-  // 1. Soruyu düzelt ve hatalı listesinden çıkar
-  if (s.tur === "TEXT") {
-    s.dogruCevap = yeniDogru;
-    s.aciklama = `[DÜZELTİLDİ - Doğru Cevap: ${yeniDogru}] ${kural}`;
-  } else {
-    s.not = `[DÜZELTİLDİ - Doğru: ${yeniDogru}] ${kural}`;
-  }
-  s.hatali = false;
+  s.gizli = true; s.hatali = false; s.tekrar = false; s.aiBekleyen = false;
   db.transaction("sorular", "readwrite").objectStore("sorular").put(s);
-
-  // 2. Kalıcı AI Hafızasına ekle
-  const hafiza = getAiDuzeltmeHafizasi();
-  hafiza.unshift({
-    id: Date.now(),
-    ders: s.ders || "Genel",
-    kural: `${kural} (Doğru Cevap: ${yeniDogru})`
-  });
-  localStorage.setItem("hakimlik_ai_duzeltmeler", JSON.stringify(hafiza));
-  aiHafizaListele();
-
-  duzeltModalKapat();
+  tumHavuzSorular = tumHavuzSorular.filter(x => x.id !== s.id);
+  aktifSorular.splice(soruIndex, 1);
+  bildirim("🚫 Soru kalıcı olarak gizlendi, bir daha karşınıza çıkmayacak.");
+  if (!aktifSorular.length) return anaMenuyeDon();
+  if (soruIndex >= aktifSorular.length) soruIndex = 0;
   soruGoster();
-  bildirim("✅ Soru düzeltildi ve doğru kural Gemini hafızasına kaydedildi!");
 }
 
-// --- RESİM FORMATINDAKİ SORUYU GEMİNİ AI İLE ANALİZ ETME ---
 async function geminiIleSoruyuAnalizEt() {
   const s = aktifSorular[soruIndex];
   if (!s || !s.data) return;
-
   const panel = document.getElementById("geminiSonucPanel");
   const metinBox = document.getElementById("geminiSonucMetin");
   const btn = document.getElementById("btnGeminiAnaliz");
-
   panel.classList.remove("hidden");
-  metinBox.textContent = "⏳ Gemini AI görseldeki soruyu okuyor, şıkları analiz ediyor ve konuyu özetliyor...";
+  metinBox.textContent = "⏳ Gemini AI görseldeki soruyu okuyor ve mevzuata göre açıklıyor...";
   btn.disabled = true;
 
   try {
     const match = s.data.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
-    if (!match) throw new Error("Görsel formatı okunamadı.");
-
-    const promptMetni = "Sen uzman bir Türkiye Hakimlik Sınavı (Adli ve İdari Yargı) hocasısın. Ekteki resim formatındaki soruyu dikkatlice oku ve öğrenciye konuyu sıfırdan öğretir gibi şu başlıklarla açıkla:\n"
-      + "1. DOĞRU CEVAP VE KISA GEREKÇESİ:\n"
-      + "2. ŞIKLARIN TEK TEK ANALİZİ (Diğer şıklar neden yanlış?):\n"
-      + "3. KONU ANLATIMI VE İLGİLİ KANUN MADDESİ / KURAL:\n"
-      + "4. SINAVDA KARIŞTIRILMAMASI GEREKEN ALTIN İPUCU:" + getAiHafizaPromptEki();
-
-    const cevap = await geminiCagriYap([
-      { text: promptMetni },
-      { inline_data: { mime_type: match[1], data: match[2] } }
-    ]);
+    const promptMetni = `Sen uzman bir Türkiye Hakimlik Sınavı hocasısın. Ekteki resimdeki soruyu oku ve şu başlıklarla açıkla:\n1. DOĞRU CEVAP VE GEREKÇESİ:\n2. ŞIKLARIN TEK TEK ANALİZİ:\n3. İLGİLİ KANUN MADDESİ VE KONU ÖZETİ:${SIFIR_HALUSINASYON_KURALI}${getAiHafizaPromptEki()}`;
+    const cevap = await geminiCagriYap([{ text: promptMetni }, { inline_data: { mime_type: match[1], data: match[2] } }], false, false);
     metinBox.textContent = cevap;
-    bildirim("✨ Gemini AI analizi hazır!");
   } catch (err) {
     metinBox.textContent = "❌ Hata: " + err.message;
   } finally {
@@ -1889,28 +2144,26 @@ function geminiCevabiSesliOku() {
   const metin = document.getElementById("geminiSonucMetin").textContent.trim();
   if (!metin || !("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(metin);
-  u.lang = "tr-TR";
+  const u = new SpeechSynthesisUtterance(metin); u.lang = "tr-TR";
   window.speechSynthesis.speak(u);
-  bildirim("🔊 Gemini açıklaması sesli okunuyor...");
 }
 
 function akilliTekrarPuanla(seviye) {
   const s = aktifSorular[soruIndex];
   const birGunMs = 24 * 60 * 60 * 1000;
   if (seviye === "ZOR") {
-    s.interval = 0;
-    s.nextReview = Date.now() - 1000;
-    s.hatali = true;
-    bildirim("🔴 Zor işaretlendi: 02. Hatalı Sorulara eklendi ve Akıllı Tekrarda hemen sorulacak!");
+    s.interval = 0; s.nextReview = Date.now() - 1000; s.hatali = true;
+    otomatikKonuIstatistikKaydet(s.ders, s.konu, false);
+    bildirim("🔴 Zor işaretlendi: Hatalı Sorulara eklendi ve Akıllı Tekrarda hemen sorulacak!");
   } else if (seviye === "ORTA") {
-    s.interval = 1;
-    s.nextReview = Date.now() + birGunMs;
-    bildirim("🟡 Orta işaretlendi: 1 gün sonra tekrar karşına çıkacak.");
+    s.interval = 1; s.nextReview = Date.now() + birGunMs;
+    otomatikKonuIstatistikKaydet(s.ders, s.konu, true);
+    bildirim("🟡 Orta işaretlendi: 1 gün sonra tekrar sorulacak.");
   } else {
     s.interval = Math.max(4, (s.interval || 1) * 2);
     s.nextReview = Date.now() + (s.interval * birGunMs);
     if (aktifMod === "HATALI") s.hatali = false;
+    otomatikKonuIstatistikKaydet(s.ders, s.konu, true);
     bildirim(`🟢 Kolay işaretlendi: ${s.interval} gün sonra tekrar edilecek.`);
   }
   gunlukHedefGuncelle(1);
@@ -1918,7 +2171,7 @@ function akilliTekrarPuanla(seviye) {
   soruDegistir(1);
 }
 
-// --- ÇİZİM TUVALİ & KRONOMETRE ---
+// --- ÇİZİM TUVALİ, KRONOMETRE, KARTLAR, ANALİZ, ÖĞRENME STÜDYOSU, PDF & BAĞIŞ ---
 function tuvalHizalaVeCiz(soruId) {
   const img = document.getElementById("soruImg");
   const cvs = document.getElementById("drawCanvas");
@@ -1928,11 +2181,9 @@ function tuvalHizalaVeCiz(soruId) {
   const ctx = cvs.getContext("2d");
   ctx.clearRect(0, 0, cvs.width, cvs.height);
   ctx.lineWidth = 3; ctx.lineCap = "round";
-
   (cizimHafizasi[soruId] || []).forEach(cizgi => {
     if (cizgi.pts.length < 2) return;
-    ctx.strokeStyle = cizgi.renk;
-    ctx.beginPath();
+    ctx.strokeStyle = cizgi.renk; ctx.beginPath();
     ctx.moveTo(cizgi.pts[0].x * cvs.width, cizgi.pts[0].y * cvs.height);
     for (let i = 1; i < cizgi.pts.length; i++) ctx.lineTo(cizgi.pts[i].x * cvs.width, cizgi.pts[i].y * cvs.height);
     ctx.stroke();
@@ -1942,9 +2193,10 @@ function tuvalHizalaVeCiz(soruId) {
 const drawCvs = document.getElementById("drawCanvas");
 function getPt(e) {
   const r = drawCvs.getBoundingClientRect();
-  return { x: (e.clientX - r.left) / drawCvs.width, y: (e.clientY - r.top) / drawCvs.height, px: e.clientX - r.left, py: e.clientY - r.top };
+  return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, px: ((e.clientX - r.left) / r.width) * drawCvs.width, py: ((e.clientY - r.top) / r.height) * drawCvs.height };
 }
 drawCvs.addEventListener("pointerdown", e => {
+  if (!cizimModuAktif) return;
   cizimYapiliyor = true;
   const pt = getPt(e);
   const sId = aktifSorular[soruIndex].id;
@@ -1956,7 +2208,7 @@ drawCvs.addEventListener("pointerdown", e => {
   ctx.beginPath(); ctx.moveTo(pt.px, pt.py);
 });
 drawCvs.addEventListener("pointermove", e => {
-  if (!cizimYapiliyor) return;
+  if (!cizimYapiliyor || !cizimModuAktif) return;
   const pt = getPt(e);
   aktifCizgi.pts.push({ x: pt.x, y: pt.y });
   const ctx = drawCvs.getContext("2d");
@@ -1964,91 +2216,67 @@ drawCvs.addEventListener("pointermove", e => {
 });
 window.addEventListener("pointerup", () => { cizimYapiliyor = false; });
 
-function kalemRenkSec(r) { kalemRenk = r; bildirim("Kalem rengi değiştirildi"); }
-function cizimiTemizle() {
-  const sId = aktifSorular[soruIndex].id;
-  delete cizimHafizasi[sId];
-  tuvalHizalaVeCiz(sId);
-  bildirim("Çizimler silindi");
-}
-
+function kalemRenkSec(r) { kalemRenk = r; cizimModuAktif = true; document.getElementById("btnCizimMod").textContent = "✏️ Mod: Kalem Çizimi"; bildirim("Kalem rengi seçildi"); }
+function cizimiTemizle() { const sId = aktifSorular[soruIndex].id; delete cizimHafizasi[sId]; tuvalHizalaVeCiz(sId); }
 function soruDegistir(yon) {
   let yeni = soruIndex + yon;
   if (yeni < 0) return bildirim("İlk sorudasınız");
   if (yeni >= aktifSorular.length) { bildirim("Tüm sorular bitti, başa dönüldü"); yeni = 0; }
-  soruIndex = yeni;
-  soruGoster();
+  soruIndex = yeni; soruGoster();
 }
-
 function havuzAksiyon1() {
   const s = aktifSorular[soruIndex];
   const store = db.transaction("sorular", "readwrite").objectStore("sorular");
   if (aktifMod === "HATALI") {
     s.hatali = false; store.put(s); aktifSorular.splice(soruIndex, 1);
-    if (aktifSorular.length === 0) return anaMenuyeDon();
+    if (!aktifSorular.length) return anaMenuyeDon();
     if (soruIndex >= aktifSorular.length) soruIndex = 0;
     soruGoster(); bildirim("Hatalı listesinden çıkarıldı!");
   } else if (aktifMod === "TEKRAR") {
     s.tekrar = false; store.put(s); aktifSorular.splice(soruIndex, 1);
-    if (aktifSorular.length === 0) return anaMenuyeDon();
+    if (!aktifSorular.length) return anaMenuyeDon();
     if (soruIndex >= aktifSorular.length) soruIndex = 0;
     soruGoster(); bildirim("Tekrar listesinden çıkarıldı!");
   } else {
     s.hatali = true; s.nextReview = Date.now(); s.interval = 0; store.put(s);
-    bildirim("02. Hatalı Soruları Çöz ve Akıllı Tekrar havuzuna eklendi!");
+    bildirim("02. Hatalı Sorulara eklendi!");
   }
 }
-
 function havuzAksiyon2() {
-  const s = aktifSorular[soruIndex];
-  s.tekrar = true;
+  const s = aktifSorular[soruIndex]; s.tekrar = true;
   db.transaction("sorular", "readwrite").objectStore("sorular").put(s);
-  bildirim("Tekrar Et havuzuna eklendi!");
+  bildirim("07. Tekrar Et havuzuna eklendi! İsterseniz üstten bilgi kartı üretebilirsiniz.");
 }
-
 function kronometreBaslat() {
-  clearInterval(kronometreTimer);
-  gecenSaniye = 0; kronometreAktif = true;
+  clearInterval(kronometreTimer); gecenSaniye = 0; kronometreAktif = true;
   kronometreTimer = setInterval(() => {
     if (!kronometreAktif) return;
     gecenSaniye++;
-    const dk = String(Math.floor(gecenSaniye / 60)).padStart(2, "0");
-    const sn = String(gecenSaniye % 60).padStart(2, "0");
-    document.getElementById("kronometreTxt").textContent = `⏱ ${dk}:${sn}`;
+    document.getElementById("kronometreTxt").textContent = `⏱ ${String(Math.floor(gecenSaniye / 60)).padStart(2, "0")}:${String(gecenSaniye % 60).padStart(2, "0")}`;
   }, 1000);
 }
 function kronometreToggle() { kronometreAktif = !kronometreAktif; }
 function kronometreSifirla() { gecenSaniye = 0; document.getElementById("kronometreTxt").textContent = "⏱ 00:00"; }
 
-// --- 3. MODÜL: BİLGİ KARTLARI (GÖRSEL + AI METİN KARTLARI) ---
+// --- 3. MODÜL: BİLGİ KARTLARI ---
 let aktifKartlar = [], kartIndex = 0, kartArka = false;
-
 function kartModuluAc() {
-  const req = db.transaction("kartlar", "readonly").objectStore("kartlar").getAll();
-  req.onsuccess = () => {
-    if (req.result.length === 0) {
-      bildirim("Henüz bilgi kartı yok. Kamerayla konuyu çekip kart üretebilir veya 06. Modülden ekleyebilirsiniz.");
-      return;
-    }
-    aktifKartlar = req.result.sort(() => Math.random() - 0.5);
-    kartIndex = 0; kartArka = false;
-    ekranGoster("viewKart");
-    kartGoster();
+  db.transaction("kartlar", "readonly").objectStore("kartlar").getAll().onsuccess = e => {
+    if (!e.target.result.length) return bildirim("Henüz bilgi kartı yok. Tekrar sorularından veya kameradan kart üretebilirsiniz.");
+    aktifKartlar = e.target.result.sort(() => Math.random() - 0.5);
+    kartIndex = 0; kartArka = false; ekranGoster("viewKart"); kartGoster();
   };
 }
 function kartGoster() {
   const k = aktifKartlar[kartIndex];
   document.getElementById("kartSayac").textContent = `Kart: ${kartIndex + 1} / ${aktifKartlar.length} - ${kartArka ? "ARKA YÜZ" : "ÖN YÜZ"}`;
-  const imgEl = document.getElementById("kartImg");
-  const txtBox = document.getElementById("kartTextBox");
+  const imgEl = document.getElementById("kartImg"), txtBox = document.getElementById("kartTextBox");
   if (k.tur === "TEXT") {
-    imgEl.classList.add("hidden");
-    txtBox.classList.remove("hidden");
+    imgEl.classList.add("hidden"); txtBox.classList.remove("hidden");
     document.getElementById("kartTextEtiket").textContent = `${k.ders || "Hukuk"} • ${kartArka ? "ARKA YÜZ (CEVAP)" : "ÖN YÜZ (SORU)"}`;
     document.getElementById("kartTextIcerik").textContent = kartArka ? k.arka : k.on;
   } else {
-    txtBox.classList.add("hidden");
-    imgEl.classList.remove("hidden");
+    txtBox.classList.add("hidden"); imgEl.classList.remove("hidden");
     imgEl.src = kartArka ? k.arka : k.on;
   }
 }
@@ -2065,107 +2293,64 @@ function konulariGuncelle() {
   const d = document.getElementById("anDers").value;
   const kSel = document.getElementById("anKonu");
   kSel.innerHTML = "";
-  (DERS_KONU[d] || []).forEach(k => {
-    const o = document.createElement("option");
-    o.value = k; o.textContent = k; kSel.appendChild(o);
-  });
+  (DERS_KONU[d] || []).forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = k; kSel.appendChild(o); });
 }
-
 function analizModuluAc(sekme) { ekranGoster("viewAnaliz"); analizSekmeSec(sekme); analizYenile(); }
 function analizSekmeSec(no) {
-  [1, 2, 3].forEach(i => {
-    document.getElementById("tabBtn" + i).classList.toggle("active", i === no);
-    document.getElementById("tabContent" + i).classList.toggle("hidden", i !== no);
-  });
+  [1, 2, 3].forEach(i => { document.getElementById("tabBtn" + i).classList.toggle("active", i === no); document.getElementById("tabContent" + i).classList.toggle("hidden", i !== no); });
 }
-
 function analizKaydet() {
   const tarih = document.getElementById("anTarih").value || new Date().toISOString().slice(0, 10);
-  const ders = document.getElementById("anDers").value;
-  const konu = document.getElementById("anKonu").value;
-  const coz = parseInt(document.getElementById("anCozulen").value) || 0;
-  const hat = parseInt(document.getElementById("anHatali").value) || 0;
-  let bil = parseInt(document.getElementById("anBilgi").value) || 0;
-  const dik = parseInt(document.getElementById("anDikkat").value) || 0;
-
-  if (coz <= 0) return bildirim("Çözülen soru 0'dan büyük olmalı!");
-  if (hat > coz) return bildirim("Hatalı soru çözülen sorudan fazla olamaz!");
+  const ders = document.getElementById("anDers").value, konu = document.getElementById("anKonu").value;
+  const coz = parseInt(document.getElementById("anCozulen").value) || 0, hat = parseInt(document.getElementById("anHatali").value) || 0;
+  let bil = parseInt(document.getElementById("anBilgi").value) || 0; const dik = parseInt(document.getElementById("anDikkat").value) || 0;
+  if (coz <= 0 || hat > coz) return bildirim("Soru sayılarını kontrol edin!");
   if (hat > 0 && (bil + dik) < hat) bil += (hat - (bil + dik));
-  if ((bil + dik) > hat) return bildirim("Bilgi + Dikkat toplamı hatalı sayısını geçemez!");
-
   const kayitlar = JSON.parse(localStorage.getItem("hakimlik_analiz") || "[]");
   kayitlar.push({ id: Date.now(), tarih, ders, konu, coz, hat, bil, dik });
   localStorage.setItem("hakimlik_analiz", JSON.stringify(kayitlar));
-  gunlukHedefGuncelle(coz);
-  bildirim("Çalışma kaydı eklendi ve grafikler güncellendi!");
-  analizYenile();
+  gunlukHedefGuncelle(coz); analizYenile(); bildirim("Kayıt eklendi!");
 }
-
 function kayitSil(id) {
-  let kayitlar = JSON.parse(localStorage.getItem("hakimlik_analiz") || "[]");
-  kayitlar = kayitlar.filter(k => k.id !== id);
-  localStorage.setItem("hakimlik_analiz", JSON.stringify(kayitlar));
-  bildirim("Kayıt silindi!");
+  localStorage.setItem("hakimlik_analiz", JSON.stringify(JSON.parse(localStorage.getItem("hakimlik_analiz") || "[]").filter(k => k.id !== id)));
   analizYenile();
 }
-
 function analizYenile() {
   const kayitlar = JSON.parse(localStorage.getItem("hakimlik_analiz") || "[]");
-  const tbKonu = document.querySelector("#tblKonu tbody");
-  const tbDers = document.querySelector("#tblDers tbody");
-  const tbGecmis = document.querySelector("#tblGecmis tbody");
+  const tbKonu = document.querySelector("#tblKonu tbody"), tbDers = document.querySelector("#tblDers tbody"), tbGecmis = document.querySelector("#tblGecmis tbody");
   tbKonu.innerHTML = ""; tbDers.innerHTML = ""; tbGecmis.innerHTML = "";
-
   let topCoz = 0, topHat = 0, topBil = 0, topDik = 0;
   const dersMap = {}, konuMap = {}, tarihMap = {};
-
   kayitlar.forEach(k => {
     topCoz += k.coz; topHat += k.hat; topBil += k.bil; topDik += k.dik;
     if (!dersMap[k.ders]) dersMap[k.ders] = { coz: 0, hat: 0, bil: 0, dik: 0 };
     dersMap[k.ders].coz += k.coz; dersMap[k.ders].hat += k.hat; dersMap[k.ders].bil += k.bil; dersMap[k.ders].dik += k.dik;
-
     const kKey = k.ders + "|" + k.konu;
     if (!konuMap[kKey]) konuMap[kKey] = { ders: k.ders, konu: k.konu, coz: 0, hat: 0 };
     konuMap[kKey].coz += k.coz; konuMap[kKey].hat += k.hat;
-
     if (!tarihMap[k.tarih]) tarihMap[k.tarih] = { coz: 0, hat: 0 };
     tarihMap[k.tarih].coz += k.coz; tarihMap[k.tarih].hat += k.hat;
-
     tbGecmis.innerHTML += `<tr><td>${k.tarih}</td><td>${k.ders}</td><td>${k.konu}</td><td>${k.coz}</td><td>${k.hat}</td><td>${k.bil}</td><td>${k.dik}</td><td><button class="btn btn-red" style="padding:3px 7px;" onclick="kayitSil(${k.id})">X</button></td></tr>`;
   });
-
   Object.values(konuMap).forEach(x => {
     const oran = x.coz ? ((x.hat / x.coz) * 100).toFixed(1) : 0;
     const badge = oran >= 25 ? `<span class="badge bg-red">Zayıf</span>` : (oran >= 10 ? `<span class="badge bg-yellow">Gelişmeli</span>` : `<span class="badge bg-green">Hakim</span>`);
     tbKonu.innerHTML += `<tr><td>${x.ders}</td><td>${x.konu}</td><td>${x.coz}</td><td>${x.hat}</td><td>%${oran}</td><td>${badge}</td></tr>`;
   });
-
   Object.entries(dersMap).forEach(([ders, d]) => {
     const oran = d.coz ? ((d.hat / d.coz) * 100).toFixed(1) : 0;
-    const bY = d.hat ? ((d.bil / d.hat) * 100).toFixed(1) : 0;
-    const dY = d.hat ? ((d.dik / d.hat) * 100).toFixed(1) : 0;
+    const bY = d.hat ? ((d.bil / d.hat) * 100).toFixed(1) : 0, dY = d.hat ? ((d.dik / d.hat) * 100).toFixed(1) : 0;
     const onc = oran >= 25 ? `<span class="badge bg-red">Acil Tekrar</span>` : (oran >= 10 ? `<span class="badge bg-yellow">Orta Risk</span>` : `<span class="badge bg-green">İyi</span>`);
     tbDers.innerHTML += `<tr><td>${ders}</td><td>${d.coz}</td><td>${d.hat}</td><td>%${oran}</td><td>%${bY} (${d.bil})</td><td>%${dY} (${d.dik})</td><td>${onc}</td></tr>`;
   });
-
   const basari = topCoz ? (((topCoz - topHat) / topCoz) * 100).toFixed(1) : 0;
-  const bOran = topHat ? ((topBil / topHat) * 100).toFixed(1) : 0;
-  const dOran = topHat ? ((topDik / topHat) * 100).toFixed(1) : 0;
-  document.getElementById("genelOzetBox").innerHTML = `
-    <strong style="color:var(--accent);">GENEL İSTATİSTİK ÖZETİ</strong><br>
-    • Toplam Soru: <b>${topCoz}</b> | Doğru: <b>${topCoz - topHat}</b> | Genel Başarı: <b>%${basari}</b><br>
-    • Bilgi Eksikliği: <b>%${bOran} (${topBil} soru)</b> | Dikkat Eksikliği: <b>%${dOran} (${topDik} soru)</b>
-  `;
+  document.getElementById("genelOzetBox").innerHTML = `<strong style="color:var(--accent);">GENEL İSTATİSTİK ÖZETİ</strong><br>• Toplam Soru: <b>${topCoz}</b> | Doğru: <b>${topCoz - topHat}</b> | Genel Başarı: <b>%${basari}</b>`;
   grafikCiz(topBil, topDik, tarihMap);
 }
-
 function grafikCiz(topBil, topDik, tarihMap) {
-  const c = document.getElementById("grafikCanvas");
-  const ctx = c.getContext("2d");
+  const c = document.getElementById("grafikCanvas"), ctx = c.getContext("2d");
   ctx.clearRect(0, 0, c.width, c.height);
-
-  const tot = topBil + topDik;
-  const cx = 140, cy = 130, r = 80;
+  const tot = topBil + topDik, cx = 140, cy = 130, r = 80;
   if (tot > 0) {
     const aBil = (topBil / tot) * Math.PI * 2;
     ctx.fillStyle = "#EF4444"; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, 0, aBil); ctx.closePath(); ctx.fill();
@@ -2175,313 +2360,141 @@ function grafikCiz(topBil, topDik, tarihMap) {
   }
   ctx.fillStyle = "#FFF"; ctx.font = "bold 13px sans-serif"; ctx.fillText(`■ Bilgi Eksiği: ${topBil}`, 50, 240);
   ctx.fillStyle = "#7DD3FC"; ctx.fillText(`■ Dikkat Eksiği: ${topDik}`, 50, 260);
-
   const pts = Object.entries(tarihMap).sort().slice(-12).map(([t, v]) => ({ t: t.slice(5), y: v.coz ? ((v.coz - v.hat) / v.coz) * 100 : 0 }));
   const gx = 320, gy = 30, gw = 520, gh = 200;
   ctx.strokeStyle = "#2E3648"; ctx.lineWidth = 1; ctx.strokeRect(gx, gy, gw, gh);
   if (pts.length > 0) {
     ctx.strokeStyle = "#F59E0B"; ctx.lineWidth = 3; ctx.beginPath();
     pts.forEach((p, idx) => {
-      const px = gx + (pts.length > 1 ? (idx / (pts.length - 1)) * (gw - 40) + 20 : gw / 2);
-      const py = gy + gh - (p.y / 100) * (gh - 30) - 15;
+      const px = gx + (pts.length > 1 ? (idx / (pts.length - 1)) * (gw - 40) + 20 : gw / 2), py = gy + gh - (p.y / 100) * (gh - 30) - 15;
       if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     });
     ctx.stroke();
-    pts.forEach((p, idx) => {
-      const px = gx + (pts.length > 1 ? (idx / (pts.length - 1)) * (gw - 40) + 20 : gw / 2);
-      const py = gy + gh - (p.y / 100) * (gh - 30) - 15;
-      ctx.fillStyle = "#22C55E"; ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#FFF"; ctx.font = "11px sans-serif"; ctx.fillText(`${p.t} (%${Math.round(p.y)})`, px - 22, py - 10);
-    });
   }
 }
 
-// --- 09. MODÜL: BİLİMSEL ÖĞRENME STÜDYOSU (POMODORO, FEYNMAN, CORNELL, LEITNER) ---
-let pomoSure = 25 * 60, pomoKalan = 25 * 60, pomoTimer = null, pomoOturum = 0;
-
+// --- 09. MODÜL: ÖĞRENME STÜDYOSU (POMODORO, FEYNMAN, CORNELL, LEITNER) ---
+let pomoSure = 25 * 60, pomoKalan = 25 * 60, pomoTimer = null, pomoOturum = 0, aktifLeitnerKart = null;
 function ogrenmeModuluAc() { ekranGoster("viewOgrenme"); studyoSekmeSec(1); feynmanListele(); cornellListele(); leitnerGuncelle(); }
-function studyoSekmeSec(no) {
-  [1, 2, 3, 4].forEach(i => {
-    document.getElementById("stTab" + i).classList.toggle("active", i === no);
-    document.getElementById("stContent" + i).classList.toggle("hidden", i !== no);
-  });
-  if (no === 4) leitnerGuncelle();
-}
+function studyoSekmeSec(no) { [1, 2, 3, 4].forEach(i => { document.getElementById("stTab" + i).classList.toggle("active", i === no); document.getElementById("stContent" + i).classList.toggle("hidden", i !== no); }); if (no === 4) leitnerGuncelle(); }
 function pomoModSec(dk, baslik) { clearInterval(pomoTimer); pomoTimer = null; pomoSure = dk * 60; pomoKalan = pomoSure; document.getElementById("pomoModBaslik").textContent = baslik; pomoEkranYaz(); }
-function pomoEkranYaz() {
-  const dk = String(Math.floor(pomoKalan / 60)).padStart(2, "0");
-  const sn = String(pomoKalan % 60).padStart(2, "0");
-  document.getElementById("pomoSayacTxt").textContent = `${dk}:${sn}`;
-}
-function pomoBaslat() {
-  if (pomoTimer) return;
-  pomoTimer = setInterval(() => {
-    if (pomoKalan > 0) { pomoKalan--; pomoEkranYaz(); }
-    else { clearInterval(pomoTimer); pomoTimer = null; pomoOturum++; document.getElementById("pomoOturumSayi").textContent = `Tamamlanan Odak Oturumu: ${pomoOturum}`; bildirim("🍅 Pomodoro süresi tamamlandı!"); }
-  }, 1000);
-}
+function pomoEkranYaz() { document.getElementById("pomoSayacTxt").textContent = `${String(Math.floor(pomoKalan / 60)).padStart(2, "0")}:${String(pomoKalan % 60).padStart(2, "0")}`; }
+function pomoBaslat() { if (!pomoTimer) pomoTimer = setInterval(() => { if (pomoKalan > 0) { pomoKalan--; pomoEkranYaz(); } else { clearInterval(pomoTimer); pomoTimer = null; pomoOturum++; document.getElementById("pomoOturumSayi").textContent = `Tamamlanan Odak Oturumu: ${pomoOturum}`; bildirim("🍅 Pomodoro tamamlandı!"); } }, 1000); }
 function pomoDurdur() { clearInterval(pomoTimer); pomoTimer = null; }
 function pomoSifirla() { clearInterval(pomoTimer); pomoTimer = null; pomoKalan = pomoSure; pomoEkranYaz(); }
-
-function metniSesliOku(elementId) {
-  const metin = document.getElementById(elementId).value.trim();
-  if (!metin) return bildirim("Sesli okunacak bir metin yazın!");
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(metin); u.lang = "tr-TR";
-    window.speechSynthesis.speak(u);
-    bildirim("🔊 Türkçe sesli okuma başlatıldı...");
-  }
-}
-
+function metniSesliOku(elementId) { const m = document.getElementById(elementId).value.trim(); if (m && "speechSynthesis" in window) { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(m); u.lang = "tr-TR"; window.speechSynthesis.speak(u); } }
 function feynmanKaydet() {
-  const ders = document.getElementById("feynDers").value;
-  const baslik = document.getElementById("feynBaslik").value.trim();
-  const metin = document.getElementById("feynMetin").value.trim();
-  if (!baslik || !metin) return bildirim("Lütfen başlık ve sade anlatım metnini doldurun!");
+  const ders = document.getElementById("feynDers").value, baslik = document.getElementById("feynBaslik").value.trim(), metin = document.getElementById("feynMetin").value.trim();
+  if (!baslik || !metin) return bildirim("Başlık ve anlatım metnini girin!");
   const liste = JSON.parse(localStorage.getItem("hakimlik_feynman") || "[]");
   liste.unshift({ id: Date.now(), ders, baslik, metin, kutu: 1 });
   localStorage.setItem("hakimlik_feynman", JSON.stringify(liste));
   document.getElementById("feynBaslik").value = ""; document.getElementById("feynMetin").value = "";
-  bildirim("💡 Feynman özeti kaydedildi ve Leitner Kutu 1'e eklendi!");
-  feynmanListele();
+  feynmanListele(); bildirim("💡 Feynman özeti kaydedildi!");
 }
-
 function feynmanListele() {
-  const liste = JSON.parse(localStorage.getItem("hakimlik_feynman") || "[]");
-  document.getElementById("feynListe").innerHTML = liste.map(x => `
-    <div style="background:#141821; border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:8px;">
-      <div style="display:flex; justify-content:space-between; font-size:12px; color:#5EEAD4; font-weight:700;"><span>${x.ders} • ${x.baslik}</span><span>Leitner Kutu ${x.kutu}</span></div>
-      <div style="font-size:12px; color:#E2E8F0; margin-top:5px;">${x.metin}</div>
-    </div>`).join("");
+  document.getElementById("feynListe").innerHTML = JSON.parse(localStorage.getItem("hakimlik_feynman") || "[]").map(x => `<div style="background:#141821; border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:8px;"><strong style="color:#5EEAD4; font-size:12px;">${x.ders} • ${x.baslik} (Kutu ${x.kutu})</strong><div style="font-size:12px; margin-top:4px;">${x.metin}</div></div>`).join("");
 }
-
 function cornellKaydet() {
-  const baslik = document.getElementById("corBaslik").value.trim();
-  const sorular = document.getElementById("corSorular").value.trim();
-  const notlar = document.getElementById("corNotlar").value.trim();
-  const ozet = document.getElementById("corOzet").value.trim();
-  if (!baslik || !notlar) return bildirim("Lütfen konu başlığı ve detaylı notları girin!");
+  const baslik = document.getElementById("corBaslik").value.trim(), sorular = document.getElementById("corSorular").value.trim(), notlar = document.getElementById("corNotlar").value.trim(), ozet = document.getElementById("corOzet").value.trim();
+  if (!baslik || !notlar) return bildirim("Başlık ve notları girin!");
   const liste = JSON.parse(localStorage.getItem("hakimlik_cornell") || "[]");
   liste.unshift({ id: Date.now(), baslik, sorular, notlar, ozet });
   localStorage.setItem("hakimlik_cornell", JSON.stringify(liste));
   ["corBaslik", "corSorular", "corNotlar", "corOzet"].forEach(id => document.getElementById(id).value = "");
-  bildirim("📝 Cornell çalışma sayfası kaydedildi!");
-  cornellListele();
+  cornellListele(); bildirim("📝 Cornell notu kaydedildi!");
 }
-
 function cornellListele() {
-  const liste = JSON.parse(localStorage.getItem("hakimlik_cornell") || "[]");
-  document.getElementById("corListe").innerHTML = liste.map(c => `
-    <div style="background:#141821; border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:8px;">
-      <strong style="color:var(--accent); font-size:13px;">${c.baslik}</strong>
-      <div style="font-size:12px; color:var(--muted); margin-top:4px;"><b>Anahtar Sorular:</b> ${c.sorular || "-"}</div>
-      <div style="font-size:12px; color:#FFF; margin-top:4px;">${c.notlar}</div>
-      ${c.ozet ? `<div style="font-size:11px; color:var(--green); margin-top:5px;"><b>Özet:</b> ${c.ozet}</div>` : ""}
-    </div>`).join("");
+  document.getElementById("corListe").innerHTML = JSON.parse(localStorage.getItem("hakimlik_cornell") || "[]").map(c => `<div style="background:#141821; border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:8px;"><strong style="color:var(--accent); font-size:13px;">${c.baslik}</strong><div style="font-size:12px; margin-top:4px;">${c.notlar}</div></div>`).join("");
 }
-
-let aktifLeitnerKart = null;
 function leitnerGuncelle() {
   const liste = JSON.parse(localStorage.getItem("hakimlik_feynman") || "[]");
   [1, 2, 3, 4, 5].forEach(k => document.getElementById("lBox" + k).textContent = liste.filter(x => x.kutu === k).length);
-  if (!liste.length) {
-    document.getElementById("leitnerSoruTxt").textContent = "Tekrar edilecek kart bulunmuyor. Feynman sekmesinden kavram ekleyebilirsiniz.";
-    ["leitnerCevapTxt", "btnLeitnerGoster", "btnLeitnerBilemedim", "btnLeitnerBildim"].forEach(id => document.getElementById(id).classList.add("hidden"));
-    return;
-  }
-  liste.sort((a, b) => a.kutu - b.kutu);
-  aktifLeitnerKart = liste[0];
-  document.getElementById("leitnerSoruTxt").textContent = `[Kutu ${aktifLeitnerKart.kutu} • ${aktifLeitnerKart.ders}] "${aktifLeitnerKart.baslik}" kavramını kendi cümlelerinle açıkla!`;
+  if (!liste.length) return;
+  liste.sort((a, b) => a.kutu - b.kutu); aktifLeitnerKart = liste[0];
+  document.getElementById("leitnerSoruTxt").textContent = `[Kutu ${aktifLeitnerKart.kutu}] "${aktifLeitnerKart.baslik}" kavramını açıkla!`;
   document.getElementById("leitnerCevapTxt").textContent = aktifLeitnerKart.metin;
   document.getElementById("leitnerCevapTxt").classList.add("hidden");
   document.getElementById("btnLeitnerGoster").classList.remove("hidden");
   document.getElementById("btnLeitnerBilemedim").classList.add("hidden");
   document.getElementById("btnLeitnerBildim").classList.add("hidden");
 }
-function leitnerCevapAc() {
-  document.getElementById("leitnerCevapTxt").classList.remove("hidden");
-  document.getElementById("btnLeitnerGoster").classList.add("hidden");
-  document.getElementById("btnLeitnerBilemedim").classList.remove("hidden");
-  document.getElementById("btnLeitnerBildim").classList.remove("hidden");
-}
+function leitnerCevapAc() { document.getElementById("leitnerCevapTxt").classList.remove("hidden"); document.getElementById("btnLeitnerGoster").classList.add("hidden"); document.getElementById("btnLeitnerBilemedim").classList.remove("hidden"); document.getElementById("btnLeitnerBildim").classList.remove("hidden"); }
 function leitnerCevapla(bildiMi) {
-  if (!aktifLeitnerKart) return;
   const liste = JSON.parse(localStorage.getItem("hakimlik_feynman") || "[]");
   const hedef = liste.find(x => x.id === aktifLeitnerKart.id);
-  if (hedef) {
-    hedef.kutu = bildiMi ? Math.min(5, hedef.kutu + 1) : 1;
-    localStorage.setItem("hakimlik_feynman", JSON.stringify(liste));
-    bildirim(bildiMi ? `✅ Kutu ${hedef.kutu} seviyesine yükseldi!` : "❌ Kutu 1'e geri alındı.");
-  }
+  if (hedef) { hedef.kutu = bildiMi ? Math.min(5, hedef.kutu + 1) : 1; localStorage.setItem("hakimlik_feynman", JSON.stringify(liste)); }
   leitnerGuncelle();
 }
 
 // --- 6. MODÜL: PDF BÖLME, ANKİDROİD AKTARIM & TOPLU YÜKLEME ---
 function yukleModuluAc() { ekranGoster("viewYukle"); aiHafizaListele(); }
-
 async function pdfIsleVeAktar() {
-  const fileInput = document.getElementById("pdfInput");
-  const durum = document.getElementById("pdfDurum");
-  const btn = document.getElementById("btnPdfIsle");
-  const ikiyeBol = document.getElementById("chkPdfIkiyeBol").checked;
-  const seciliDers = document.getElementById("pdfDersSec").value;
-
-  if (!fileInput.files.length) return bildirim("Lütfen önce bir PDF dosyası seçin!");
-  if (!window.pdfjsLib) return bildirim("PDF motoru yükleniyor, internet bağlantısını kontrol edip tekrar deneyin.");
-
-  btn.disabled = true;
-  durum.textContent = "⏳ PDF sayfaları işleniyor, lütfen bekleyin...";
+  const fileInput = document.getElementById("pdfInput"), durum = document.getElementById("pdfDurum"), btn = document.getElementById("btnPdfIsle");
+  const ikiyeBol = document.getElementById("chkPdfIkiyeBol").checked, seciliDers = document.getElementById("pdfDersSec").value;
+  if (!fileInput.files.length) return bildirim("Önce bir PDF dosyası seçin!");
+  if (!window.pdfjsLib) return bildirim("PDF motoru yükleniyor...");
+  btn.disabled = true; durum.textContent = "⏳ PDF işleniyor...";
   try {
-    const arrayBuffer = await fileInput.files[0].arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-    let eklenenSayi = 0;
-
+    const pdf = await pdfjsLib.getDocument({ data: await fileInput.files[0].arrayBuffer() }).promise;
+    let eklenen = 0;
     for (let i = 1; i <= pdf.numPages; i++) {
-      durum.textContent = `⏳ Sayfa ${i} / ${pdf.numPages} JPG olarak bölünüyor...`;
-      const page = await pdf.getPage(i);
-      const viewport = page.getViewport({ scale: 2.0 });
-      const canvas = document.createElement("canvas");
-      canvas.width = viewport.width; canvas.height = viewport.height;
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      durum.textContent = `⏳ Sayfa ${i} / ${pdf.numPages} bölünüyor...`;
+      const page = await pdf.getPage(i), viewport = page.getViewport({ scale: 2.0 });
+      const canvas = document.createElement("canvas"); canvas.width = viewport.width; canvas.height = viewport.height;
+      const ctx = canvas.getContext("2d"); ctx.fillStyle = "#FFF"; ctx.fillRect(0, 0, canvas.width, canvas.height);
       await page.render({ canvasContext: ctx, viewport }).promise;
-
       if (ikiyeBol) {
         const halfW = Math.floor(canvas.width / 2);
-        const cL = document.createElement("canvas"); cL.width = halfW; cL.height = canvas.height;
-        cL.getContext("2d").drawImage(canvas, 0, 0, halfW, canvas.height, 0, 0, halfW, canvas.height);
-        const cR = document.createElement("canvas"); cR.width = canvas.width - halfW; cR.height = canvas.height;
-        cR.getContext("2d").drawImage(canvas, halfW, 0, canvas.width - halfW, canvas.height, 0, 0, canvas.width - halfW, canvas.height);
+        const cL = document.createElement("canvas"); cL.width = halfW; cL.height = canvas.height; cL.getContext("2d").drawImage(canvas, 0, 0, halfW, canvas.height, 0, 0, halfW, canvas.height);
+        const cR = document.createElement("canvas"); cR.width = canvas.width - halfW; cR.height = canvas.height; cR.getContext("2d").drawImage(canvas, halfW, 0, canvas.width - halfW, canvas.height, 0, 0, canvas.width - halfW, canvas.height);
         await veritabaninaSoruEkle(cL.toDataURL("image/jpeg", 0.92), seciliDers);
         await veritabaninaSoruEkle(cR.toDataURL("image/jpeg", 0.92), seciliDers);
-        eklenenSayi += 2;
-      } else {
-        await veritabaninaSoruEkle(canvas.toDataURL("image/jpeg", 0.92), seciliDers);
-        eklenenSayi += 1;
-      }
+        eklenen += 2;
+      } else { await veritabaninaSoruEkle(canvas.toDataURL("image/jpeg", 0.92), seciliDers); eklenen++; }
     }
-    durum.textContent = `✅ Tamamlandı! Toplam ${eklenenSayi} adet JPG soru görseli (${seciliDers}) 1. Modüle aktarıldı.`;
-    bildirim(`Başarılı! ${eklenenSayi} soru eklendi.`);
-  } catch (err) { durum.textContent = "❌ Hata: " + err.message; }
-  finally { btn.disabled = false; }
+    durum.textContent = `✅ Tamamlandı! ${eklenen} soru aktarıldı.`;
+  } catch (err) { durum.textContent = "❌ Hata: " + err.message; } finally { btn.disabled = false; }
 }
-
 function veritabaninaSoruEkle(dataUrl, dersAdi = "") {
-  return new Promise(resolve => {
-    const tx = db.transaction("sorular", "readwrite");
-    tx.objectStore("sorular").add({ tur: "IMAGE", data: dataUrl, ders: dersAdi, normal: true, hatali: false, tekrar: false, nextReview: Date.now(), interval: 0 });
-    tx.oncomplete = () => resolve();
-  });
+  return new Promise(resolve => { const tx = db.transaction("sorular", "readwrite"); tx.objectStore("sorular").add({ tur: "IMAGE", data: dataUrl, ders: dersAdi, normal: true, hatali: false, tekrar: false, gizli: false, nextReview: Date.now(), interval: 0 }); tx.oncomplete = () => resolve(); });
 }
-
 function topluGorselEkle(e, hedef) {
-  const files = Array.from(e.target.files);
-  if (!files.length) return;
-  const seciliDers = document.getElementById("topluYukleDers").value;
-  let sayac = 0;
-  files.forEach(f => {
-    const r = new FileReader();
-    r.onload = ev => {
-      const tx = db.transaction("sorular", "readwrite");
-      tx.objectStore("sorular").add({ tur: "IMAGE", data: ev.target.result, ders: seciliDers, normal: hedef === "NORMAL", hatali: hedef === "HATALI", tekrar: hedef === "TEKRAR", nextReview: Date.now(), interval: 0 });
-      tx.oncomplete = () => { if (++sayac === files.length) bildirim(`${files.length} görsel (${seciliDers}) başarıyla yüklendi!`); };
-    };
-    r.readAsDataURL(f);
-  });
+  const files = Array.from(e.target.files), seciliDers = document.getElementById("topluYukleDers").value;
+  files.forEach(f => { const r = new FileReader(); r.onload = ev => { db.transaction("sorular", "readwrite").objectStore("sorular").add({ tur: "IMAGE", data: ev.target.result, ders: seciliDers, normal: hedef === "NORMAL", hatali: hedef === "HATALI", tekrar: hedef === "TEKRAR", gizli: false, nextReview: Date.now(), interval: 0 }); }; r.readAsDataURL(f); });
+  bildirim(`${files.length} görsel yüklendi!`);
 }
-
 function topluKartEkle(e) {
-  const files = Array.from(e.target.files);
-  if (!files.length) return;
-  const map = {};
-  let okunan = 0;
-  files.forEach(f => {
-    const r = new FileReader();
-    r.onload = ev => {
-      const ad = f.name.replace(/(_on|_arka)?\.[^.]+$/i, "");
-      if (!map[ad]) map[ad] = {};
-      if (/_arka\./i.test(f.name)) map[ad].arka = ev.target.result;
-      else map[ad].on = ev.target.result;
-      if (++okunan === files.length) {
-        const tx = db.transaction("kartlar", "readwrite");
-        const st = tx.objectStore("kartlar");
-        Object.values(map).forEach(k => { if (k.on) st.add({ tur: "IMAGE", on: k.on, arka: k.arka || k.on }); });
-        tx.oncomplete = () => bildirim("Bilgi kartları başarıyla eklendi!");
-      }
-    };
-    r.readAsDataURL(f);
-  });
+  const files = Array.from(e.target.files), map = {}; let okunan = 0;
+  files.forEach(f => { const r = new FileReader(); r.onload = ev => { const ad = f.name.replace(/(_on|_arka)?\.[^.]+$/i, ""); if (!map[ad]) map[ad] = {}; if (/_arka\./i.test(f.name)) map[ad].arka = ev.target.result; else map[ad].on = ev.target.result; if (++okunan === files.length) { const tx = db.transaction("kartlar", "readwrite"); Object.values(map).forEach(k => { if (k.on) tx.objectStore("kartlar").add({ tur: "IMAGE", on: k.on, arka: k.arka || k.on }); }); bildirim("Kartlar eklendi!"); } }; r.readAsDataURL(f); });
 }
-
 function ankiDroidDisariAktar() {
   db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = e => {
-    const sorular = e.target.result;
-    if (!sorular.length) return bildirim("Dışa aktarılacak soru bulunamadı!");
+    const sorular = e.target.result; if (!sorular.length) return bildirim("Soru bulunamadı!");
     let satirlar = ["#separator:tab", "#html:true", "#tags column:3"];
     sorular.forEach((s, idx) => {
       const onYuz = s.tur === "TEXT" ? s.soruMetni.replace(/[\r\n\t]+/g, " ") : `<img src="${s.data}">`;
-      const arkaYuz = s.tur === "TEXT" ? `Cevap: ${s.dogruCevap} - ${s.aciklama || ""}`.replace(/[\r\n\t]+/g, " ") : (s.not ? s.not : `Soru #${idx + 1}`).replace(/[\r\n\t]+/g, " ");
-      const etiket = (s.ders || "Hakimlik").replace(/\s+/g, "_");
-      satirlar.push(`${onYuz}\t${arkaYuz}\t${etiket}`);
+      const arkaYuz = s.tur === "TEXT" ? `Cevap: ${s.dogruCevap} - ${s.aciklama || ""}`.replace(/[\r\n\t]+/g, " ") : (s.not || `Soru #${idx + 1}`).replace(/[\r\n\t]+/g, " ");
+      satirlar.push(`${onYuz}\t${arkaYuz}\t${(s.ders || "Hakimlik").replace(/\s+/g, "_")}`);
     });
-    const blob = new Blob([satirlar.join("\n")], { type: "text/plain;charset=utf-8" });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Hakimlik_AnkiDroid_Paketi.txt"; a.click();
-    bildirim("🃏 AnkiDroid paketi indirildi!");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([satirlar.join("\n")], { type: "text/plain;charset=utf-8" })); a.download = "Hakimlik_AnkiDroid_Paketi.txt"; a.click();
   };
 }
-
 function yedekDisariAktar() {
-  const veri = {
-    analiz: JSON.parse(localStorage.getItem("hakimlik_analiz") || "[]"),
-    feynman: JSON.parse(localStorage.getItem("hakimlik_feynman") || "[]"),
-    cornell: JSON.parse(localStorage.getItem("hakimlik_cornell") || "[]"),
-    duzeltmeler: getAiDuzeltmeHafizasi(),
-    hedef: JSON.parse(localStorage.getItem("hakimlik_gunluk_hedef") || '{"tarih":"","cozulen":0,"hedef":50}')
-  };
-  const blob = new Blob([JSON.stringify(veri, null, 2)], { type: "application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Hakimlik_Tam_Yedek_" + new Date().toISOString().slice(0, 10) + ".json"; a.click();
-  bildirim("Tüm analiz, AI düzeltme hafızası, Feynman ve Cornell yedekleri indirildi!");
+  const veri = { analiz: JSON.parse(localStorage.getItem("hakimlik_analiz") || "[]"), feynman: JSON.parse(localStorage.getItem("hakimlik_feynman") || "[]"), cornell: JSON.parse(localStorage.getItem("hakimlik_cornell") || "[]"), duzeltmeler: getAiDuzeltmeHafizasi() };
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(veri, null, 2)], { type: "application/json" })); a.download = "Hakimlik_Yedek.json"; a.click();
 }
-
 function yedekIceriAktar(e) {
-  const f = e.target.files[0];
-  if (!f) return;
-  const r = new FileReader();
-  r.onload = ev => {
-    try {
-      const veri = JSON.parse(ev.target.result);
-      if (veri.analiz) localStorage.setItem("hakimlik_analiz", JSON.stringify(veri.analiz));
-      if (veri.feynman) localStorage.setItem("hakimlik_feynman", JSON.stringify(veri.feynman));
-      if (veri.cornell) localStorage.setItem("hakimlik_cornell", JSON.stringify(veri.cornell));
-      if (veri.duzeltmeler) localStorage.setItem("hakimlik_ai_duzeltmeler", JSON.stringify(veri.duzeltmeler));
-      if (veri.hedef) localStorage.setItem("hakimlik_gunluk_hedef", JSON.stringify(veri.hedef));
-      gunlukHedefGuncelle(0); aiHafizaListele();
-      bildirim("Yedek başarıyla geri yüklendi!");
-    } catch { bildirim("Geçersiz yedek dosyası!"); }
-  };
-  r.readAsText(f);
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = ev => { try { const v = JSON.parse(ev.target.result); if (v.analiz) localStorage.setItem("hakimlik_analiz", JSON.stringify(v.analiz)); if (v.feynman) localStorage.setItem("hakimlik_feynman", JSON.stringify(v.feynman)); if (v.cornell) localStorage.setItem("hakimlik_cornell", JSON.stringify(v.cornell)); if (v.duzeltmeler) localStorage.setItem("hakimlik_ai_duzeltmeler", JSON.stringify(v.duzeltmeler)); aiHafizaListele(); bildirim("Yedek yüklendi!"); } catch { bildirim("Geçersiz dosya!"); } }; r.readAsText(f);
 }
 
-// --- 8. MODÜL: SABİT IBAN BAĞIŞ İŞLEMİ ---
+// --- 8. MODÜL: BAĞIŞ ---
 function bagisModuluAc() { ekranGoster("viewBagis"); }
-
 function bagisKopyala(tutar) {
-  const sabitIban = "TR57001100000000122187084";
-  const alici = "MÜCAHİD ÇÖLBEYİ";
-  const t = parseInt(tutar) || 0;
-  if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(sabitIban).catch(() => yedekKopyala(sabitIban));
-  } else { yedekKopyala(sabitIban); }
-  bildirim(t > 0 ? `✅ ${t} TL destek için IBAN kopyalandı! Alıcı: ${alici}` : `✅ IBAN kopyalandı: ${sabitIban} (${alici})`);
-}
-
-function yedekKopyala(metin) {
-  const ta = document.createElement("textarea");
-  ta.value = metin; ta.style.position = "fixed"; ta.style.opacity = "0";
-  document.body.appendChild(ta); ta.select();
-  try { document.execCommand("copy"); } catch {}
-  document.body.removeChild(ta);
+  const iban = "TR57001100000000122187084";
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(iban).catch(() => {});
+  bildirim(parseInt(tutar) > 0 ? `✅ ${tutar} TL destek için IBAN kopyalandı! (MÜCAHİD ÇÖLBEYİ)` : `✅ IBAN kopyalandı: ${iban}`);
 }
 </script>
 </body>
