@@ -3207,5 +3207,451 @@ function bagisKopyala(tutar) {
   });
 })();
 </script>
+<!-- ===================================================================== -->
+<!-- LOL & RPG BAĞIMLILIK MOTORU: LİG/LP + ALTIN & İTEM MAĞAZASI + SKİLL  -->
+<!-- ===================================================================== -->
+<style>
+  .lol-hud-panel {
+    background: linear-gradient(135deg, #091428 0%, #0A1428 50%, #1E2328 100%);
+    border: 2px solid #C8AA6E; border-radius: 14px; padding: 12px 14px;
+    margin-bottom: 12px; box-shadow: 0 6px 24px rgba(200, 170, 110, 0.22);
+    color: #F0E6D2;
+  }
+  .lol-top-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+  }
+  .lol-rank-badge {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .lol-rank-emblem {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: radial-gradient(circle, #1E282D, #091428);
+    border: 2px solid #C89B3C; display: flex; align-items: center; justify-content: center;
+    font-size: 22px; box-shadow: 0 0 12px rgba(200, 155, 60, 0.45);
+  }
+  .lol-lp-bar {
+    width: 150px; height: 8px; background: #010A13; border: 1px solid #785A28;
+    border-radius: 99px; overflow: hidden; margin-top: 4px;
+  }
+  .lol-lp-fill {
+    height: 100%; background: linear-gradient(90deg, #0AC8B9, #C8AA6E);
+    width: 0%; transition: width 0.35s ease-out;
+  }
+  .lol-gold-pill {
+    background: rgba(200, 155, 60, 0.16); border: 1px solid #C89B3C;
+    color: #F0E6D2; padding: 5px 11px; border-radius: 8px; font-weight: 800; font-size: 12.5px;
+  }
+  .lol-skills-bar {
+    display: flex; gap: 8px; margin-top: 10px; padding-top: 10px;
+    border-top: 1px solid rgba(200, 170, 110, 0.25); flex-wrap: wrap;
+  }
+  .lol-skill-btn {
+    flex: 1; min-width: 105px; background: #1E2328; border: 1.5px solid #0AC8B9;
+    color: #CDFAFA; border-radius: 9px; padding: 7px 9px; font-size: 11.5px;
+    font-weight: 800; cursor: pointer; text-align: left; position: relative; transition: 0.15s;
+  }
+  .lol-skill-btn:hover:not(:disabled) { background: #0A323C; transform: translateY(-1px); }
+  .lol-skill-btn:disabled { border-color: #463714; color: #7E7A72; opacity: 0.65; cursor: not-allowed; }
+  .lol-announcer {
+    position: fixed; top: 14%; left: 50%; transform: translateX(-50%);
+    z-index: 99999; pointer-events: none; text-align: center;
+    background: linear-gradient(90deg, transparent, rgba(9, 20, 40, 0.96), transparent);
+    border-top: 2px solid #C89B3C; border-bottom: 2px solid #C89B3C;
+    padding: 10px 36px; min-width: 300px;
+    animation: lolBannerAnim 1.75s ease-out forwards;
+  }
+  @keyframes lolBannerAnim {
+    0% { opacity: 0; transform: translate(-50%, -15px) scale(0.88); }
+    15% { opacity: 1; transform: translate(-50%, 0) scale(1.05); }
+    80% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -10px) scale(0.96); }
+  }
+  .lol-shop-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 10px;
+  }
+  .lol-item-card {
+    background: #091428; border: 1.5px solid #785A28; border-radius: 10px; padding: 12px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  }
+  .lol-item-card.owned { border-color: #0AC8B9; background: linear-gradient(145deg, #091428, #0A323C); }
+</style>
+
+<!-- LoL İtem Mağazası & Hextech Sandık Modalı -->
+<div id="modalLolShop" class="modal-backdrop hidden">
+  <div class="modal-card" style="background:#0A1428; border:2px solid #C89B3C; max-width:680px; max-height:85vh; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #785A28; padding-bottom:10px;">
+      <div>
+        <h3 style="margin:0; color:#C8AA6E; font-size:17px;">⚔️ SİHİRDAR VADİSİ İTEM & RÜN MAĞAZASI</h3>
+        <div style="font-size:12px; color:#A09B8C;">Soru çözerek kazandığın Altınlarla eşya al, her doğru cevapta katlanarak güçlen!</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span id="shopGoldTxt" class="lol-gold-pill">🪙 0 Altın</span>
+        <button class="btn btn-red" onclick="document.getElementById('modalLolShop').classList.add('hidden')">Kapat</button>
+      </div>
+    </div>
+
+    <!-- Hextech Sandığı Bölümü -->
+    <div style="margin-top:12px; background:linear-gradient(135deg, #0A323C, #091428); border:1.5px solid #0AC8B9; border-radius:10px; padding:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div>
+        <div style="font-weight:900; color:#0AC8B9; font-size:14px;">🎁 HEXTECH SÜRPRİZ SANDIĞI (<span id="hextechCountTxt">0</span> Adet)</div>
+        <div style="font-size:11.5px; color:#CDFAFA;">Her 5x seri veya Hata Telafisinde sandık kazan! İçinden rastgele Altın, +LP veya Kritik Vuruş çıkabilir.</div>
+      </div>
+      <button id="btnOpenHextech" class="btn btn-teal" onclick="hextechSandikAc()">🔓 Sandığı Aç</button>
+    </div>
+
+    <div id="lolShopItems" class="lol-shop-grid"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const LIGLER = [
+    { ad: "Demir IV", ikon: "⚙️", minLp: 0 },
+    { ad: "Bronz II", ikon: "🛡️", minLp: 100 },
+    { ad: "Gümüş I", ikon: "⚔️", minLp: 250 },
+    { ad: "Altın II", ikon: "🏅", minLp: 450 },
+    { ad: "Platin I", ikon: "💠", minLp: 700 },
+    { ad: "Zümrüt II", ikon: "❇️", minLp: 1000 },
+    { ad: "Elmas I", ikon: "💎", minLp: 1400 },
+    { ad: "Ustalık", ikon: "🔮", minLp: 1900 },
+    { ad: "Üstatlık", ikon: "🔥", minLp: 2500 },
+    { ad: "Şampiyonluk (Challenger)", ikon: "👑", minLp: 3200 }
+  ];
+
+  const MAGAZA_ITEMLERI = [
+    { id: "doran", ad: "Doran'ın Yüzüğü", ikon: "💍", fiyat: 120, etki: "Her doğru cevapta +5 ekstra Altın kazandırır.", goldBonus: 5, lpBonus: 0, critChance: 0 },
+    { id: "bot", ad: "Sihirbaz Pabuçları", ikon: "👢", fiyat: 220, etki: "Her doğru cevapta +3 ekstra LP (Lig Puanı) kazandırır.", goldBonus: 0, lpBonus: 3, critChance: 0 },
+    { id: "ebedi", ad: "Ebedi Kılıç (Infinity Edge)", ikon: "🗡️", fiyat: 400, etki: "%25 ihtimalle KRİTİK VURUŞ (2x Altın & 2x LP) tetikler!", goldBonus: 4, lpBonus: 2, critChance: 0.25 },
+    { id: "rabadon", ad: "Rabadon'un Şapkası", ikon: "🎩", fiyat: 650, etki: "Tüm XP, Altın ve LP kazançlarını %35 artırır!", goldBonus: 10, lpBonus: 6, critChance: 0.10 },
+    { id: "koruyucu", ad: "Koruyucu Melek (GA)", ikon: "👼", fiyat: 500, etki: "Yanlış cevap verdiğinde 1 defalık Seri ve LP kaybını engeller (Otomatik Diriliş)!", goldBonus: 0, lpBonus: 0, critChance: 0 }
+  ];
+
+  function getLolState() {
+    return JSON.parse(localStorage.getItem("hakimlik_lol_rpg") || JSON.stringify({
+      lp: 0,
+      gold: 80,
+      streak: 0,
+      chests: 1,
+      items: [],
+      gaReady: false,
+      firstWinDate: "",
+      cdQ: 0, // Q: İki Şık Ele
+      cdW: 0, // W: Kanun İpucu
+      cdE: 0  // E: 2x Altın/LP Buff
+    }));
+  }
+
+  function saveLolState(st) {
+    localStorage.setItem("hakimlik_lol_rpg", JSON.stringify(st));
+    lolHudGuncelle();
+  }
+
+  function ligBul(lp) {
+    let aktif = LIGLER[0];
+    let sonraki = LIGLER[1];
+    for (let i = 0; i < LIGLER.length; i++) {
+      if (lp >= LIGLER[i].minLp) {
+        aktif = LIGLER[i];
+        sonraki = LIGLER[i + 1] || { ad: "Zirve Challenger", minLp: lp + 1000 };
+      }
+    }
+    const yuzde = Math.min(100, Math.round(((lp - aktif.minLp) / Math.max(1, sonraki.minLp - aktif.minLp)) * 100));
+    return { aktif, sonraki, yuzde };
+  }
+
+  function lolBannerGoster(baslik, altMetin, renk = "#C8AA6E") {
+    const div = document.createElement("div");
+    div.className = "lol-announcer";
+    div.innerHTML = `
+      <div style="font-size:18px; font-weight:900; color:${renk}; letter-spacing:1px; text-transform:uppercase;">${baslik}</div>
+      <div style="font-size:12.5px; color:#F0E6D2; margin-top:3px;">${altMetin}</div>
+    `;
+    document.body.appendChild(div);
+    setTimeout(() => div.remove(), 1800);
+  }
+
+  function gucHesapla(st) {
+    let goldBonus = 0, lpBonus = 0, critChance = 0.08;
+    st.items.forEach(id => {
+      const it = MAGAZA_ITEMLERI.find(x => x.id === id);
+      if (it) {
+        goldBonus += it.goldBonus;
+        lpBonus += it.lpBonus;
+        critChance += it.critChance;
+      }
+    });
+    return { goldBonus, lpBonus, critChance: Math.min(0.65, critChance) };
+  }
+
+  function lolHudGuncelle() {
+    const st = getLolState();
+    const lig = ligBul(st.lp);
+    const guc = gucHesapla(st);
+    const bugun = new Date().toISOString().slice(0, 10);
+    const ilkGalibiyetHazir = st.firstWinDate !== bugun;
+
+    const ustHtml = `
+      <div class="lol-top-row">
+        <div class="lol-rank-badge">
+          <div class="lol-rank-emblem">${lig.aktif.ikon}</div>
+          <div>
+            <div style="font-size:13.5px; font-weight:900; color:#C8AA6E;">${lig.aktif.ad} <span style="color:#0AC8B9; font-size:12px;">(${st.lp} LP)</span></div>
+            <div class="lol-lp-bar"><div class="lol-lp-fill" style="width:${lig.yuzde}%"></div></div>
+            <div style="font-size:10.5px; color:#A09B8C; margin-top:2px;">
+              Sonraki: ${lig.sonraki.ad} • Güç: +${guc.goldBonus}🪙 +${guc.lpBonus}LP • Kritik: %${Math.round(guc.critChance * 100)}
+              ${st.gaReady ? '• <span style="color:#86EFAC;">👼 Koruyucu Melek Aktif</span>' : ""}
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+          ${ilkGalibiyetHazir ? `<span class="badge bg-green" style="font-size:10.5px;">🌟 Günün İlk Galibiyeti (+100🪙)</span>` : ""}
+          <span class="lol-gold-pill">🪙 ${st.gold} Altın</span>
+          <button class="btn btn-orange" style="padding:6px 10px; font-size:11.5px;" onclick="lolMagazaAc()">⚔️ Mağaza & Sandık (${st.chests})</button>
+        </div>
+      </div>
+    `;
+
+    const homeEl = document.getElementById("lolHomeHud");
+    if (homeEl) homeEl.innerHTML = ustHtml;
+
+    const soruEl = document.getElementById("lolSoruHud");
+    if (soruEl) {
+      soruEl.innerHTML = ustHtml + `
+        <div class="lol-skills-bar">
+          <button class="lol-skill-btn" ${st.cdQ > 0 ? "disabled" : ""} onclick="lolYetenekKullan('Q')">
+            <b>[Q] Keskin Görüş</b><br>
+            <span style="font-size:10px;">${st.cdQ > 0 ? `⏳ Bekleme: ${st.cdQ} Soru` : "✨ 2 Yanlış Şıkkı Ele"}</span>
+          </button>
+          <button class="lol-skill-btn" ${st.cdW > 0 ? "disabled" : ""} onclick="lolYetenekKullan('W')">
+            <b>[W] Kadim Kanun</b><br>
+            <span style="font-size:10px;">${st.cdW > 0 ? `⏳ Bekleme: ${st.cdW} Soru` : "📜 Madde İpucu Göster"}</span>
+          </button>
+          <button class="lol-skill-btn" ${st.cdE > 0 ? "disabled" : ""} onclick="lolYetenekKullan('E')">
+            <b>[E] Savaş Coşkusu</b><br>
+            <span style="font-size:10px;">${st.cdE > 0 ? `⏳ Bekleme: ${st.cdE} Soru` : "🔥 Bu Soruda 2x Altın & LP"}</span>
+          </button>
+        </div>
+      `;
+    }
+  }
+
+  let eBuffAktif = false;
+
+  window.lolYetenekKullan = function(tus) {
+    const st = getLolState();
+    const s = typeof aktifSorular !== "undefined" ? aktifSorular[soruIndex] : null;
+    if (!s) return;
+
+    if (tus === "Q") {
+      if (st.cdQ > 0) return;
+      if (s.tur !== "TEXT" || s.soruTipi === "DY") return bildirim("⚠️ [Q] Yeteneği yalnızca 5 şıklı test sorularında kullanılabilir!");
+      const dogru = String(s.dogruCevap || "").trim().toUpperCase();
+      const yanlislar = ["A", "B", "C", "D", "E"].filter(h => h !== dogru);
+      const elenecekler = yanlislar.sort(() => Math.random() - 0.5).slice(0, 2);
+      document.querySelectorAll("#tqSecenekAlani .opt-btn").forEach(btn => {
+        if (elenecekler.includes(btn.getAttribute("data-opt"))) {
+          btn.disabled = true;
+          btn.style.opacity = "0.28";
+          btn.style.textDecoration = "line-through";
+        }
+      });
+      st.cdQ = 4;
+      saveLolState(st);
+      lolBannerGoster("⚡ [Q] KESKİN GÖRÜŞ!", "2 yanlış şık elendi! (Bekleme süresi: 4 soru)", "#0AC8B9");
+    } else if (tus === "W") {
+      if (st.cdW > 0) return;
+      const ipucu = s.aciklama ? s.aciklama.slice(0, 95) + "..." : (s.not || "Kanun metnindeki süre ve yetki istisnalarına dikkat et!");
+      st.cdW = 3;
+      saveLolState(st);
+      lolBannerGoster("📜 [W] KADİM KANUN İPUCU", ipucu, "#C8AA6E");
+    } else if (tus === "E") {
+      if (st.cdE > 0) return;
+      eBuffAktif = true;
+      st.cdE = 5;
+      saveLolState(st);
+      lolBannerGoster("🔥 [E] SAVAŞ COŞKUSU AKTİF!", "Bu soruyu doğru çözersen 2 KAT Altın ve LP kazanacaksın!", "#F59E0B");
+    }
+  };
+
+  window.lolMagazaAc = function() {
+    const st = getLolState();
+    document.getElementById("shopGoldTxt").textContent = `🪙 ${st.gold} Altın`;
+    document.getElementById("hextechCountTxt").textContent = st.chests;
+    document.getElementById("btnOpenHextech").disabled = st.chests <= 0;
+
+    const grid = document.getElementById("lolShopItems");
+    grid.innerHTML = MAGAZA_ITEMLERI.map(it => {
+      const sahipMi = st.items.includes(it.id) && (it.id !== "koruyucu" || st.gaReady);
+      return `
+        <div class="lol-item-card ${sahipMi ? "owned" : ""}">
+          <div>
+            <div style="font-size:15px; font-weight:900; color:#F0E6D2;">${it.ikon} ${it.ad}</div>
+            <div style="font-size:11.5px; color:#A09B8C; margin-top:4px; line-height:1.4;">${it.etki}</div>
+          </div>
+          <button class="btn ${sahipMi ? "btn-teal" : "btn-orange"}" ${sahipMi ? "disabled" : ""} onclick="lolItemSatinAl('${it.id}')">
+            ${sahipMi ? "✅ Kuşanıldı (Aktif)" : `🪙 ${it.fiyat} Altın - Satın Al`}
+          </button>
+        </div>
+      `;
+    }).join("");
+
+    document.getElementById("modalLolShop").classList.remove("hidden");
+  };
+
+  window.lolItemSatinAl = function(id) {
+    const st = getLolState();
+    const it = MAGAZA_ITEMLERI.find(x => x.id === id);
+    if (!it) return;
+    if (st.gold < it.fiyat) return bildirim(`⚠️ Yetersiz Altın! Bu eşya için ${it.fiyat} Altın gerekli.`);
+    st.gold -= it.fiyat;
+    if (!st.items.includes(id)) st.items.push(id);
+    if (id === "koruyucu") st.gaReady = true;
+    saveLolState(st);
+    if (typeof pavlovZilCal === "function") pavlovZilCal("LEVELUP", 4);
+    if (typeof konfetiPatlat === "function") konfetiPatlat(45);
+    lolMagazaAc();
+    lolBannerGoster(`⚔️ EŞYA KUŞANILDI: ${it.ad}`, it.etki, "#0AC8B9");
+  };
+
+  window.hextechSandikAc = function() {
+    const st = getLolState();
+    if (st.chests <= 0) return;
+    st.chests -= 1;
+
+    const oduller = [
+      { baslik: "🪙 DEV ALTIN KESESİ!", alt: "+180 Altın kazandın! Mağazadan eşya alabilirsin.", apply: () => { st.gold += 180; } },
+      { baslik: "💎 LİG PUANI TAKVİYESİ!", alt: "+65 LP kazandın! Üst lige çok yaklaştın.", apply: () => { st.lp += 65; } },
+      { baslik: "👼 KORUYUCU MELEK LÜTFU!", alt: "Ücretsiz Koruyucu Melek kalkanı aktif edildi!", apply: () => { if (!st.items.includes("koruyucu")) st.items.push("koruyucu"); st.gaReady = true; } },
+      { baslik: "⚡ ÇİFTE HEXTECH HAZİNESİ!", alt: "+120 Altın ve +40 LP kazandın!", apply: () => { st.gold += 120; st.lp += 40; } }
+    ];
+    const secilen = oduller[Math.floor(Math.random() * oduller.length)];
+    secilen.apply();
+    saveLolState(st);
+
+    if (typeof pavlovZilCal === "function") pavlovZilCal("LEVELUP", 5);
+    if (typeof konfetiPatlat === "function") konfetiPatlat(70);
+    lolMagazaAc();
+    lolBannerGoster(`🎁 ${secilen.baslik}`, secilen.alt, "#0AC8B9");
+  };
+
+  function lolMacSonucuIsle(dogruMu, telafiMi = false) {
+    const st = getLolState();
+    const guc = gucHesapla(st);
+    const eskiLig = ligBul(st.lp).aktif.ad;
+
+    // Yetenek bekleme sürelerini 1 soru azalt
+    if (st.cdQ > 0) st.cdQ--;
+    if (st.cdW > 0) st.cdW--;
+    if (st.cdE > 0) st.cdE--;
+
+    if (dogruMu) {
+      st.streak += 1;
+      const kritikMi = Math.random() < guc.critChance;
+      const carpan = (kritikMi ? 2 : 1) * (eBuffAktif ? 2 : 1);
+      eBuffAktif = false;
+
+      let kazanilanGold = (25 + guc.goldBonus) * carpan;
+      let kazanilanLp = (14 + guc.lpBonus + (telafiMi ? 12 : 0)) * carpan;
+
+      // Günün İlk Galibiyeti Bonusu
+      const bugun = new Date().toISOString().slice(0, 10);
+      let ilkGalibiyetNotu = "";
+      if (st.firstWinDate !== bugun) {
+        st.firstWinDate = bugun;
+        kazanilanGold += 100;
+        kazanilanLp += 25;
+        ilkGalibiyetNotu = " • 🌟 GÜNÜN İLK GALİBİYETİ (+100🪙 +25LP)!";
+      }
+
+      st.gold += kazanilanGold;
+      st.lp += kazanilanLp;
+
+      // Her 5 seride veya Hata Telafisinde Hextech Sandığı ver
+      let sandikNotu = "";
+      if (st.streak % 5 === 0 || telafiMi) {
+        st.chests += 1;
+        sandikNotu = " • 🎁 +1 HEXTECH SANDIĞI!";
+      }
+
+      const yeniLig = ligBul(st.lp).aktif.ad;
+      saveLolState(st);
+
+      const killUnvanlari = {
+        2: "DOUBLE KILL! (İkide İki)",
+        3: "TRIPLE KILL! (Üçte Üç)",
+        4: "QUADRA KILL! (Dörtte Dört)",
+        5: "PENTAKILL!! (Beşte Beş Efsane!)"
+      };
+      const unvan = st.streak >= 5 ? "PENTAKILL!! (DURDURULAMAZ)" : (killUnvanlari[st.streak] || (kritikMi ? "💥 KRİTİK VURUŞ!" : "⚔️ ZAFER!"));
+
+      if (yeniLig !== eskiLig) {
+        lolBannerGoster(`👑 LİG TERFİSİ: ${yeniLig}!`, `+${kazanilanLp} LP • +${kazanilanGold} Altın${ilkGalibiyetNotu}${sandikNotu}`, "#FDE047");
+      } else {
+        lolBannerGoster(unvan, `+${kazanilanLp} LP • +${kazanilanGold} Altın${ilkGalibiyetNotu}${sandikNotu}`, kritikMi ? "#F59E0B" : "#0AC8B9");
+      }
+    } else {
+      eBuffAktif = false;
+      if (st.gaReady) {
+        st.gaReady = false;
+        saveLolState(st);
+        lolBannerGoster("👼 KORUYUCU MELEK DEVREYE GİRDİ!", "Yeniden doğdun! Seri ve LP kaybın engellendi.", "#86EFAC");
+      } else {
+        st.streak = 0;
+        const kayipLp = Math.min(st.lp, 8);
+        st.lp -= kayipLp;
+        saveLolState(st);
+        lolBannerGoster("💀 BOZGUN (-" + kayipLp + " LP)", "Hatalı soruyu telafi ederek +1 Hextech Sandığı ve ekstra LP kazan!", "#EF4444");
+      }
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const homeContainer = document.getElementById("viewHome");
+    const pavlovHome = document.getElementById("pavlovHomeHud") || homeContainer?.querySelector(".goal-strip");
+    if (homeContainer && pavlovHome && !document.getElementById("lolHomeHud")) {
+      const div = document.createElement("div");
+      div.id = "lolHomeHud";
+      div.className = "lol-hud-panel";
+      homeContainer.insertBefore(div, pavlovHome);
+    }
+
+    const soruContainer = document.getElementById("viewSoru");
+    const pavlovSoru = document.getElementById("pavlovSoruHud") || document.getElementById("textQuestionBox");
+    if (soruContainer && pavlovSoru && !document.getElementById("lolSoruHud")) {
+      const sDiv = document.createElement("div");
+      sDiv.id = "lolSoruHud";
+      sDiv.className = "lol-hud-panel";
+      soruContainer.insertBefore(sDiv, pavlovSoru);
+    }
+
+    lolHudGuncelle();
+
+    // Metin / Şıklı / D-Y soru çözümüne LoL RPG motorunu bağla
+    if (typeof window.metinSoruCevapla === "function") {
+      const prevCevapla = window.metinSoruCevapla;
+      window.metinSoruCevapla = function(secilen) {
+        const s = typeof aktifSorular !== "undefined" ? aktifSorular[soruIndex] : null;
+        const oncekiHatali = s ? Boolean(s.hatali || aktifMod === "HATALI") : false;
+        const dogruMu = s ? (secilen === String(s.dogruCevap || "").trim().toUpperCase()) : false;
+        prevCevapla(secilen);
+        if (s) lolMacSonucuIsle(dogruMu, dogruMu && oncekiHatali);
+      };
+    }
+
+    // Resimli sorularda Aralıklı Tekrar butonlarına LoL RPG motorunu bağla
+    if (typeof window.akilliTekrarPuanla === "function") {
+      const prevPuanla = window.akilliTekrarPuanla;
+      window.akilliTekrarPuanla = function(seviye) {
+        const s = typeof aktifSorular !== "undefined" ? aktifSorular[soruIndex] : null;
+        const oncekiHatali = s ? Boolean(s.hatali || aktifMod === "HATALI") : false;
+        prevPuanla(seviye);
+        if (seviye === "ZOR") lolMacSonucuIsle(false, false);
+        else lolMacSonucuIsle(true, oncekiHatali && seviye === "KOLAY");
+      };
+    }
+  });
+})();
+</script>
 </body>
 </html>
