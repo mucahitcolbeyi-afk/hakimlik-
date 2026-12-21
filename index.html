@@ -6569,6 +6569,786 @@ Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
     setTimeout(() => yasalOnsozAc(false), 400);
   });
 })();
+</script><!-- ===================================================================== -->
+<!-- EK YAMA PAKETİ:                                                       -->
+<!-- 1. ALT KONUDAN ARKA PLANDA SORU ÜRETME SİMGESİ                        -->
+<!-- 2. SIFIR HATA KASASI: ALT KONU + ASIL KANUN MEVZUATI + EK KAYNAKLAR   -->
+<!-- 3. 20'Lİ HAFIZA ASKISI: SOYUT KAVRAM & FONETİK SAYI GÖRSELLEŞTİRME    -->
+<!-- ===================================================================== -->
+<style>
+  @keyframes spinGear {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .spin-icon {
+    display: inline-block;
+    animation: spinGear 1.4s linear infinite;
+  }
+  .bg-queue-pill {
+    background: rgba(168, 85, 247, 0.22);
+    border: 1px solid #A855F7;
+    color: #E9D5FF;
+    padding: 6px 12px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .fonetik-box {
+    background: linear-gradient(135deg, #17152B 0%, #1E2538 100%);
+    border: 1.5px solid #F59E0B;
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .fonetik-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 6px 0 10px;
+  }
+  .fonetik-chip {
+    background: #0F131D;
+    border: 1px solid #334155;
+    color: #FCD34D;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 7px;
+    border-radius: 6px;
+  }
+  .aski-abstract-badge {
+    background: rgba(245, 158, 11, 0.18);
+    border: 1px dashed #F59E0B;
+    color: #FDE68A;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 8px;
+    border-radius: 7px;
+  }
+</style>
+
+<script>
+(function() {
+  // =========================================================================
+  // 1. YAMA: ALT KONUDAN SORU ÇÖZ -> ARKA PLANDA ÜRETME SİMGESİ (📥⚙️)
+  // =========================================================================
+  const arkaPlandaUretilenKonular = new Set();
+
+  function altKonuSorulariniSuzYama(tumSorular, ders, altKonu) {
+    const dLow = (ders || "").toLowerCase();
+    const dKisa = dLow.split("(")[0].trim();
+    const kLow = (altKonu || "").toLowerCase();
+    const kAnahtar = kLow.split(":")[0].split("(")[0].trim();
+
+    return tumSorular.filter(s => {
+      if (s.gizli) return false;
+      const sDers = (s.ders || "").toLowerCase();
+      const sKonu = (s.konu || "").toLowerCase();
+      const sMetin = (s.soruMetni || s.not || "").toLowerCase();
+
+      const dersEslesir = sDers === dLow || (dKisa.length > 3 && sDers.includes(dKisa));
+      if (!dersEslesir) return false;
+
+      return sKonu === kLow ||
+             sKonu.includes(kLow) ||
+             (kAnahtar.length > 4 && (sKonu.includes(kAnahtar) || sMetin.includes(kAnahtar)));
+    });
+  }
+
+  // Alt konu kartlarını arka plan üretim simgesiyle yeniden çiz
+  window.altKonuKartlariniListele = function() {
+    const ders = document.getElementById("akBankaDersSec")?.value;
+    if (!ders || typeof DERS_KONU === "undefined" || typeof db === "undefined" || !db) return;
+
+    const altKonular = DERS_KONU[ders] || [];
+    db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = e => {
+      const tumSorular = (e.target.result || []).filter(s => !s.gizli);
+      const dersTumSorular = tumSorular.filter(s => (s.ders || "").toLowerCase() === ders.toLowerCase());
+
+      const ozetEl = document.getElementById("akDersToplamOzet");
+      if (ozetEl) {
+        ozetEl.innerHTML = `📚 ${ders}: Toplam <b>${dersTumSorular.length}</b> Hazır Soru` +
+          (arkaPlandaUretilenKonular.size > 0
+            ? ` &nbsp;<span class="bg-queue-pill"><span class="spin-icon">⚙️</span> Arka Planda Üretiliyor (${arkaPlandaUretilenKonular.size})</span>`
+            : "");
+      }
+
+      const grid = document.getElementById("altKonuKartListesi");
+      if (!grid) return;
+
+      grid.innerHTML = altKonular.map((ak, idx) => {
+        const sorular = altKonuSorulariniSuzYama(tumSorular, ders, ak);
+        const toplam = sorular.length;
+        const cozulmemis = sorular.filter(s => !s.cozuldu).length;
+        const hatali = sorular.filter(s => s.hatali).length;
+        const safeAk = ak.replace(/'/g, "\\'");
+        const safeDers = ders.replace(/'/g, "\\'");
+        const anahtar = `${ders}|${ak}`;
+        const uretiliyorMu = arkaPlandaUretilenKonular.has(anahtar);
+
+        return `
+          <div class="altkonu-card ${toplam > 0 ? "has-q" : ""}">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:3px;">
+                <span style="font-size:10.5px; color:#94A3B8; font-weight:700;">ALT KONU #${idx + 1}</span>
+                ${uretiliyorMu ? `<span class="badge" style="background:rgba(168,85,247,0.25); color:#E9D5FF;"><span class="spin-icon">⚙️</span> Arka Planda Üretiliyor...</span>` : ""}
+              </div>
+              <div class="altkonu-title">${ak}</div>
+            </div>
+            <div class="altkonu-stats">
+              <span class="badge ${toplam > 0 ? "bg-green" : "bg-yellow"}">📦 Hazır: ${toplam} Soru</span>
+              ${toplam > 0 ? `<span class="badge" style="background:rgba(56,189,248,0.2); color:#7DD3FC;">🆕 Yeni: ${cozulmemis}</span>` : ""}
+              ${hatali > 0 ? `<span class="badge bg-red">⚠️ Hatalı: ${hatali}</span>` : ""}
+            </div>
+            <div style="display:flex; gap:6px; margin-top:4px;">
+              <button class="btn btn-green" style="flex:1; justify-content:center; padding:7px;" ${toplam === 0 ? "disabled" : ""} onclick="altKonudanSorulariCoz('${safeDers}', '${safeAk}')">
+                ▶ Çöz (${toplam})
+              </button>
+              <button class="btn btn-gemini" style="padding:7px 9px;" title="Hemen Üret ve Çöz" onclick="altKonudanHemenUret('${safeDers}', '${safeAk}')">
+                ⚡ Üret
+              </button>
+              <button class="btn btn-purple" style="padding:7px 10px;" ${uretiliyorMu ? "disabled" : ""} title="Çözmeden Arka Planda Üret ve Kasaya Kaydet" onclick="altKonudanArkaPlandaUret('${safeDers}', '${safeAk}')">
+                ${uretiliyorMu ? '<span class="spin-icon">⚙️</span>' : '📥⚙️'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    };
+  };
+
+  // Çözme ekranını açmadan doğrudan arka planda 8 soru üretip alt konuya kaydeden fonksiyon
+  window.altKonudanArkaPlandaUret = async function(ders, altKonu) {
+    const anahtar = `${ders}|${altKonu}`;
+    if (arkaPlandaUretilenKonular.has(anahtar)) return;
+
+    arkaPlandaUretilenKonular.add(anahtar);
+    altKonuKartlariniListele();
+    bildirim(`📥⚙️ "${altKonu}" için arka planda soru üretimi başladı (Çözmeden havuza eklenecek)...`);
+
+    try {
+      const tekrarYasagi = typeof gecmisSorularPromptEki === "function" ? gecmisSorularPromptEki(anahtar) : "";
+      const hafizaEki = typeof getAiHafizaPromptEki === "function" ? getAiHafizaPromptEki() : "";
+      const sifirHal = typeof SIFIR_HALUSINASYON_KURALI !== "undefined" ? SIFIR_HALUSINASYON_KURALI : "";
+
+      const prompt = `Sen Türkiye Hakimlik Sınavı uzman soru yazarısın.
+"${ders}" dersi "${altKonu}" alt konusunda ÖSYM formatında TAM 8 ADET 5 şıklı (A, B, C, D, E) yüksek nitelikli özgün test sorusu üret (2 Orta, 4 Zor, 2 Çok Zor).
+Her sorunun açıklamasında ilgili kanun madde numarasını mutlaka belirt.${sifirHal}${hafizaEki}${tekrarYasagi}
+Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
+[{"tip": "TEST", "zorluk": "Zor", "soru": "Soru metni...", "secenekler": {"A": "...", "B": "...", "C": "...", "D": "...", "E": "..."}, "dogruCevap": "C", "aciklama": "İlgili kanun maddesi ve gerekçesi..."}]`;
+
+      const ham = await geminiCagriYap([{ text: prompt }], true, false);
+      const liste = jsonAyikla(ham, false);
+      if (!Array.isArray(liste) || !liste.length) throw new Error("Soru üretilemedi.");
+
+      if (typeof uretilenSoruGecmisineEkle === "function") {
+        uretilenSoruGecmisineEkle(anahtar, liste);
+      }
+
+      await new Promise(resolve => {
+        const tx = db.transaction("sorular", "readwrite");
+        const st = tx.objectStore("sorular");
+        liste.forEach(q => {
+          st.add({
+            tur: "TEXT",
+            soruTipi: "TEST",
+            ders,
+            konu: altKonu,
+            zorluk: q.zorluk || "Zor",
+            soruMetni: q.soru,
+            secenekler: q.secenekler,
+            dogruCevap: String(q.dogruCevap || "A").trim().toUpperCase(),
+            aciklama: q.aciklama || "",
+            normal: true,
+            aiBekleyen: true,
+            cozuldu: false,
+            hatali: false,
+            tekrar: false,
+            gizli: false,
+            nextReview: Date.now(),
+            interval: 0
+          });
+        });
+        tx.oncomplete = () => resolve();
+      });
+
+      if (typeof tumAltKonuSelectlerineSayacYaz === "function") tumAltKonuSelectlerineSayacYaz();
+      if (typeof anaSayfaSayacGuncelle === "function") anaSayfaSayacGuncelle();
+      bildirim(`✅ Arka plan tamamlandı: "${altKonu}" havuzuna +${liste.length} yeni soru eklendi!`);
+    } catch (err) {
+      bildirim(`❌ Arka plan üretim hatası (${altKonu}): ${err.message}`);
+    } finally {
+      arkaPlandaUretilenKonular.delete(anahtar);
+      altKonuKartlariniListele();
+    }
+  };
+
+  // =========================================================================
+  // 2. YAMA: SIFIR HATA KASASI -> ALT KONU + ASIL KANUN + EK VERİLEN HER ŞEY
+  // =========================================================================
+  const ASIL_KANUN_HARITASI = {
+    "Anayasa Hukuku": "2709 sayılı Türkiye Cumhuriyeti Anayasası, 6216 sayılı AYM Kanunu, 2839 sayılı Milletvekili Seçimi Kanunu, TBMM İçtüzüğü",
+    "İdare Hukuku": "657 sayılı Devlet Memurları Kanunu, 2942 sayılı Kamulaştırma Kanunu, 5393 sayılı Belediye Kanunu, 5216 sayılı Büyükşehir Belediyesi Kanunu, 5442 sayılı İl İdaresi Kanunu, 4483 sayılı Kanun",
+    "İdarî Yargılama Usulü": "2577 sayılı İdari Yargılama Usulü Kanunu (İYUK), 2575 sayılı Danıştay Kanunu, 2576 sayılı BİM/İdare/Vergi Mahkemeleri Kanunu, 2247 sayılı Uyuşmazlık Mahkemesi Kanunu",
+    "Hukuk Yargılama Usulü (HMK)": "6100 sayılı Hukuk Muhakemeleri Kanunu (HMK), 5235 sayılı Teşkilat Kanunu, 6325 sayılı Arabuluculuk Kanunu",
+    "Medeni Hukuk": "4721 sayılı Türk Medeni Kanunu (TMK - Başlangıç, Kişiler, Aile, Miras, Eşya Hukuku kitaplarının tamamı)",
+    "Borçlar Hukuku (TBK)": "6098 sayılı Türk Borçlar Kanunu (TBK - Genel Hükümler ve Özel Borç İlişkilerinin tamamı)",
+    "Ticaret Hukuku (TTK)": "6102 sayılı Türk Ticaret Kanunu (TTK - Ticari İşletme, Şirketler ve Kıymetli Evrak kitaplarının tamamı)",
+    "İcra ve İflas Hukuku (İİK)": "2004 sayılı İcra ve İflas Kanunu (İİK - Tüm maddeler)",
+    "Ceza Hukuku (TCK)": "5237 sayılı Türk Ceza Kanunu (TCK - Genel ve Özel Hükümlerin tamamı)",
+    "Ceza Muhakemesi Hukuku (CMK)": "5271 sayılı Ceza Muhakemesi Kanunu (CMK - Tüm maddeler)",
+    "Milletlerarası Hukuk / MÖHUK": "5718 sayılı Milletlerarası Özel Hukuk ve Usul Hukuku Hakkında Kanun (MÖHUK), 5901 sayılı Türk Vatandaşlığı Kanunu, 6458 sayılı YUKK",
+    "Temel Yurttaşlık Bilgisi": "4721 sayılı TMK Başlangıç Hükümleri ve Hukukun Temel Kavramları",
+    "Türkçe": "TDK Yazım Kılavuzu, Noktalama İşaretleri ve Türk Dil Bilgisi Kuralları",
+    "Türk Kültür ve Medeniyetleri": "İslamiyet Öncesi, İlk Türk-İslam ve Osmanlı Kültür-Medeniyet Tarihi Temel Kaynakları",
+    "Atatürk İlkeleri ve İnkılap Tarihi": "Milli Mücadele, Kongreler, TBMM Dönemi, Lozan Antlaşması ve Atatürk İlke-İnkılapları Resmi Kronolojisi"
+  };
+
+  function sifirHataArayuzunuGelistir() {
+    const shPanel = document.querySelector("#viewSifirHataModul .panel-box");
+    const grid = shPanel ? shPanel.querySelector(".form-grid") : null;
+    if (!shPanel || !grid || document.getElementById("shAltKonuSec")) return;
+
+    // 1. Alt Konu Seçici ve Kaynak Kapsam Modu ekle
+    const altKonuDiv = document.createElement("div");
+    altKonuDiv.innerHTML = `
+      <label>2. Alt Konu Seçin (Asıl Kanun Maddeleri Bağlanır)</label>
+      <select id="shAltKonuSec" onchange="shAltKonuDegisti()">
+        <option value="TUMU">📚 Tüm Alt Konular (Karma Mevzuat)</option>
+      </select>
+    `;
+    grid.appendChild(altKonuDiv);
+
+    const kapsamDiv = document.createElement("div");
+    kapsamDiv.innerHTML = `
+      <label>3. Soru Üretim Kaynak Kapsamı</label>
+      <select id="shKaynakKapsam">
+        <option value="HEPSI" selected>⚖️ + 📄 Asıl Kanun Mevzuatı + Eklediğim Her Şey</option>
+        <option value="SADECE_KANUN">⚖️ Sadece Dersin & Alt Konunun Asıl Kanun Mevzuatı</option>
+        <option value="SADECE_EK">📄 Sadece Eklediğim PDF / Not / Metinler</option>
+      </select>
+    `;
+    grid.appendChild(kapsamDiv);
+
+    // 2. Ek Dosya (.txt, .md, .csv, .json) Yükleme Butonu Ekle (PDF butonunun yanına)
+    const pdfBtn = document.getElementById("btnShPdf");
+    if (pdfBtn && !document.getElementById("btnShEkMetinDosya")) {
+      const ekInput = document.createElement("input");
+      ekInput.type = "file";
+      ekInput.id = "shEkDosyaInput";
+      ekInput.accept = ".txt,.md,.csv,.json,.html";
+      ekInput.multiple = true;
+      ekInput.className = "hidden";
+      ekInput.onchange = shEkDosyalariOkuVeEkle;
+
+      const ekBtn = document.createElement("button");
+      ekBtn.id = "btnShEkMetinDosya";
+      ekBtn.className = "btn btn-primary";
+      ekBtn.textContent = "📎 Ek Not / Dosya Ekle";
+      ekBtn.onclick = () => ekInput.click();
+
+      pdfBtn.parentNode.insertBefore(ekInput, pdfBtn.nextSibling);
+      pdfBtn.parentNode.insertBefore(ekBtn, ekInput.nextSibling);
+    }
+
+    // Alt konu dropdown'ını doldur
+    shAltKonulariniDoldur();
+  }
+
+  function shAltKonulariniDoldur() {
+    const ders = document.getElementById("shDersSec")?.value;
+    const akSel = document.getElementById("shAltKonuSec");
+    if (!ders || !akSel || typeof DERS_KONU === "undefined") return;
+
+    akSel.innerHTML = `<option value="TUMU">📚 Tüm Alt Konular (Karma Mevzuat)</option>`;
+    (DERS_KONU[ders] || []).forEach(ak => {
+      const o = document.createElement("option");
+      o.value = ak;
+      o.textContent = ak;
+      akSel.appendChild(o);
+    });
+  }
+
+  window.shAltKonuDegisti = function() {
+    if (typeof shDersDegisti === "function") {
+      // Kasa sayacını seçili alt konuya göre güncelle
+      const ders = document.getElementById("shDersSec")?.value;
+      const altKonu = document.getElementById("shAltKonuSec")?.value || "TUMU";
+      if (typeof db === "undefined" || !db || !ders) return;
+      db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = e => {
+        const hazir = (e.target.result || []).filter(s => {
+          if (!s.sifirHataKasa || s.gizli || s.cozuldu) return false;
+          if ((s.ders || "").toLowerCase() !== ders.toLowerCase()) return false;
+          if (altKonu === "TUMU") return true;
+          return (s.konu || "").toLowerCase().includes(altKonu.toLowerCase());
+        }).length;
+        const sayacEl = document.getElementById("shKasaSayac");
+        if (sayacEl) sayacEl.textContent = `${hazir} Hazır Soru`;
+      };
+    }
+  };
+
+  // Ek metin/not dosyalarını okuyup mevcut kaynağın sonuna ekleyen fonksiyon
+  async function shEkDosyalariOkuVeEkle(ev) {
+    const files = Array.from(ev.target.files || []);
+    if (!files.length) return;
+    let birlesen = "";
+    for (const f of files) {
+      const txt = await f.text();
+      birlesen += `\n\n=== EK KAYNAK: ${f.name} ===\n${txt.trim()}`;
+    }
+    const alan = document.getElementById("shKaynakMetin");
+    if (alan) {
+      alan.value = (alan.value ? alan.value + "\n" : "") + birlesen.trim();
+      if (typeof shKaynagiKaliciKaydet === "function") shKaynagiKaliciKaydet();
+    }
+    bildirim(`📎 ${files.length} adet ek dosya kaynak havuzuna eklendi!`);
+    ev.target.value = "";
+  }
+
+  // shDersDegisti fonksiyonunu alt konuları güncelleyecek şekilde genişlet
+  if (typeof window.shDersDegisti === "function") {
+    const origShDersDegisti = window.shDersDegisti;
+    window.shDersDegisti = function() {
+      origShDersDegisti();
+      shAltKonulariniDoldur();
+      setTimeout(shAltKonuDegisti, 80);
+    };
+  }
+
+  // Sıfır Hata Arka Plan Üretimini Asıl Kanun + Alt Konu + Ek Kaynaklarla güçlendir
+  let shGelismisFabrikaAktif = false;
+  let shGelismisCalisiyor = false;
+
+  window.shArkaPlanFabrikaToggle = function() {
+    shGelismisFabrikaAktif = !shGelismisFabrikaAktif;
+    const btn = document.getElementById("btnShArkaPlan");
+    if (btn) {
+      btn.textContent = shGelismisFabrikaAktif ? "🟢 ARKA PLAN ÜRETİMİ: AÇIK" : "⚙️ ARKA PLAN ÜRETİMİ: KAPALI";
+      btn.classList.toggle("btn-green", shGelismisFabrikaAktif);
+    }
+    const durumEl = document.getElementById("shDurumBaslik");
+    if (durumEl) {
+      durumEl.textContent = shGelismisFabrikaAktif
+        ? "🏭 Sıfır Hata Fabrikası Aktif: Asıl Kanun Mevzuatı + Ek Kaynaklardan üretiliyor..."
+        : "🏭 Durum: Durduruldu";
+    }
+    if (shGelismisFabrikaAktif) shGelismisFabrikaDongusu();
+  };
+
+  async function shGelismisFabrikaDongusu() {
+    if (!shGelismisFabrikaAktif || shGelismisCalisiyor || typeof db === "undefined" || !db) return;
+    shGelismisCalisiyor = true;
+
+    const logEl = document.getElementById("shDenetimLog");
+    const logYaz = msg => {
+      if (logEl) logEl.textContent = `[${new Date().toLocaleTimeString("tr-TR")}] ${msg}\n` + logEl.textContent.slice(0, 2600);
+    };
+
+    try {
+      const ders = document.getElementById("shDersSec")?.value || "Anayasa Hukuku";
+      const altKonuSecim = document.getElementById("shAltKonuSec")?.value || "TUMU";
+      const kapsam = document.getElementById("shKaynakKapsam")?.value || "HEPSI";
+      const ekMetinTam = (document.getElementById("shKaynakMetin")?.value || "").trim();
+      const asilKanun = ASIL_KANUN_HARITASI[ders] || ders;
+
+      // Alt konu "TUMU" seçiliyse sırayla alt konulardan birini seçerek kanunun tamamını gez
+      const altKonuListesi = (typeof DERS_KONU !== "undefined" && DERS_KONU[ders]) ? DERS_KONU[ders] : [ders];
+      const aktifAltKonu = altKonuSecim === "TUMU"
+        ? altKonuListesi[Math.floor(Math.random() * altKonuListesi.length)]
+        : altKonuSecim;
+
+      if (kapsam === "SADECE_EK" && ekMetinTam.length < 40) {
+        logYaz("⚠️ 'Sadece Eklediğim Notlar' seçili ancak metin alanı boş. Kapsamı 'Asıl Kanun + Eklediğim Her Şey' yapın veya metin ekleyin.");
+        shGelismisFabrikaAktif = false;
+        shGelismisCalisiyor = false;
+        const btn = document.getElementById("btnShArkaPlan");
+        if (btn) { btn.textContent = "⚙️ ARKA PLAN ÜRETİMİ: KAPALI"; btn.classList.remove("btn-green"); }
+        return;
+      }
+
+      // Ek metin varsa sırayla 2400 karakterlik dilimler al
+      let ekKesit = "";
+      if (ekMetinTam.length > 0 && kapsam !== "SADECE_KANUN") {
+        const offsetKey = `sh_offset_${ders}`;
+        let offset = Number(localStorage.getItem(offsetKey) || 0);
+        if (offset >= ekMetinTam.length) offset = 0;
+        ekKesit = ekMetinTam.slice(offset, offset + 2400);
+        localStorage.setItem(offsetKey, String(offset + 2400));
+      }
+
+      logYaz(`⚙️ [${ders} > ${aktifAltKonu}] Asıl Kanun (${asilKanun.split(",")[0]}) ${ekKesit ? "+ Ek Kaynaklar" : ""} taranıyor...`);
+
+      const gecmis = typeof gecmisSorularPromptEki === "function" ? gecmisSorularPromptEki(`${ders}|${aktifAltKonu}`) : "";
+      const kaynakTalimati = kapsam === "SADECE_KANUN"
+        ? `KAYNAK: Yalnızca "${asilKanun}" mevzuatının "${aktifAltKonu}" alt konusuna ilişkin gerçek ve yürürlükteki kanun maddeleri.`
+        : kapsam === "SADECE_EK"
+        ? `KAYNAK (KULLANICININ EKLEDİĞİ NOT/PDF):\n"""${ekKesit}"""`
+        : `BİRİNCİL KAYNAK (ASIL KANUN MEVZUATI): "${asilKanun}" — Alt Konu: "${aktifAltKonu}".\nİKİNCİL KAYNAK (KULLANICININ EKLEDİĞİ NOT/PDF/MADDELER):\n"""${ekKesit || "Ek metin girilmedi; doğrudan asıl kanunun ilgili maddelerinden üret."}"""`;
+
+      const yazarPrompt = `Sen Türkiye Hakimlik Sınavı uzman soru yazarısın.
+Ders: "${ders}" | Alt Konu: "${aktifAltKonu}"
+${kaynakTalimati}
+
+GÖREV: Bu alt konuya ilişkin asıl kanun hükümlerinden ve varsa kullanıcının verdiği ek notlardan TAM 4 ADET 5 şıklı (A, B, C, D, E) sınav sorusu üret. Her soruda cevabın kanun maddesi veya kaynak dayanağını "kaynakAlinti" alanına yaz.${gecmis}
+Yanıtını SADECE geçerli JSON dizisi olarak ver:
+[{"tip":"TEST","zorluk":"Zor","soru":"...","secenekler":{"A":"...","B":"...","C":"...","D":"...","E":"..."},"dogruCevap":"B","kaynakAlinti":"Kanun m. ... / Kaynak alıntısı","aciklama":"..."}]`;
+
+      const adaylar = jsonAyikla(await geminiCagriYap([{ text: yazarPrompt }], true, false), false);
+
+      // Kör Çapraz Denetim
+      const korListe = adaylar.map((q, i) => ({ index: i, soru: q.soru, secenekler: q.secenekler }));
+      const denetimPrompt = `Yazarın cevabı gizlenmiştir. Yürürlükteki "${asilKanun}" hükümlerine ve verilen ek kaynağa göre bu soruları çöz; yalnızca tek bir kesin doğru şık varsa onay ver.
+${ekKesit ? `EK KAYNAK:\n"""${ekKesit}"""\n` : ""}SORULAR:${JSON.stringify(korListe)}
+SADECE JSON dizi: [{"index":0,"gecerli":true,"bulunanCevap":"B","kanitAlinti":"Madde / Kaynak kanıtı"}]`;
+
+      const denetim = jsonAyikla(await geminiCagriYap([{ text: denetimPrompt }], true, true), false);
+
+      const onaylilar = [];
+      denetim.forEach(d => {
+        const q = adaylar[d.index];
+        if (q && d.gecerli === true && String(q.dogruCevap).trim().toUpperCase() === String(d.bulunanCevap).trim().toUpperCase()) {
+          q.aciklama = `🛡️ [Sıfır Hata Kör Denetim Onaylı • ${aktifAltKonu}]\n📜 Dayanak: ${d.kanitAlinti || q.kaynakAlinti}\n⚖️ ${q.aciklama}`;
+          onaylilar.push(q);
+        }
+      });
+
+      if (onaylilar.length) {
+        if (typeof uretilenSoruGecmisineEkle === "function") {
+          uretilenSoruGecmisineEkle(`${ders}|${aktifAltKonu}`, onaylilar);
+        }
+        await new Promise(resolve => {
+          const tx = db.transaction("sorular", "readwrite");
+          const st = tx.objectStore("sorular");
+          onaylilar.forEach(q => st.add({
+            tur: "TEXT",
+            soruTipi: "TEST",
+            ders,
+            konu: aktifAltKonu,
+            zorluk: q.zorluk || "Zor",
+            soruMetni: q.soru,
+            secenekler: q.secenekler,
+            dogruCevap: String(q.dogruCevap).trim().toUpperCase(),
+            aciklama: q.aciklama,
+            normal: true,
+            aiBekleyen: false,
+            sifirHataKasa: true,
+            cozuldu: false,
+            hatali: false,
+            tekrar: false,
+            gizli: false,
+            nextReview: Date.now(),
+            interval: 0
+          }));
+          tx.oncomplete = () => resolve();
+        });
+
+        shAltKonuDegisti();
+        if (typeof tumAltKonuSelectlerineSayacYaz === "function") tumAltKonuSelectlerineSayacYaz();
+        if (typeof anaSayfaSayacGuncelle === "function") anaSayfaSayacGuncelle();
+        logYaz(`✅ +${onaylilar.length} Kör Denetimli soru (${aktifAltKonu}) kasaya eklendi!`);
+      } else {
+        logYaz(`🗑️ Bu turdaki adaylar Kör Denetimden geçemedi, yeni maddeye geçiliyor.`);
+      }
+    } catch (err) {
+      logYaz(`⚠️ Uyarı: ${err.message}`);
+    } finally {
+      shGelismisCalisiyor = false;
+      if (shGelismisFabrikaAktif) setTimeout(shGelismisFabrikaDongusu, 3500);
+    }
+  }
+
+  // Kasadan Hemen Soru Ver butonunu seçili Alt Konu ile uyumlu hale getir
+  window.shTakTakSoruVer = function() {
+    const ders = document.getElementById("shDersSec")?.value;
+    const altKonu = document.getElementById("shAltKonuSec")?.value || "TUMU";
+    const adet = parseInt(document.getElementById("shVerAdet")?.value) || 8;
+
+    db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = e => {
+      const uygun = (e.target.result || []).filter(s => {
+        if (!s.sifirHataKasa || s.gizli || s.cozuldu) return false;
+        if ((s.ders || "").toLowerCase() !== (ders || "").toLowerCase()) return false;
+        if (altKonu === "TUMU") return true;
+        return (s.konu || "").toLowerCase().includes(altKonu.toLowerCase());
+      });
+
+      if (!uygun.length) {
+        bildirim("⚠️ Seçili alt konuda kasada hazır soru yok! Asıl kanundan arka plan üretimi başlatılıyor...");
+        if (!shGelismisFabrikaAktif) window.shArkaPlanFabrikaToggle();
+        return;
+      }
+      const secilenler = uygun.slice(0, adet);
+      const baslik = altKonu === "TUMU" ? `🛡️ ${ders} (${secilenler.length} Soru)` : `🛡️ ${altKonu} (${secilenler.length} Soru)`;
+      bildirim(`⚡ Kasadan ${secilenler.length} adet Kör Denetimli soru açıldı!`);
+      belirliIdlerleSoruModuluAc(secilenler.map(x => x.id), baslik);
+    };
+  };
+
+  // =========================================================================
+  // 3. YAMA: 20'Lİ HAFIZA ASKISI -> SOYUT KAVRAM & FONETİK SAYI GÖRSELLEŞTİRME
+  // =========================================================================
+  const FONETIK_TABLO_METNI = `
+FONETİK SAYI-HARF KODLAMA TABLOSU (MAJOR SYSTEM - KESİN KURAL):
+- 1 = t (Örn: 11 -> t + t -> "Taht" [aradaki 'h' başka bir sayıya tekabül etmediği için serbest dolgu harfidir!])
+- 2 = n
+- 3 = m
+- 4 = r
+- 5 = l
+- 6 = ç
+- 7 = k
+- 8 = f, v
+- 9 = p, b
+- 0 = s, z
+- ÖNEMLİ DOLGU KURALI: Sesli harfler (a, e, ı, i, o, ö, u, ü) ve yukarıdaki sayılara karşılık gelmeyen diğer sessiz harfler (h, d, y, ğ, g, ş, j, c) herhangi bir sayıya tekabül etmez; kelime türetirken serbest dolgu harfi olarak kullanılır!
+- ÖRNEKLER:
+  * "11" -> t ve t -> "Taht" (2 adet t var, aradaki h başka sayıya karşılık gelmiyor!)
+  * "15" -> t ve l -> "Tel" veya "Atlı"
+  * "14" -> t ve r -> "Tır" veya "Tarla"
+  * "10" -> t ve s/z -> "Tuz" veya "Tazı"
+  * "30" -> m ve s/z -> "Masa" veya "Mızrak"
+  * "60" -> ç ve s/z -> "Çizme"
+  * "7" -> k -> "Kaya" veya "Ok"
+  * "8" -> f/v -> "Fay" veya "Av"
+- SOYUT KELİME SOMUTLAŞTIRMA KURALI:
+  * Soyut hukuk kelimelerini ses/harf çağrışımıyla somut, komik, görsel bir nesne veya karaktere dönüştür!
+  * Örnek: "ivedi" (acele/derhal) -> "Recep İvedik" (koşarak gelen İvedik karakteri!)
+  * Örnek: "zımni ret" -> "Zımba ile evrak zımbalayan sinirli memur"
+  * Örnek: "ibra" -> "Su döken bakır İbrik"
+  * Örnek: "mücbir sebep" -> "Zincirlenmiş dev Cüce"
+`;
+
+  function fonetikSayiCozumle(girdi) {
+    const temiz = girdi.trim();
+    if (!temiz) return "";
+
+    // Sayı girildiyse harf karşılıklarını çıkar
+    if (/^\d+$/.test(temiz)) {
+      const harita = {
+        "1": "T", "2": "N", "3": "M", "4": "R", "5": "L",
+        "6": "Ç", "7": "K", "8": "F / V", "9": "P / B", "0": "S / Z"
+      };
+      const ornekSozluk = {
+        "11": "Taht (t + h[boş] + t) veya Atıf/Tütsü değil, sadece t-t: Taht, Tüt, Atat",
+        "12": "Tını, Tanı, Ten",
+        "13": "Tim, Tam, Tüm",
+        "14": "Tır, Ter, Tur",
+        "15": "Tel, Tül, Atlı",
+        "16": "Taç, Tuç",
+        "17": "Toka, Tek, Atak",
+        "18": "Tava, Tav, Tüf",
+        "19": "Tüp, Top, Tip",
+        "20": "Nazi, Naz, Niyaz",
+        "30": "Masa, Müze, Mızrak",
+        "60": "Çizme, Çizgi, Çerez"
+      };
+      const harfler = temiz.split("").map(r => `${r}→[${harita[r]}]`).join(" + ");
+      const hazirOrnek = ornekSozluk[temiz]
+        ? `Örnek Somut Kelime: <b>${ornekSozluk[temiz]}</b>`
+        : `Kural: Sadece <b>${temiz.split("").map(r => harita[r]).join(" - ")}</b> sessizlerini içeren ve arasına başka sayı harfi (t,n,m,r,l,ç,k,f,v,p,b,s,z) girmeyen, sadece sesli harfler ile <b>h, d, y, ğ, g, ş, j, c</b> dolgu harflerini kullanan somut bir nesne türet!`;
+      return `🔢 Sayı Kodu: <b>${temiz}</b> ⇒ ${harfler}<br>💡 ${hazirOrnek}`;
+    }
+
+    // Kelime girildiyse hangi sayıya karşılık geldiğini hesapla
+    const tersHarita = {
+      "t": "1", "n": "2", "m": "3", "r": "4", "l": "5",
+      "ç": "6", "k": "7", "f": "8", "v": "8", "p": "9", "b": "9", "s": "0", "z": "0"
+    };
+    const kucuk = temiz.toLocaleLowerCase("tr-TR");
+    let kod = "";
+    const detay = [];
+    for (const ch of kucuk) {
+      if (tersHarita[ch]) {
+        kod += tersHarita[ch];
+        detay.push(`${ch.toUpperCase()}(${tersHarita[ch]})`);
+      }
+    }
+    return `🔤 Kelime: <b>"${temiz}"</b> ⇒ Sessiz Harf Sayı Kodu: <b>${kod || "Sayı Yok"}</b> (${detay.join(" - ") || "Serbest harfler"})` +
+      (kucuk.includes("ivedi") ? `<br>🎬 Soyut Çağrışım Örneği: <b>"İvedi" → "Recep İvedik"</b>` : "");
+  }
+
+  function hafizaAskiSoyutAracEkle() {
+    const panel = document.querySelector("#viewHafizaAski .panel-box");
+    const btnUret = document.getElementById("btnAskiUret");
+    if (!panel || !btnUret || document.getElementById("fonetikSoyutPanel")) return;
+
+    const kutu = document.createElement("div");
+    kutu.id = "fonetikSoyutPanel";
+    kutu.className = "fonetik-box";
+    kutu.innerHTML = `
+      <div style="font-size:13px; font-weight:800; color:#FCD34D;">
+        🧩 SOYUT İFADE & FONETİK SAYI-HARF GÖRSELLEŞTİRME MOTORU (AKTİF)
+      </div>
+      <div class="fonetik-legend">
+        <span class="fonetik-chip">1: T</span>
+        <span class="fonetik-chip">2: N</span>
+        <span class="fonetik-chip">3: M</span>
+        <span class="fonetik-chip">4: R</span>
+        <span class="fonetik-chip">5: L</span>
+        <span class="fonetik-chip">6: Ç</span>
+        <span class="fonetik-chip">7: K</span>
+        <span class="fonetik-chip">8: F, V</span>
+        <span class="fonetik-chip">9: P, B</span>
+        <span class="fonetik-chip">0: S, Z</span>
+        <span class="fonetik-chip" style="color:#93C5FD;">Dolgu: h, d, y, ğ, g, ş, j, c + Sesliler</span>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <input type="text" id="fonetikTestInput" placeholder="Sayı veya soyut kelime yazın (Örn: 11 -> Taht, ivedi -> İvedik)..." style="flex:1; min-width:200px;">
+        <button class="btn btn-orange" onclick="fonetikAnlikDonustur()">✨ Somutlaştır</button>
+      </div>
+      <div id="fonetikTestSonuc" style="font-size:12px; color:#E2E8F0; margin-top:8px; line-height:1.5;">
+        Örnek: <b>11</b> sayısı 2 adet <b>T</b> ile <b>"Taht"</b> (aradaki 'h' boş harf), <b>"İvedi"</b> kavramı ise <b>"İvedik"</b> olarak görselleştirilir.
+      </div>
+    `;
+
+    panel.insertBefore(kutu, btnUret.parentNode);
+  }
+
+  window.fonetikAnlikDonustur = async function() {
+    const inp = document.getElementById("fonetikTestInput");
+    const out = document.getElementById("fonetikTestSonuc");
+    if (!inp || !out) return;
+    const val = inp.value.trim();
+    if (!val) return bildirim("Bir sayı veya soyut kelime girin!");
+
+    const lokalAnaliz = fonetikSayiCozumle(val);
+    out.innerHTML = `${lokalAnaliz}<br><span style="color:#93C5FD;">⏳ Gemini ile somut görsel kelime ve sahne üretiliyor...</span>`;
+
+    try {
+      const p = `Sen hafıza şampiyonu bir görselleştirme uzmanısın.${FONETIK_TABLO_METNI}
+Kullanıcının girdiği soyut ifade/sayı: "${val}"
+Görevin:
+1. Eğer bu bir sayıysa, yukarıdaki fonetik tabloya (%100 sadık kalarak, başka sayıya tekabül eden sessiz harf KULLANMADAN, sadece sesli harfler ve h,d,y,ğ,g,ş,j,c dolgu harfleriyle) somut bir Türkçe kelime üret (Örn: 11 -> Taht).
+2. Eğer soyut bir hukuk kelimesiyse, ses/harf benzerliğiyle somut, komik bir nesne/karakter üret (Örn: ivedi -> İvedik).
+3. Tek cümlelik akılda kalıcı görsel sahne yaz.
+Kısa ve net Türkçe yanıt ver.`;
+      const cevap = await geminiCagriYap([{ text: p }], false, false);
+      out.innerHTML = `${lokalAnaliz}<br><div style="margin-top:6px; padding:8px; background:#0F131D; border-radius:8px; color:#86EFAC;">🎬 ${cevap.replace(/\n/g, "<br>")}</div>`;
+    } catch (e) {
+      out.innerHTML = lokalAnaliz;
+    }
+  };
+
+  // 20'li Hafıza Askısı üreticisini soyut ifadeleri fonetik kodla somutlaştıracak şekilde yükselt
+  const SABIT_ASKILAR_YAMA = [
+    "1. Tığ", "2. Nuh", "3. Mayo", "4. Ray", "5. Lee Sin",
+    "6. Çay", "7. Kaya", "8. Fay", "9. Boya", "10. Tuz",
+    "11. Taht", "12. Tını", "13. Tim", "14. Tır", "15. Tel",
+    "16. Taç", "17. Toka", "18. Tava", "19. Tüp", "20. Nazi"
+  ];
+
+  window.yirmiliHafizaAskisiUret = async function() {
+    const ders = document.getElementById("askiDersSec")?.value;
+    const konu = document.getElementById("askiKonuSec")?.value;
+    const ozel = document.getElementById("askiOzelInput")?.value.trim();
+    const hedefBaslik = ozel ? `${konu} (${ozel})` : konu;
+
+    const btn = document.getElementById("btnAskiUret");
+    const durum = document.getElementById("askiDurum");
+    if (btn) btn.disabled = true;
+    if (durum) {
+      durum.textContent = "⏳ 20 kritik bilgi çıkarılıyor; soyut ifadeler ve sayılar fonetik kodla (11→Taht, ivedi→İvedik) görselleştiriliyor...";
+      durum.classList.remove("hidden");
+    }
+
+    const prompt = `Sen dünya hafıza şampiyonları gibi çalışan uzman bir Türkiye Hakimlik Sınavı hafıza koçusun.
+Hedef Ders: "${ders}"
+Hedef Alt Konu Başlığı: "${hedefBaslik}"
+
+GÖREVİN:
+1. Bu alt konu başlığında sınavda kesinlikle ezberlenmesi gereken EN KRİTİK 20 ADET anahtar kavramı / süreyi / soyut hukuk kuralını belirle.
+2. Her bir maddeyi aşağıdaki 20 adet sabit hafıza askısına sırasıyla bağla:
+   Askı Listesi: ${SABIT_ASKILAR_YAMA.join(", ")}
+3. SOYUT İFADELERİ VE SAYILARI SOMUTLAŞTIRMA ZORUNLULUĞU:
+   Hukuktaki soyut kavramlar (örn: ivedi, zımni ret, ibra, tehir, derdestlik, müsadere) ve süre/sayılar (örn: 11, 15 gün, 30 gün, 60 gün, 7 gün) doğrudan gözde canlanmaz. Bu yüzden her maddede "soyutGorselKod" alanında şu tekniği uygula:
+   ${FONETIK_TABLO_METNI}
+4. "hayaliGorsel" alanında ise: [Sabit Askı Nesnesi] + [Somutlaştırılmış Soyut Kavram/Sayı Nesnesi] + [Hukuk Kuralı] üçlüsünü abartılı, komik ve fiziksel etkileşimli tek bir film sahnesi gibi anlat.${typeof SIFIR_HALUSINASYON_KURALI !== "undefined" ? SIFIR_HALUSINASYON_KURALI : ""}
+
+Yanıtını SADECE tam 20 elemanlı geçerli bir JSON dizisi olarak ver:
+[
+  {
+    "no": 1,
+    "aski": "1. Tığ",
+    "anahtarKelime": "Ezberlenecek kural / süre / soyut kavram",
+    "soyutGorselKod": "Örn: 11 -> Taht (t-t) veya İvedi -> İvedik karakteri",
+    "hayaliGorsel": "Tığ ile Taht'ın üstünde oturan İvedik'in..."
+  }
+]`;
+
+    try {
+      const ham = await geminiCagriYap([{ text: prompt }], true, false);
+      const liste = jsonAyikla(ham, false);
+      if (!Array.isArray(liste) || !liste.length) throw new Error("Hafıza askıları oluşturulamadı.");
+
+      const temizListe = liste.slice(0, 20).map((item, idx) => ({
+        no: idx + 1,
+        aski: SABIT_ASKILAR_YAMA[idx] || item.aski,
+        anahtarKelime: item.anahtarKelime || "",
+        soyutGorselKod: item.soyutGorselKod || "",
+        hayaliGorsel: item.hayaliGorsel || ""
+      }));
+
+      const yeniSet = {
+        id: Date.now(),
+        ders,
+        baslik: hedefBaslik,
+        liste: temizListe
+      };
+
+      const kayitlar = JSON.parse(localStorage.getItem("hakimlik_hafiza_askilari") || "[]");
+      kayitlar.unshift(yeniSet);
+      localStorage.setItem("hakimlik_hafiza_askilari", JSON.stringify(kayitlar.slice(0, 25)));
+
+      askiKartlariniSoyutKodlaCiz(yeniSet);
+      bildirim("🧠 20'li Hafıza Askısı ve soyut ifade görselleştirmeleri hazır!");
+    } catch (err) {
+      bildirim("❌ Hata: " + err.message);
+    } finally {
+      if (btn) btn.disabled = false;
+      if (durum) durum.classList.add("hidden");
+    }
+  };
+
+  function askiKartlariniSoyutKodlaCiz(setObj) {
+    if (!setObj) return;
+    document.getElementById("askiSonucAlani")?.classList.remove("hidden");
+    document.getElementById("btnAskiSesli")?.classList.remove("hidden");
+    document.getElementById("btnAskiKartYap")?.classList.remove("hidden");
+    const baslikEl = document.getElementById("askiSonucBaslik");
+    if (baslikEl) baslikEl.textContent = `📌 ${setObj.ders} • ${setObj.baslik}`;
+
+    const grid = document.getElementById("askiKartGrid");
+    if (!grid) return;
+
+    grid.innerHTML = setObj.liste.map(x => `
+      <div class="aski-card">
+        <div class="aski-header">
+          <span class="aski-peg">${x.aski}</span>
+          <span class="aski-keyword">🔑 ${x.anahtarKelime}</span>
+        </div>
+        ${x.soyutGorselKod ? `<div class="aski-abstract-badge">🧩 Soyut/Sayı Görseli: ${x.soyutGorselKod}</div>` : ""}
+        <div class="aski-scene">🎬 ${x.hayaliGorsel}</div>
+      </div>
+    `).join("");
+  }
+
+  // Geçmiş askılar yüklendiğinde de soyut kod rozetini göster
+  const origKayitliAskiYukle = window.kayitliAskiYukle;
+  window.kayitliAskiYukle = function() {
+    if (typeof origKayitliAskiYukle === "function") origKayitliAskiYukle();
+    const id = Number(document.getElementById("askiGecmisSec")?.value);
+    const kayitlar = JSON.parse(localStorage.getItem("hakimlik_hafiza_askilari") || "[]");
+    const bulunan = kayitlar.find(x => x.id === id);
+    if (bulunan) askiKartlariniSoyutKodlaCiz(bulunan);
+  };
+
+  window.addEventListener("DOMContentLoaded", () => {
+    sifirHataArayuzunuGelistir();
+    hafizaAskiSoyutAracEkle();
+    setTimeout(() => {
+      sifirHataArayuzunuGelistir();
+      hafizaAskiSoyutAracEkle();
+    }, 500);
+  });
+})();
 </script>
 </body>
 </html>
