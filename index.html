@@ -3652,6 +3652,2914 @@ function bagisKopyala(tutar) {
     }
   });
 })();
+</script><!-- ===================================================================== -->
+<!-- KALICI HAFIZA, ÇEVRİMDIŞI DESTEK, CİHAZ AKTARIMI & TEST BİTİŞ YAMA   -->
+<!-- ===================================================================== -->
+<div id="modalTestBitti" class="modal-backdrop hidden">
+  <div class="modal-card" style="border:2px solid #22C55E; text-align:center;">
+    <div style="font-size:38px; margin-bottom:6px;">🏁</div>
+    <h3 style="margin:0 0 8px; color:#86EFAC; font-size:19px;">Test Oturumu Tamamlandı!</h3>
+    <p id="testBittiAltBaslik" style="margin:0 0 14px; font-size:12.5px; color:#94A3B8;"></p>
+    <div id="testBittiIstatistik" style="background:#141821; border:1px solid #2E3648; border-radius:10px; padding:14px; margin-bottom:14px; font-size:14px; line-height:1.7;"></div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+      <button id="btnTestHataliCoz" class="btn btn-red hidden" onclick="testBittiHataliCoz()">⚠️ Yanlış Yaptıklarımı Çöz</button>
+      <button class="btn btn-orange" onclick="testBittiBasaDon()">🔄 Seti Baştan Çöz</button>
+      <button class="btn btn-primary" onclick="testBittiAnaMenu()">🏠 Ana Menüye Dön</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // 1. TEST OTURUMU TAKİBİ VE BİTİŞ EKRANI (BAŞA DÖNME SORUNU ÇÖZÜMÜ)
+  let oturumCevaplar = {};
+
+  function oturumSifirla() {
+    oturumCevaplar = {};
+  }
+
+  // Sonraki butonunun metnini son soruda "Testi Bitir" olarak güncelle
+  const eskiSoruGoster = window.soruGoster;
+  window.soruGoster = function() {
+    eskiSoruGoster();
+    const sonrakiBtn = Array.from(document.querySelectorAll("#viewSoru button")).find(b => b.getAttribute("onclick") === "soruDegistir(1)");
+    if (sonrakiBtn && typeof aktifSorular !== "undefined") {
+      if (soruIndex === aktifSorular.length - 1) {
+        sonrakiBtn.textContent = "🏁 Testi Bitir";
+        sonrakiBtn.classList.remove("btn-primary");
+        sonrakiBtn.classList.add("btn-green");
+      } else {
+        sonrakiBtn.textContent = "Sonraki ➡";
+        sonrakiBtn.classList.remove("btn-green");
+        sonrakiBtn.classList.add("btn-primary");
+      }
+    }
+  };
+
+  // Cevapları oturum bazlı kaydet
+  const eskiMetinCevapla = window.metinSoruCevapla;
+  window.metinSoruCevapla = function(secilen) {
+    const s = typeof aktifSorular !== "undefined" ? aktifSorular[soruIndex] : null;
+    if (s && s.id) {
+      const dogruMu = secilen === String(s.dogruCevap || "").trim().toUpperCase();
+      oturumCevaplar[s.id] = dogruMu;
+    }
+    eskiMetinCevapla(secilen);
+  };
+
+  // Modül açılışlarında oturum sayacını sıfırla
+  ["soruModuluAc", "belirliIdlerleSoruModuluAc"].forEach(fnName => {
+    if (typeof window[fnName] === "function") {
+      const orig = window[fnName];
+      window[fnName] = function(...args) {
+        oturumSifirla();
+        return orig.apply(this, args);
+      };
+    }
+  });
+
+  // Son soruda başa dönmek yerine Bitirme Ekranını aç
+  window.soruDegistir = function(yon) {
+    let yeni = soruIndex + yon;
+    if (yeni < 0) return bildirim("İlk sorudasınız");
+    if (yeni >= aktifSorular.length) {
+      testBitirmeEkraniAc();
+      return;
+    }
+    soruIndex = yeni;
+    soruGoster();
+  };
+
+  function testBitirmeEkraniAc() {
+    clearInterval(kronometreTimer);
+    const toplam = aktifSorular.length;
+    const cevaplananIdler = Object.keys(oturumCevaplar);
+    let dogru = 0, yanlis = 0;
+    cevaplananIdler.forEach(id => {
+      if (oturumCevaplar[id]) dogru++;
+      else yanlis++;
+    });
+    const bos = Math.max(0, toplam - (dogru + yanlis));
+    const basari = (dogru + yanlis) > 0 ? Math.round((dogru / (dogru + yanlis)) * 100) : 0;
+
+    document.getElementById("testBittiAltBaslik").textContent = `${document.getElementById("soruBaslik").textContent} • Süre: ${document.getElementById("kronometreTxt").textContent.replace("⏱ ", "")}`;
+    document.getElementById("testBittiIstatistik").innerHTML = `
+      <div>📊 Toplam Soru: <b>${toplam}</b></div>
+      <div style="color:#86EFAC;">✅ Doğru: <b>${dogru}</b></div>
+      <div style="color:#FCA5A5;">❌ Yanlış: <b>${yanlis}</b> ${yanlis > 0 ? "(Hatalı Sorulara aktarıldı)" : ""}</div>
+      <div style="color:#94A3B8;">⚪ Boş / Geçilen: <b>${bos}</b></div>
+      <div style="margin-top:8px; font-size:16px; color:#FCD34D;">🏆 Net Başarı Oranı: <b>%${basari}</b></div>
+    `;
+    document.getElementById("btnTestHataliCoz").classList.toggle("hidden", yanlis === 0);
+    document.getElementById("modalTestBitti").classList.remove("hidden");
+  }
+
+  window.testBittiHataliCoz = function() {
+    document.getElementById("modalTestBitti").classList.add("hidden");
+    const yanlisIdler = Object.entries(oturumCevaplar).filter(([, d]) => !d).map(([id]) => Number(id));
+    if (yanlisIdler.length) belirliIdlerleSoruModuluAc(yanlisIdler, "⚠️ Bu Testteki Yanlışlarım");
+  };
+
+  window.testBittiBasaDon = function() {
+    document.getElementById("modalTestBitti").classList.add("hidden");
+    oturumSifirla();
+    soruIndex = 0;
+    soruGoster();
+    kronometreBaslat();
+  };
+
+  window.testBittiAnaMenu = function() {
+    document.getElementById("modalTestBitti").classList.add("hidden");
+    oturumSifirla();
+    anaMenuyeDon();
+  };
+
+  // 2. KALICI DEPOLAMA İZNİ + ÇEVRİMDIŞI ÇALIŞMA (OFFLINE SERVICE WORKER)
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().catch(() => {});
+  }
+
+  if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
+    const swKod = `
+      const CACHE = 'hakimlik-offline-v1';
+      self.addEventListener('install', e => {
+        e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js']).catch(() => {})));
+        self.skipWaiting();
+      });
+      self.addEventListener('fetch', e => {
+        if (e.request.method !== 'GET') return;
+        e.respondWith(fetch(e.request).then(res => {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(e.request, copy));
+          return res;
+        }).catch(() => caches.match(e.request)));
+      });
+    `;
+    const swBlob = new Blob([swKod], { type: "application/javascript" });
+    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+  }
+
+  // 3. TÜM SORULAR, KARTLAR VE KAYNAKLARI İÇEREN TAM CİHAZLAR ARASI YEDEKLEME
+  function idbTumunuOku(dbName, storeName) {
+    return new Promise(resolve => {
+      const req = indexedDB.open(dbName);
+      req.onsuccess = e => {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains(storeName)) return resolve([]);
+        d.transaction(storeName, "readonly").objectStore(storeName).getAll().onsuccess = ev => resolve(ev.target.result || []);
+      };
+      req.onerror = () => resolve([]);
+    });
+  }
+
+  function idbTopluYaz(dbName, storeName, kayitlar) {
+    return new Promise(resolve => {
+      if (!Array.isArray(kayitlar) || !kayitlar.length) return resolve(0);
+      const req = indexedDB.open(dbName);
+      req.onsuccess = e => {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains(storeName)) return resolve(0);
+        const tx = d.transaction(storeName, "readwrite");
+        const st = tx.objectStore(storeName);
+        kayitlar.forEach(item => {
+          const kopya = { ...item };
+          if (storeName !== "kaynaklar") delete kopya.id; // Çakışmayı önlemek için yeni ID ile ekle
+          st.put(kopya);
+        });
+        tx.oncomplete = () => resolve(kayitlar.length);
+      };
+      req.onerror = () => resolve(0);
+    });
+  }
+
+  // Mevcut yedekDisariAktar fonksiyonunu tüm soruları ve kaynakları kapsayacak şekilde yükselt
+  window.yedekDisariAktar = async function() {
+    bildirim("⏳ Tüm sorular, kartlar ve kaynaklar paketleniyor...");
+    const sorular = await idbTumunuOku("HakimlikAkilliDB", "sorular");
+    const kartlar = await idbTumunuOku("HakimlikAkilliDB", "kartlar");
+    const kaynaklar = await idbTumunuOku("HakimlikKaliciKaynakDB", "kaynaklar");
+
+    const tamYedek = {
+      versiyon: 2,
+      tarih: new Date().toISOString(),
+      sorular,
+      kartlar,
+      kaynaklar,
+      analiz: JSON.parse(localStorage.getItem("hakimlik_analiz") || "[]"),
+      feynman: JSON.parse(localStorage.getItem("hakimlik_feynman") || "[]"),
+      cornell: JSON.parse(localStorage.getItem("hakimlik_cornell") || "[]"),
+      duzeltmeler: typeof getAiDuzeltmeHafizasi === "function" ? getAiDuzeltmeHafizasi() : [],
+      uretilenGecmis: JSON.parse(localStorage.getItem("hakimlik_uretilen_gecmis") || "{}"),
+      pavlov: JSON.parse(localStorage.getItem("hakimlik_pavlov_state") || "{}"),
+      lolRpg: JSON.parse(localStorage.getItem("hakimlik_lol_rpg") || "{}")
+    };
+
+    const dosyaAdi = `Hakimlik_Tam_Yedek_${new Date().toISOString().slice(0, 10)}.json`;
+    const blob = new Blob([JSON.stringify(tamYedek)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = dosyaAdi;
+    a.click();
+    bildirim(`📤 Tam Yedek İndirildi! (${sorular.length} Soru, ${kartlar.length} Kart, ${kaynaklar.length} Kaynak)`);
+  };
+
+  // Mevcut yedekIceriAktar fonksiyonunu diğer telefon/tabletten gelen tüm soruları yükleyecek şekilde yükselt
+  window.yedekIceriAktar = function(e) {
+    const f = e.target.files[0];
+    if (!f) return;
+    bildirim("⏳ Yedek dosyası diğer cihazdan aktarılıyor...");
+    const r = new FileReader();
+    r.onload = async ev => {
+      try {
+        const v = JSON.parse(ev.target.result);
+        const eklenenSoru = await idbTopluYaz("HakimlikAkilliDB", "sorular", v.sorular);
+        const eklenenKart = await idbTopluYaz("HakimlikAkilliDB", "kartlar", v.kartlar);
+        await idbTopluYaz("HakimlikKaliciKaynakDB", "kaynaklar", v.kaynaklar);
+
+        if (v.analiz) localStorage.setItem("hakimlik_analiz", JSON.stringify(v.analiz));
+        if (v.feynman) localStorage.setItem("hakimlik_feynman", JSON.stringify(v.feynman));
+        if (v.cornell) localStorage.setItem("hakimlik_cornell", JSON.stringify(v.cornell));
+        if (v.duzeltmeler) localStorage.setItem("hakimlik_ai_duzeltmeler", JSON.stringify(v.duzeltmeler));
+        if (v.uretilenGecmis) localStorage.setItem("hakimlik_uretilen_gecmis", JSON.stringify(v.uretilenGecmis));
+        if (v.pavlov && Object.keys(v.pavlov).length) localStorage.setItem("hakimlik_pavlov_state", JSON.stringify(v.pavlov));
+        if (v.lolRpg && Object.keys(v.lolRpg).length) localStorage.setItem("hakimlik_lol_rpg", JSON.stringify(v.lolRpg));
+
+        if (typeof aiHafizaListele === "function") aiHafizaListele();
+        if (typeof anaSayfaSayacGuncelle === "function") anaSayfaSayacGuncelle();
+        bildirim(`✅ Aktarım Tamamlandı! ${eklenenSoru} Soru ve ${eklenenKart} Kart cihaza eklendi.`);
+      } catch (err) {
+        bildirim("❌ Geçersiz yedek dosyası: " + err.message);
+      }
+      e.target.value = "";
+    };
+    r.readAsText(f);
+  };
+})();
+</script><!-- ===================================================================== -->
+<!-- KADİM DİZİ YOLU (DİZİ 9 -> DİZİ 1 YARI TANRI) & 10 SORULUK BOSS SAVAŞI -->
+<!-- ===================================================================== -->
+<style>
+  .dizi-hud {
+    background: linear-gradient(135deg, #13111C 0%, #1F1635 55%, #121A29 100%);
+    border: 2px solid #A855F7; border-radius: 14px; padding: 12px 14px;
+    margin-bottom: 12px; box-shadow: 0 6px 24px rgba(168, 85, 247, 0.25);
+    color: #F3E8FF;
+  }
+  .dizi-top {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+  }
+  .dizi-xp-bar {
+    width: 165px; height: 8px; background: #09080F; border: 1px solid #6B21A8;
+    border-radius: 99px; overflow: hidden; margin-top: 4px;
+  }
+  .dizi-xp-fill {
+    height: 100%; background: linear-gradient(90deg, #A855F7, #F59E0B);
+    width: 0%; transition: width 0.35s ease-out;
+  }
+  .dizi-path-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px; margin-top: 12px;
+  }
+  .dizi-path-card {
+    background: #141221; border: 1.5px solid #4C1D95; border-radius: 12px;
+    padding: 13px; cursor: pointer; transition: 0.15s; text-align: left;
+  }
+  .dizi-path-card:hover { border-color: #F59E0B; transform: translateY(-2px); background: #1D1833; }
+  .boss-arena-banner {
+    background: linear-gradient(135deg, #2D0C14 0%, #190B1E 100%);
+    border: 2px solid #EF4444; border-radius: 14px; padding: 12px 14px;
+    margin-bottom: 12px; box-shadow: 0 0 24px rgba(239, 68, 68, 0.35);
+  }
+  .boss-hp-track {
+    width: 100%; height: 14px; background: #090508; border: 1.5px solid #EF4444;
+    border-radius: 99px; overflow: hidden; margin: 6px 0;
+  }
+  .boss-hp-fill {
+    height: 100%; background: linear-gradient(90deg, #DC2626, #F97316);
+    width: 100%; transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .kopya-bilgi-box {
+    background: rgba(245, 158, 11, 0.14); border: 1.5px dashed #F59E0B;
+    border-radius: 10px; padding: 10px 12px; margin-bottom: 10px;
+    font-size: 12.5px; color: #FDE68A; line-height: 1.5;
+  }
+</style>
+
+<!-- 1. DİZİ YOLU SEÇİM MODALI (KİLİTLİ SEÇİM) -->
+<div id="modalDiziSecim" class="modal-backdrop hidden">
+  <div class="modal-card" style="background:#12101D; border:2px solid #A855F7; max-width:660px;">
+    <h3 style="margin:0 0 6px; color:#E9D5FF; font-size:18px;">🔮 KADİM DİZİ YOLUNU SEÇ (KALICI PROFİL KARARI)</h3>
+    <p style="margin:0 0 10px; font-size:12.5px; color:#C4B5FD; line-height:1.5;">
+      Yolculuğun <b>Seviye 1 — Dizi 9</b> olarak başlar ve <b>Seviye 99 — Dizi 1 (Yarı Tanrı)</b> mertebesine kadar yükselir.
+      <br><span style="color:#FCA5A5; font-weight:700;">⚠️ Dikkat: Seçtiğin dizi yolu bu profilde kalıcı olarak kilitlenir, sonradan değiştirilemez!</span> (Yalnızca Dizi 3'te uyumlu ikiz yola geçiş açılır.)
+    </p>
+    <div id="diziSecimKartlari" class="dizi-path-grid"></div>
+  </div>
+</div>
+
+<!-- 2. DİZİ 3 UYUMLU YOL GEÇİŞ MODALI -->
+<div id="modalDizi3Gecis" class="modal-backdrop hidden">
+  <div class="modal-card" style="background:#12101D; border:2px solid #F59E0B; max-width:520px; text-align:center;">
+    <div style="font-size:34px; margin-bottom:6px;">⚖️</div>
+    <h3 style="margin:0 0 8px; color:#FCD34D; font-size:17px;">DİZİ 3 KADİM YOL GEÇİŞİ AÇILDI</h3>
+    <p id="dizi3Aciklama" style="font-size:13px; color:#E2E8F0; line-height:1.55; margin-bottom:14px;"></p>
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+      <button id="btnDizi3GecisOnay" class="btn btn-orange" onclick="dizi3GecisUygula()">🔄 Uyumlu İkiz Yola Geç</button>
+      <button class="btn btn-primary" onclick="document.getElementById('modalDizi3Gecis').classList.add('hidden')">🛡️ Mevcut Yolumda Kal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // TELİFSİZ ÖZGÜN 4 DİZİ YOLU VE 9 -> 1 DİZİ UNVANLARI
+  const DIZI_YOLLARI = {
+    SEYIRCI: {
+      id: "SEYIRCI",
+      ad: "1. Seyirci Yolu",
+      ikon: "👁️",
+      uyumluIkiz: "HATIP",
+      yetenekAd: "👁️ Zihin Gözü (1 Şık Ele)",
+      aciklama: "Mevcut sorudaki 1 yanlış şıkkı anında eler. Dizi yükseldikçe kritik hasar gücü artar.",
+      unvanlar: {
+        9: "Dizi 9: Sessiz Gözlemci",
+        8: "Dizi 8: Zihin Okuyucu",
+        7: "Dizi 7: Niyet Çözümleyici",
+        6: "Dizi 6: İrade Yönlendirici",
+        5: "Dizi 5: Bilinç Dokuyucu",
+        4: "Dizi 4: Hakikat Mühürdar",
+        3: "Dizi 3: Kolektif Bilinç Üstadı",
+        2: "Dizi 2: Kader Yazıcısı",
+        1: "Dizi 1: YARI TANRI • Mutlak Zihin Hükümdarı"
+      }
+    },
+    HATIP: {
+      id: "HATIP",
+      ad: "2. Hatip Yolu",
+      ikon: "📜",
+      uyumluIkiz: "SEYIRCI",
+      yetenekAd: "📜 Kadim Fısıltı (Kopya Bilgi)",
+      aciklama: "Sorunun kanun maddesi özetini ve kopya ipucunu ekrana getirir. Dizi yükseldikçe ipucu derinleşir.",
+      unvanlar: {
+        9: "Dizi 9: Kürsü Çırağı",
+        8: "Dizi 8: İkna Ustası",
+        7: "Dizi 7: Yasa Sözcüsü",
+        6: "Dizi 6: Hüküm Hatibi",
+        5: "Dizi 5: Kadim Fısıltı",
+        4: "Dizi 4: Mutlak İrade Sesi",
+        3: "Dizi 3: Kutsal Ferman Üstadı",
+        2: "Dizi 2: Kozmik Yargı Sesi",
+        1: "Dizi 1: YARI TANRI • Kadim Söz Hükümdarı"
+      }
+    },
+    KAHIN: {
+      id: "KAHIN",
+      ad: "3. Kahin Yolu",
+      ikon: "🔮",
+      uyumluIkiz: "SAVASCI",
+      yetenekAd: "🔮 Kader Öngörüsü (Sonraki Soruda 2 Şık Ele)",
+      aciklama: "Bir sonraki açılacak soruda otomatik olarak 2 yanlış şıkkı birden eler. Dizi yükseldikçe savunması artar.",
+      unvanlar: {
+        9: "Dizi 9: Falcı Çırağı",
+        8: "Dizi 8: Alamet Okuyucu",
+        7: "Dizi 7: Zaman İzcisi",
+        6: "Dizi 6: Sis Kahini",
+        5: "Dizi 5: Kader Dokuyucu",
+        4: "Dizi 4: Kehanet Başrahibi",
+        3: "Dizi 3: Zaman Ötesi Gören",
+        2: "Dizi 2: Yıldızlar Meclisi",
+        1: "Dizi 1: YARI TANRI • Zaman ve Kader Hükümdarı"
+      }
+    },
+    SAVASCI: {
+      id: "SAVASCI",
+      ad: "4. Savaşçı Yolu",
+      ikon: "⚔️",
+      uyumluIkiz: "KAHIN",
+      yetenekAd: "⚔️ Yargı Darbesi (Boss'a Ağır Hasar)",
+      aciklama: "Boss savaşlarında tüm doğru cevapları katlamalı yüksek hasar olarak vurur ve doğrudan kılıç darbesi indirir.",
+      unvanlar: {
+        9: "Dizi 9: Demir Muhafız",
+        8: "Dizi 8: Kılıç Ustası",
+        7: "Dizi 7: Zırh Kıran",
+        6: "Dizi 6: Savaş Komutanı",
+        5: "Dizi 5: Yenilmez Şampiyon",
+        4: "Dizi 4: Demir İrade Lordu",
+        3: "Dizi 3: Felaket Kılıcı",
+        2: "Dizi 2: Savaş Meleği",
+        1: "Dizi 1: YARI TANRI • Mutlak Savaş Hükümdarı"
+      }
+    }
+  };
+
+  const BOSS_LISTESI = [
+    { seviye: 10, ad: "Gölge Kâtibi Vael", unvan: "Dizi 9 → Dizi 8 Geçiş Muhafızı", hp: 1000 },
+    { seviye: 20, ad: "Mühürlü Arşiv Bekçisi", unvan: "Dizi 8 → Dizi 7 Geçiş Muhafızı", hp: 1350 },
+    { seviye: 30, ad: "Karanlık İçtihat Golemi", unvan: "Dizi 7 → Dizi 6 Geçiş Muhafızı", hp: 1750 },
+    { seviye: 40, ad: "Kaos Mahkemesi Yargıcı", unvan: "Dizi 6 → Dizi 5 Geçiş Muhafızı", hp: 2200 },
+    { seviye: 50, ad: "Unutulmuş Kanun Tayfı", unvan: "Dizi 5 → Dizi 4 Geçiş Muhafızı", hp: 2700 },
+    { seviye: 60, ad: "Kızıl Terazi Şövalyesi", unvan: "Dizi 4 → Dizi 3 Geçiş Muhafızı", hp: 3250 },
+    { seviye: 70, ad: "Ebedi Labirent Efendisi", unvan: "Dizi 3 → Dizi 2 Geçiş Muhafızı", hp: 3900 },
+    { seviye: 80, ad: "Kadim Yargı Başmeleği", unvan: "Dizi 2 → Dizi 1 Geçiş Muhafızı", hp: 4600 },
+    { seviye: 90, ad: "Kader Tahtı Muhafızı", unvan: "Dizi 1 (Yarı Tanrı) Yükseliş Sınavı", hp: 5500 }
+  ];
+
+  function getDiziState() {
+    return JSON.parse(localStorage.getItem("hakimlik_kadim_dizi_v1") || JSON.stringify({
+      yol: null,          // "SEYIRCI" | "HATIP" | "KAHIN" | "SAVASCI" (Seçilince kilitli)
+      seviye: 1,          // 1 - 99
+      xp: 0,              // Mevcut seviye XP
+      bossKilitli: false, // 10'un katı seviyede Boss geçilene kadar true
+      yenilenBosslar: [], // [10, 20, ...]
+      dizi3GecisKullanildi: false,
+      kahinSonrakiSoruAktif: false,
+      yetenekCd: 0
+    }));
+  }
+
+  function saveDiziState(st) {
+    localStorage.setItem("hakimlik_kadim_dizi_v1", JSON.stringify(st));
+    diziHudGuncelle();
+  }
+
+  function diziNoHesapla(seviye) {
+    if (seviye >= 90) return 1; // 90-99 arası Dizi 1 (Yarı Tanrı)
+    return Math.max(1, 9 - Math.floor(seviye / 10));
+  }
+
+  function temelHasarHesapla(st) {
+    const diziNo = diziNoHesapla(st.seviye);
+    const diziGucu = (10 - diziNo) * 45 + st.seviye * 4;
+    const savasciCarpani = st.yol === "SAVASCI" ? 1.55 : 1.0;
+    return Math.round(diziGucu * savasciCarpani);
+  }
+
+  // Aktif Boss Savaşı Durumu
+  let bossSavasi = {
+    aktif: false,
+    hedefSeviye: 10,
+    bossAd: "",
+    maxHp: 1000,
+    mevcutHp: 1000,
+    oyuncuHp: 100,
+    soruSayaci: 0,
+    toplamSoru: 10
+  };
+
+  window.diziSecimModalAc = function() {
+    const st = getDiziState();
+    if (st.yol) return bildirim(`🔒 Dizi yolunuz (${DIZI_YOLLARI[st.yol].ad}) kilitlidir, değiştirilemez!`);
+    const grid = document.getElementById("diziSecimKartlari");
+    grid.innerHTML = Object.values(DIZI_YOLLARI).map(y => `
+      <div class="dizi-path-card" onclick="diziYoluKilitle('${y.id}')">
+        <div style="font-size:24px; margin-bottom:4px;">${y.ikon}</div>
+        <div style="font-size:15px; font-weight:900; color:#FCD34D;">${y.ad}</div>
+        <div style="font-size:11.5px; color:#5EEAD4; font-weight:700; margin:4px 0;">${y.yetenekAd}</div>
+        <div style="font-size:12px; color:#CBD5E1; line-height:1.45;">${y.aciklama}</div>
+        <div style="margin-top:8px; font-size:11px; color:#A855F7;">Başlangıç: ${y.unvanlar[9]}</div>
+      </div>
+    `).join("");
+    document.getElementById("modalDiziSecim").classList.remove("hidden");
+  };
+
+  window.diziYoluKilitle = function(yolId) {
+    const st = getDiziState();
+    if (st.yol) return;
+    st.yol = yolId;
+    saveDiziState(st);
+    document.getElementById("modalDiziSecim").classList.add("hidden");
+    if (typeof pavlovZilCal === "function") pavlovZilCal("LEVELUP", 4);
+    if (typeof konfetiPatlat === "function") konfetiPatlat(60);
+    bildirim(`🔮 ${DIZI_YOLLARI[yolId].ad} seçildi ve profilinize kalıcı olarak kilitlendi!`);
+  };
+
+  window.dizi3GecisModalAc = function() {
+    const st = getDiziState();
+    const diziNo = diziNoHesapla(st.seviye);
+    if (!st.yol || diziNo !== 3 || st.dizi3GecisKullanildi) return;
+    const mevcutYol = DIZI_YOLLARI[st.yol];
+    const ikizYol = DIZI_YOLLARI[mevcutYol.uyumluIkiz];
+    document.getElementById("dizi3Aciklama").innerHTML = `
+      Şu an <b>${mevcutYol.ad} (Dizi 3)</b> seviyesindesin.<br>
+      Kadim Dizi kurallarına göre Dizi 3 aşamasında yalnızca uyumlu ikiz yol olan <b>${ikizYol.ad}</b>'na geçiş yapabilirsin. Diğer yollara geçiş kapalıdır.
+    `;
+    document.getElementById("modalDizi3Gecis").classList.remove("hidden");
+  };
+
+  window.dizi3GecisUygula = function() {
+    const st = getDiziState();
+    const diziNo = diziNoHesapla(st.seviye);
+    if (!st.yol || diziNo !== 3 || st.dizi3GecisKullanildi) return;
+    const ikizId = DIZI_YOLLARI[st.yol].uyumluIkiz;
+    st.yol = ikizId;
+    st.dizi3GecisKullanildi = true;
+    saveDiziState(st);
+    document.getElementById("modalDizi3Gecis").classList.add("hidden");
+    if (typeof konfetiPatlat === "function") konfetiPatlat(65);
+    bildirim(`✨ Dizi 3 Geçişi Tamamlandı! Yeni Yolun: ${DIZI_YOLLARI[ikizId].ad}`);
+  };
+
+  function diziHudGuncelle() {
+    const st = getDiziState();
+    const homeEl = document.getElementById("diziHomeHud");
+    const soruEl = document.getElementById("diziSoruHud");
+
+    if (!st.yol) {
+      const secHtml = `
+        <div class="dizi-top">
+          <div>
+            <div style="font-size:14px; font-weight:900; color:#E9D5FF;">🔮 KADİM DİZİ SİSTEMİ (Seviye 1 → 99 Yarı Tanrı)</div>
+            <div style="font-size:12px; color:#C4B5FD;">4 Kadim Yoldan birini seç ve Dizi 9'dan Dizi 1 Yarı Tanrı mertebesine yüksel!</div>
+          </div>
+          <button class="btn btn-purple" style="padding:9px 14px;" onclick="diziSecimModalAc()">⚡ Dizi Yolunu Seç (Kalıcı)</button>
+        </div>
+      `;
+      if (homeEl) homeEl.innerHTML = secHtml;
+      if (soruEl) soruEl.innerHTML = secHtml;
+      return;
+    }
+
+    const yolObj = DIZI_YOLLARI[st.yol];
+    const diziNo = diziNoHesapla(st.seviye);
+    const unvan = yolObj.unvanlar[diziNo];
+    const hasarGucu = temelHasarHesapla(st);
+    const gerekenXp = 60 + st.seviye * 12;
+    const xpYuzde = st.seviye >= 99 ? 100 : Math.min(100, Math.round((st.xp / gerekenXp) * 100));
+    const bossBilgi = BOSS_LISTESI.find(b => b.seviye === st.seviye);
+
+    const ustHtml = `
+      <div class="dizi-top">
+        <div>
+          <div style="font-size:13.5px; font-weight:900; color:#FCD34D;">
+            ${yolObj.ikon} ${unvan} <span style="color:#E9D5FF; font-size:12px;">• Sv. ${st.seviye}/99</span>
+            <span class="badge" style="background:rgba(168,85,247,0.25); color:#E9D5FF; margin-left:4px;">🔒 ${yolObj.ad}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; margin-top:4px; flex-wrap:wrap;">
+            <div class="dizi-xp-bar"><div class="dizi-xp-fill" style="width:${xpYuzde}%"></div></div>
+            <span style="font-size:11px; color:#C4B5FD;">⚔️ Saldırı Gücü: <b>${hasarGucu} Hasar/Soru</b></span>
+            ${st.kahinSonrakiSoruAktif ? `<span class="badge bg-green">🔮 Kahin Öngörüsü Hazır (Sonraki soruda 2 şık elenecek)</span>` : ""}
+          </div>
+        </div>
+        <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
+          ${diziNo === 3 && !st.dizi3GecisKullanildi ? `<button class="btn btn-orange" style="padding:6px 10px; font-size:11.5px;" onclick="dizi3GecisModalAc()">🔄 Dizi 3 İkiz Yol Geçişi</button>` : ""}
+          ${st.bossKilitli && bossBilgi ? `<button class="btn btn-red" style="padding:7px 12px; font-size:12px;" onclick="bossSavasiBaslat()">👹 BOSS SAVAŞI (10 Soru): ${bossBilgi.ad}</button>` : ""}
+        </div>
+      </div>
+    `;
+
+    if (homeEl) homeEl.innerHTML = ustHtml;
+
+    if (soruEl) {
+      let bossHtml = "";
+      if (bossSavasi.aktif) {
+        const hpYuzde = Math.max(0, Math.round((bossSavasi.mevcutHp / bossSavasi.maxHp) * 100));
+        bossHtml = `
+          <div class="boss-arena-banner" style="margin-top:10px; margin-bottom:0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <strong style="color:#FCA5A5; font-size:13.5px;">👹 BOSS SAVAŞI: ${bossSavasi.bossAd} (Soru ${bossSavasi.soruSayaci + 1} / 10)</strong>
+              <span style="font-size:12px; font-weight:800; color:#86EFAC;">❤️ Senin Canın: %${bossSavasi.oyuncuHp}</span>
+            </div>
+            <div class="boss-hp-track"><div class="boss-hp-fill" style="width:${hpYuzde}%"></div></div>
+            <div style="display:flex; justify-content:space-between; font-size:11.5px; color:#FECACA;">
+              <span>Boss Canı: <b>${bossSavasi.mevcutHp} / ${bossSavasi.maxHp} HP</b></span>
+              <span>Çözdüğün her doğru soru <b>${hasarGucu} Hasar</b> vurur!</span>
+            </div>
+          </div>
+        `;
+      }
+
+      const cdHazir = st.yetenekCd <= 0;
+      soruEl.innerHTML = ustHtml + bossHtml + `
+        <div style="margin-top:9px; padding-top:9px; border-top:1px solid rgba(168,85,247,0.28); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-purple" style="padding:7px 12px; font-size:12px;" ${!cdHazir ? "disabled" : ""} onclick="diziOzelYetenekKullan()">
+            ${yolObj.yetenekAd} ${!cdHazir ? `(⏳ Bekleme: ${st.yetenekCd} Soru)` : "• HAZIR!"}
+          </button>
+          <span style="font-size:11px; color:#C4B5FD;">${yolObj.aciklama}</span>
+        </div>
+      `;
+    }
+  }
+
+  // 4 DİZİ YOLUNUN ÖZEL YETENEKLERİ
+  window.diziOzelYetenekKullan = function() {
+    const st = getDiziState();
+    if (!st.yol) return diziSecimModalAc();
+    if (st.yetenekCd > 0) return;
+    const s = typeof aktifSorular !== "undefined" ? aktifSorular[soruIndex] : null;
+    if (!s) return;
+
+    if (st.yol === "SEYIRCI") {
+      // SEYİRCİ DİZİSİ: Mevcut sorudan 1 yanlış şık eler
+      if (s.tur !== "TEXT" || s.soruTipi === "DY") return bildirim("⚠️ Seyirci yeteneği 5 şıklı test sorularında kullanılır.");
+      const dogru = String(s.dogruCevap || "").trim().toUpperCase();
+      const yanlislar = ["A", "B", "C", "D", "E"].filter(h => {
+        const btn = document.querySelector(`#tqSecenekAlani .opt-btn[data-opt="${h}"]`);
+        return h !== dogru && btn && !btn.disabled;
+      });
+      if (!yanlislar.length) return bildirim("Elenecek şık kalmadı.");
+      const elenen = yanlislar[Math.floor(Math.random() * yanlislar.length)];
+      const btn = document.querySelector(`#tqSecenekAlani .opt-btn[data-opt="${elenen}"]`);
+      if (btn) {
+        btn.disabled = true;
+        btn.style.opacity = "0.25";
+        btn.style.textDecoration = "line-through";
+      }
+      st.yetenekCd = 3;
+      saveDiziState(st);
+      bildirim(`👁️ Seyirci Zihin Gözü: "${elenen}" şıkkı elendi!`);
+    } else if (st.yol === "HATIP") {
+      // HATİP DİZİSİ: Kopya bilgi / kanun ipucu verir
+      const diziNo = diziNoHesapla(st.seviye);
+      const uzunluk = 90 + (10 - diziNo) * 28;
+      const hamKopya = s.aciklama || s.not || "Kanun maddesindeki süre, yetki ve istisna ifadelerine odaklan!";
+      const kopyaMetni = hamKopya.slice(0, uzunluk) + (hamKopya.length > uzunluk ? "..." : "");
+      let box = document.getElementById("hatipKopyaBox");
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "hatipKopyaBox";
+        box.className = "kopya-bilgi-box";
+        const tq = document.getElementById("textQuestionBox");
+        if (tq) tq.insertBefore(box, tq.firstChild);
+      }
+      box.innerHTML = `📜 <b>HATİP DİZİSİ — KADİM KOPYA BİLGİ (Dizi ${diziNo} Gücü):</b><br>${kopyaMetni}`;
+      box.classList.remove("hidden");
+      st.yetenekCd = 3;
+      saveDiziState(st);
+      bildirim("📜 Hatip Kadim Fısıltısı: Kopya bilgi ekrana yansıtıldı!");
+    } else if (st.yol === "KAHIN") {
+      // KAHİN DİZİSİ: Bir sonraki sorudan 2 yanlış şık eler
+      st.kahinSonrakiSoruAktif = true;
+      st.yetenekCd = 4;
+      saveDiziState(st);
+      bildirim("🔮 Kahin Kader Öngörüsü Aktif! Bir sonraki soruda 2 yanlış şık otomatik elenecek.");
+    } else if (st.yol === "SAVASCI") {
+      // SAVAŞÇI DİZİSİ: Boss savaşında güçlü saldırı vurur
+      if (!bossSavasi.aktif) {
+        return bildirim("⚔️ Savaşçı Yargı Darbesi yalnızca Boss Savaşlarında yıkıcı hasar vurmak için kullanılır!");
+      }
+      const direktHasar = Math.round(temelHasarHesapla(st) * 1.4);
+      bossSavasi.mevcutHp = Math.max(0, bossSavasi.mevcutHp - direktHasar);
+      st.yetenekCd = 4;
+      saveDiziState(st);
+      if (typeof pavlovZilCal === "function") pavlovZilCal("TELAFİ", 4);
+      bildirim(`⚔️ SAVAŞÇI YARGI DARBESİ! Boss'a doğrudan ${direktHasar} Hasar vurdun!`);
+      bossDurumKontrolEt();
+    }
+  };
+
+  // Kahin yeteneğini yeni soru açıldığında otomatik uygula + Hatip kopya kutusunu temizle
+  const prevSoruGosterDizi = window.soruGoster;
+  window.soruGoster = function() {
+    prevSoruGosterDizi();
+    const kopyaBox = document.getElementById("hatipKopyaBox");
+    if (kopyaBox) kopyaBox.classList.add("hidden");
+
+    const st = getDiziState();
+    const s = typeof aktifSorular !== "undefined" ? aktifSorular[soruIndex] : null;
+    if (st.kahinSonrakiSoruAktif && s && s.tur === "TEXT" && s.soruTipi !== "DY") {
+      st.kahinSonrakiSoruAktif = false;
+      saveDiziState(st);
+      const dogru = String(s.dogruCevap || "").trim().toUpperCase();
+      const yanlislar = ["A", "B", "C", "D", "E"].filter(h => h !== dogru).sort(() => Math.random() - 0.5).slice(0, 2);
+      yanlislar.forEach(h => {
+        const btn = document.querySelector(`#tqSecenekAlani .opt-btn[data-opt="${h}"]`);
+        if (btn) {
+          btn.disabled = true;
+          btn.style.opacity = "0.25";
+          btn.style.textDecoration = "line-through";
+        }
+      });
+      bildirim(`🔮 Kahin Öngörüsü Tetiklendi: "${yanlislar.join(" ve ")}" şıkları elendi!`);
+    }
+    diziHudGuncelle();
+  };
+
+  // 10 SORULUK BOSS SAVAŞINI BAŞLAT
+  window.bossSavasiBaslat = function() {
+    const st = getDiziState();
+    if (!st.yol) return diziSecimModalAc();
+    const boss = BOSS_LISTESI.find(b => b.seviye === st.seviye) || BOSS_LISTESI[0];
+
+    db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = e => {
+      const tum = e.target.result.filter(x => !x.gizli && x.tur === "TEXT");
+      if (tum.length < 10) {
+        return bildirim("⚠️ 10 Soruluk Boss Savaşı için havuzda en az 10 adet şıklı soru bulunmalıdır! Önce AI Soru Üreticiden soru ekleyin.");
+      }
+      const secilen10 = tum.sort(() => Math.random() - 0.5).slice(0, 10);
+      bossSavasi = {
+        aktif: true,
+        hedefSeviye: boss.seviye,
+        bossAd: boss.ad,
+        maxHp: boss.hp,
+        mevcutHp: boss.hp,
+        oyuncuHp: 100,
+        soruSayaci: 0,
+        toplamSoru: 10
+      };
+      belirliIdlerleSoruModuluAc(secilen10.map(x => x.id), `👹 BOSS SAVAŞI: ${boss.ad} (10 Soru)`);
+      diziHudGuncelle();
+      bildirim(`👹 ${boss.ad} ortaya çıktı! 10 soruda Boss'un ${boss.hp} HP canını sıfırla ve üst diziye geç!`);
+    };
+  };
+
+  function bossDurumKontrolEt() {
+    if (!bossSavasi.aktif) return;
+    const st = getDiziState();
+
+    if (bossSavasi.mevcutHp <= 0) {
+      // BOSS YENİLDİ -> KİLİT AÇILIR VE ÜST DİZİYE GEÇİLİR
+      bossSavasi.aktif = false;
+      st.bossKilitli = false;
+      if (!st.yenilenBosslar.includes(bossSavasi.hedefSeviye)) {
+        st.yenilenBosslar.push(bossSavasi.hedefSeviye);
+      }
+      st.seviye = Math.min(99, st.seviye + 1);
+      st.xp = 0;
+      const yeniDiziNo = diziNoHesapla(st.seviye);
+      const yeniUnvan = DIZI_YOLLARI[st.yol].unvanlar[yeniDiziNo];
+      saveDiziState(st);
+
+      if (typeof pavlovZilCal === "function") pavlovZilCal("LEVELUP", 5);
+      if (typeof konfetiPatlat === "function") konfetiPatlat(90);
+      bildirim(`👑 BOSS YENİLDİ! Yeni Merteben: ${yeniUnvan} (Sv. ${st.seviye})`);
+
+      if (yeniDiziNo === 3 && !st.dizi3GecisKullanildi) {
+        setTimeout(() => dizi3GecisModalAc(), 900);
+      }
+      return;
+    }
+
+    if (bossSavasi.oyuncuHp <= 0 || bossSavasi.soruSayaci >= 10) {
+      // 10 SORU BİTTİ AMA BOSS ÖLMEDİ -> GEÇEMEZSİN!
+      bossSavasi.aktif = false;
+      saveDiziState(st);
+      bildirim(`💀 ${bossSavasi.bossAd} yenilemedi (Kalan Canı: ${bossSavasi.mevcutHp} HP)! Üst diziye geçmek için Boss Savaşını tekrar kazanmalısın.`);
+    }
+  }
+
+  // SORU ÇÖZÜLDÜĞÜNDE XP, SEVİYE VE BOSS HASARI İŞLEME
+  function diziSoruSonucuIsle(dogruMu) {
+    const st = getDiziState();
+    if (!st.yol) return;
+
+    if (st.yetenekCd > 0) st.yetenekCd--;
+
+    if (bossSavasi.aktif) {
+      bossSavasi.soruSayaci += 1;
+      if (dogruMu) {
+        const hasar = temelHasarHesapla(st);
+        bossSavasi.mevcutHp = Math.max(0, bossSavasi.mevcutHp - hasar);
+        bildirim(`⚔️ BOSS'A ${hasar} HASAR VURDUN! (Kalan HP: ${bossSavasi.mevcutHp})`);
+      } else {
+        const bossHasar = st.yol === "KAHIN" ? 18 : 25;
+        bossSavasi.oyuncuHp = Math.max(0, bossSavasi.oyuncuHp - bossHasar);
+        bildirim(`💥 Boss karşı saldırı yaptı! (-${bossHasar} Can)`);
+      }
+      saveDiziState(st);
+      bossDurumKontrolEt();
+      return;
+    }
+
+    if (dogruMu) {
+      if (st.bossKilitli) {
+        saveDiziState(st);
+        bildirim(`🔒 Seviye ${st.seviye} Boss Kilidi Aktif! Üst diziye geçmek için 10 soruluk Boss Savaşını kazanmalısın.`);
+        return;
+      }
+
+      if (st.seviye < 99) {
+        st.xp += 35;
+        const gerekenXp = 60 + st.seviye * 12;
+        if (st.xp >= gerekenXp) {
+          st.xp -= gerekenXp;
+          st.seviye += 1;
+          // Her 10 seviyede Boss Kilidini aktif et (10, 20, 30... 90)
+          if (st.seviye % 10 === 0 && !st.yenilenBosslar.includes(st.seviye)) {
+            st.bossKilitli = true;
+            st.xp = 0;
+            const boss = BOSS_LISTESI.find(b => b.seviye === st.seviye);
+            bildirim(`👹 DİZİ EŞİĞİNE ULAŞTIN (Sv. ${st.seviye})! Üst diziye geçmek için "${boss ? boss.ad : "Boss"}" savaşını kazan!`);
+          } else if (st.seviye === 99) {
+            bildirim(`👑 TEBRİKLER! SEVİYE 99 — DİZİ 1: YARI TANRI MERTEBESİNE ULAŞTIN!`);
+          }
+        }
+      }
+    }
+    saveDiziState(st);
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const homeContainer = document.getElementById("viewHome");
+    const hedefTarget = document.getElementById("lolHomeHud") || document.getElementById("pavlovHomeHud") || homeContainer?.querySelector(".goal-strip");
+    if (homeContainer && hedefTarget && !document.getElementById("diziHomeHud")) {
+      const div = document.createElement("div");
+      div.id = "diziHomeHud";
+      div.className = "dizi-hud";
+      homeContainer.insertBefore(div, hedefTarget);
+    }
+
+    const soruContainer = document.getElementById("viewSoru");
+    const soruTarget = document.getElementById("lolSoruHud") || document.getElementById("pavlovSoruHud") || document.getElementById("textQuestionBox");
+    if (soruContainer && soruTarget && !document.getElementById("diziSoruHud")) {
+      const sDiv = document.createElement("div");
+      sDiv.id = "diziSoruHud";
+      sDiv.className = "dizi-hud";
+      soruContainer.insertBefore(sDiv, soruTarget);
+    }
+
+    diziHudGuncelle();
+
+    // Metin soru çözümüne Dizi & Boss motorunu bağla
+    if (typeof window.metinSoruCevapla === "function") {
+      const origCevapla = window.metinSoruCevapla;
+      window.metinSoruCevapla = function(secilen) {
+        const s = typeof aktifSorular !== "undefined" ? aktifSorular[soruIndex] : null;
+        const dogruMu = s ? (secilen === String(s.dogruCevap || "").trim().toUpperCase()) : false;
+        origCevapla(secilen);
+        if (s) diziSoruSonucuIsle(dogruMu);
+      };
+    }
+
+    // Tam Yedek Dışa/İçe Aktarmaya Kadim Dizi profilini dahil et
+    if (typeof window.yedekDisariAktar === "function") {
+      const origExport = window.yedekDisariAktar;
+      window.yedekDisariAktar = async function() {
+        localStorage.setItem("hakimlik_dizi_yedek_tmp", localStorage.getItem("hakimlik_kadim_dizi_v1") || "{}");
+        return origExport.apply(this, arguments);
+      };
+    }
+  });
+})();
+</script><!-- ===================================================================== -->
+<!-- TELEFONDA ARKA PLANDA KESİNTİSİZ SORU ÜRETME MOTORU (MOBILE KEEP-ALIVE) -->
+<!-- ===================================================================== -->
+<script>
+(function() {
+  let wakeLockObj = null;
+  let bgAudioCtx = null;
+  let bgOscillator = null;
+  let mobilArkaPlanAktif = false;
+  let mobilDonguTimer = null;
+
+  // 1. EKRAN & İŞLEMCİ UYKU ENGELLEYİCİ (WAKE LOCK)
+  async function wakeLockBaslat() {
+    try {
+      if ("wakeLock" in navigator && !wakeLockObj) {
+        wakeLockObj = await navigator.wakeLock.request("screen");
+        wakeLockObj.addEventListener("release", () => { wakeLockObj = null; });
+      }
+    } catch (e) {}
+  }
+
+  function wakeLockDurdur() {
+    if (wakeLockObj) {
+      wakeLockObj.release().catch(() => {});
+      wakeLockObj = null;
+    }
+  }
+
+  // 2. MOBİL TARAYICI SEKME DONDURMA ENGELLEYİCİ (SESSİZ AUDIO KEEP-ALIVE)
+  function sessizSesDongusuBaslat() {
+    try {
+      if (bgAudioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      bgAudioCtx = new AC();
+      const gain = bgAudioCtx.createGain();
+      gain.gain.value = 0.0001; // Tamamen duyulmaz sinyal
+      bgOscillator = bgAudioCtx.createOscillator();
+      bgOscillator.frequency.value = 120;
+      bgOscillator.connect(gain);
+      gain.connect(bgAudioCtx.destination);
+      bgOscillator.start();
+
+      // MediaSession ile işletim sistemine aktif arka plan görevi bildir
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: "Hakimlik AI Soru Fabrikası Çalışıyor",
+          artist: "Arka Planda Soru Üretiliyor...",
+          album: "Sıfır Hata Kasa"
+        });
+        navigator.mediaSession.playbackState = "playing";
+      }
+    } catch (e) {}
+  }
+
+  function sessizSesDongusuDurdur() {
+    try {
+      if (bgOscillator) { bgOscillator.stop(); bgOscillator.disconnect(); bgOscillator = null; }
+      if (bgAudioCtx) { bgAudioCtx.close(); bgAudioCtx = null; }
+      if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "none";
+    } catch (e) {}
+  }
+
+  // 3. ARKA PLAN ÜRETİM BUTONUNU MOBİL MOTORLA BİRLEŞTİR
+  window.addEventListener("DOMContentLoaded", () => {
+    const eskiToggle = window.shArkaPlanFabrikaToggle;
+    window.shArkaPlanFabrikaToggle = function() {
+      if (typeof eskiToggle === "function") eskiToggle();
+
+      const btn = document.getElementById("btnShArkaPlan");
+      mobilArkaPlanAktif = btn && btn.textContent.includes("AÇIK");
+
+      if (mobilArkaPlanAktif) {
+        wakeLockBaslat();
+        sessizSesDongusuBaslat();
+        baslatMobilKesintisizTakip();
+        if ("Notification" in window && Notification.permission === "default") {
+          Notification.requestPermission().catch(() => {});
+        }
+        bildirim("📱 Mobil Arka Plan Koruma Aktif! Telefonu alta alsanız da soru üretimi sürecek.");
+      } else {
+        wakeLockDurdur();
+        sessizSesDongusuDurdur();
+        clearInterval(mobilDonguTimer);
+        mobilDonguTimer = null;
+      }
+    };
+  });
+
+  // 4. SEKME ALTA ALINDIĞINDA VEYA GERİ GELİNDİĞİNDE ÜRETİMİ CANLI TUT
+  function baslatMobilKesintisizTakip() {
+    clearInterval(mobilDonguTimer);
+    mobilDonguTimer = setInterval(() => {
+      if (!mobilArkaPlanAktif) return;
+      if (bgAudioCtx && bgAudioCtx.state === "suspended") {
+        bgAudioCtx.resume().catch(() => {});
+      }
+      // Mevcut arkaPlanDongusuCalistir fonksiyonunu tetikle
+      const btn = document.getElementById("btnShArkaPlan");
+      if (btn && btn.textContent.includes("AÇIK")) {
+        // Sıfır Hata modülündeki döngü duraksadıysa yeniden ateşle
+        const durumEl = document.getElementById("shDurumBaslik");
+        if (durumEl && !durumEl.textContent.includes("Durduruldu")) {
+          if (!wakeLockObj && document.visibilityState === "visible") wakeLockBaslat();
+        }
+      }
+    }, 4500);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!mobilArkaPlanAktif) return;
+    if (document.visibilityState === "visible") {
+      wakeLockBaslat();
+      if (typeof anaSayfaSayacGuncelle === "function") anaSayfaSayacGuncelle();
+      bildirim("📱 Arka plan soru üretimi aktif olarak devam ediyor!");
+    } else {
+      // Kullanıcı başka uygulamaya geçtiğinde ses akışını devam ettir
+      if (bgAudioCtx && bgAudioCtx.state === "suspended") {
+        bgAudioCtx.resume().catch(() => {});
+      }
+    }
+  });
+})();
+</script><!-- ===================================================================== -->
+<!-- 20'Lİ FONETİK HAFIZA ASKISI (TIĞ -> NAZİ) & HAYALİ GÖRSEL ÜRETİCİ     -->
+<!-- ===================================================================== -->
+<style>
+  .aski-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px; margin-top: 12px;
+  }
+  .aski-card {
+    background: #141821; border: 1.5px solid #2E3648; border-left: 4px solid #A855F7;
+    border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .aski-header {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  }
+  .aski-peg {
+    background: rgba(168, 85, 247, 0.22); color: #E9D5FF; font-weight: 900;
+    font-size: 12px; padding: 3px 9px; border-radius: 6px;
+  }
+  .aski-keyword {
+    color: #FCD34D; font-weight: 800; font-size: 13px;
+  }
+  .aski-scene {
+    font-size: 12.5px; color: #E2E8F0; line-height: 1.5;
+  }
+</style>
+
+<div id="viewHafizaAski" class="container hidden">
+  <div class="sub-topbar" style="border-color:#A855F7;">
+    <strong style="color:#E9D5FF; font-size:15px;">🧠 20'Lİ FONETİK HAFIZA ASKISI & HAYALİ SAHNE ÜRETİCİ</strong>
+    <button class="btn btn-primary" onclick="anaMenuyeDon()">Ana Menüye Dön</button>
+  </div>
+
+  <div class="panel-box" style="border-top: 4px solid #A855F7;">
+    <h3 class="panel-title" style="color:#E9D5FF;">Alt Konu Başlığından 20'li Hafıza Askısı Üret</h3>
+    <p style="font-size:12px; color:var(--muted); margin-top:0; line-height:1.5;">
+      Seçtiğiniz alt konudaki <b>ezberlenmesi en kritik 20 anahtar kavramı</b>; <b>1. Tığ, 2. Nuh, 3. Mayo ... 20. Nazi</b> hafıza çivilerinize abartılı, komik ve unutulmaz hayali görsel sahnelerle bağlar.
+    </p>
+
+    <div class="form-grid" style="margin-bottom:10px;">
+      <div>
+        <label>Ders Seç</label>
+        <select id="askiDersSec" onchange="askiKonuGuncelle()"></select>
+      </div>
+      <div>
+        <label>Alt Konu Başlığı Seç</label>
+        <select id="askiKonuSec"></select>
+      </div>
+    </div>
+    <label>Özel Alt Konu / Kanun Maddesi (İsteğe Bağlı)</label>
+    <input type="text" id="askiOzelInput" placeholder="Örn: İdari Yargıda Süreler, Tutuklama Nedenleri, Kambiyo Senetleri..." style="margin-bottom:12px;">
+
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button id="btnAskiUret" class="btn btn-gemini" style="flex:1; justify-content:center; padding:12px; font-size:13px;" onclick="yirmiliHafizaAskisiUret()">🧠 20'Lİ HAFIZA ASKISI ÜRET</button>
+      <button id="btnAskiSesli" class="btn btn-teal hidden" onclick="askiListesiniSesliOku()">🔊 Sahneleri Sesli Dinle</button>
+      <button id="btnAskiKartYap" class="btn btn-purple hidden" onclick="askiListesiniKartaAktar()">🃏 20 Kart Olarak Kaydet</button>
+    </div>
+
+    <div id="askiDurum" class="hidden" style="margin-top:10px; text-align:center; font-size:13px; font-weight:700; color:#93C5FD;">
+      ⏳ 20 adet kritik hukuk anahtar kelimesi çıkarılıyor ve 1-20 hafıza çivilerine hayali görsellerle bağlanıyor...
+    </div>
+  </div>
+
+  <div id="askiSonucAlani" class="panel-box hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+      <strong id="askiSonucBaslik" style="color:#FCD34D; font-size:14px;"></strong>
+      <select id="askiGecmisSec" style="width:auto; font-size:12px;" onchange="kayitliAskiYukle()"></select>
+    </div>
+    <div id="askiKartGrid" class="aski-grid"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const SABIT_ASKILAR = [
+    "1. Tığ", "2. Nuh", "3. Mayo", "4. Ray", "5. Lee Sin",
+    "6. Çay", "7. Kaya", "8. Fay", "9. Boya", "10. Tuz",
+    "11. Taht", "12. Tını", "13. Tim", "14. Tır", "15. Tel",
+    "16. Taç", "17. Toka", "18. Tava", "19. Tüp", "20. Nazi"
+  ];
+
+  let aktifAskiSeti = null;
+
+  window.addEventListener("DOMContentLoaded", () => {
+    // Ana menüye 20'li Hafıza Askısı kartı ekle
+    const grid = document.querySelector("#viewHome .grid-menu");
+    if (grid && !document.getElementById("cardHafizaAski")) {
+      const card = document.createElement("div");
+      card.id = "cardHafizaAski";
+      card.className = "mod-card camera-card";
+      card.onclick = hafizaAskiModuluAc;
+      card.innerHTML = `
+        <div class="mod-num">10 • GÖRSEL HAFIZA TEKNİĞİ (1-20)</div>
+        <div class="mod-title">🧠 20'Lİ HAFIZA ASKISI ÜRET</div>
+        <div class="mod-desc">Alt konu başlığındaki 20 kritik bilgiyi Tığ, Nuh, Mayo... Nazi askılarına hayali görsellerle bağlar</div>
+      `;
+      grid.appendChild(card);
+    }
+
+    // Öğrenme stüdyosu üst barına da hızlı buton ekle
+    const stBar = document.querySelector("#viewOgrenme .sub-topbar");
+    if (stBar && !document.getElementById("btnStAskiGit")) {
+      const btn = document.createElement("button");
+      btn.id = "btnStAskiGit";
+      btn.className = "btn btn-purple";
+      btn.textContent = "🧠 20'li Hafıza Askısı Üret";
+      btn.onclick = hafizaAskiModuluAc;
+      stBar.insertBefore(btn, stBar.lastElementChild);
+    }
+
+    // Ders listesini doldur
+    const dSel = document.getElementById("askiDersSec");
+    if (dSel && typeof DERS_KONU !== "undefined") {
+      Object.keys(DERS_KONU).forEach(d => {
+        const o = document.createElement("option");
+        o.value = d;
+        o.textContent = d;
+        dSel.appendChild(o);
+      });
+      askiKonuGuncelle();
+    }
+
+    // ekranGoster fonksiyonuna görünüm temizliği ekle
+    if (typeof window.ekranGoster === "function") {
+      const origEkran = window.ekranGoster;
+      window.ekranGoster = function(id) {
+        const el = document.getElementById("viewHafizaAski");
+        if (el) el.classList.add("hidden");
+        origEkran(id);
+      };
+    }
+
+    gecmisAskiListesiniGuncelle();
+  });
+
+  window.hafizaAskiModuluAc = function() {
+    ekranGoster("viewHafizaAski");
+    document.getElementById("viewHafizaAski").classList.remove("hidden");
+    gecmisAskiListesiniGuncelle();
+  };
+
+  window.askiKonuGuncelle = function() {
+    const d = document.getElementById("askiDersSec").value;
+    const kSel = document.getElementById("askiKonuSec");
+    kSel.innerHTML = "";
+    (DERS_KONU[d] || []).forEach(k => {
+      const o = document.createElement("option");
+      o.value = k;
+      o.textContent = k;
+      kSel.appendChild(o);
+    });
+  };
+
+  window.yirmiliHafizaAskisiUret = async function() {
+    const ders = document.getElementById("askiDersSec").value;
+    const konu = document.getElementById("askiKonuSec").value;
+    const ozel = document.getElementById("askiOzelInput").value.trim();
+    const hedefBaslik = ozel ? `${konu} (${ozel})` : konu;
+
+    const btn = document.getElementById("btnAskiUret");
+    const durum = document.getElementById("askiDurum");
+    btn.disabled = true;
+    durum.classList.remove("hidden");
+
+    const prompt = `Sen dünya hafıza şampiyonları gibi çalışan uzman bir Türkiye Hakimlik Sınavı hafıza koçusun.
+Hedef Ders: "${ders}"
+Hedef Alt Konu Başlığı: "${hedefBaslik}"
+
+GÖREVİN:
+1. Bu alt konu başlığında sınavda kesinlikle ezberlenmesi gereken EN KRİTİK 20 ADET anahtar kavramı / süreyi / kanun kuralını belirle.
+2. Her bir anahtar kelimeyi aşağıdaki 20 adet sabit hafıza askısına sırasıyla bağla ve kullanıcının zihninde anında canlandırabileceği ABARTILI, HAREKETLİ, SOMUT VE UNUTULMAZ BİR HAYALİ GÖRSEL SAHNE (hikâye) yaz:
+Askı Listesi: ${SABIT_ASKILAR.join(", ")}
+
+KURALLAR:
+- Her askı kelimesi (Tığ, Nuh, Mayo, Ray, Lee Sin, Çay, Kaya, Fay, Boya, Tuz, Taht, Tını, Tim, Tır, Tel, Taç, Toka, Tava, Tüp, Nazi) ile hukuk anahtar kelimesi görsel olarak fiziksel etkileşime girmeli (örneğin dev bir tığ ile kanun maddesini örmek, Nuh'un gemisine sadece 15 günlük süreyi bindirmek vb.).
+- Yalnızca yürürlükteki Türk hukuk mevzuatına %100 uygun doğru bilgileri kullan.${typeof SIFIR_HALUSINASYON_KURALI !== "undefined" ? SIFIR_HALUSINASYON_KURALI : ""}
+
+Yanıtını SADECE tam 20 elemanlı geçerli bir JSON dizisi olarak ver:
+[
+  {
+    "no": 1,
+    "aski": "1. Tığ",
+    "anahtarKelime": "Ezberlenecek kural / süre / kavram",
+    "hayaliGorsel": "Zihinde canlı canlanacak abartılı görsel sahne..."
+  }
+]`;
+
+    try {
+      const ham = await geminiCagriYap([{ text: prompt }], true, false);
+      const liste = jsonAyikla(ham, false);
+      if (!Array.isArray(liste) || !liste.length) throw new Error("Hafıza askıları oluşturulamadı.");
+
+      // Sabit askı isimlerini garanti altına al
+      const temizListe = liste.slice(0, 20).map((item, idx) => ({
+        no: idx + 1,
+        aski: SABIT_ASKILAR[idx] || item.aski,
+        anahtarKelime: item.anahtarKelime || "",
+        hayaliGorsel: item.hayaliGorsel || ""
+      }));
+
+      aktifAskiSeti = {
+        id: Date.now(),
+        ders,
+        baslik: hedefBaslik,
+        liste: temizListe
+      };
+
+      const kayitlar = JSON.parse(localStorage.getItem("hakimlik_hafiza_askilari") || "[]");
+      kayitlar.unshift(aktifAskiSeti);
+      localStorage.setItem("hakimlik_hafiza_askilari", JSON.stringify(kayitlar.slice(0, 25)));
+
+      gecmisAskiListesiniGuncelle();
+      askiEkranaCiz(aktifAskiSeti);
+      bildirim("🧠 20'li Hafıza Askısı ve hayali görsel sahneler hazır!");
+    } catch (err) {
+      bildirim("❌ Hata: " + err.message);
+    } finally {
+      btn.disabled = false;
+      durum.classList.add("hidden");
+    }
+  };
+
+  function askiEkranaCiz(setObj) {
+    if (!setObj) return;
+    aktifAskiSeti = setObj;
+    document.getElementById("askiSonucAlani").classList.remove("hidden");
+    document.getElementById("btnAskiSesli").classList.remove("hidden");
+    document.getElementById("btnAskiKartYap").classList.remove("hidden");
+    document.getElementById("askiSonucBaslik").textContent = `📌 ${setObj.ders} • ${setObj.baslik}`;
+
+    const grid = document.getElementById("askiKartGrid");
+    grid.innerHTML = setObj.liste.map(x => `
+      <div class="aski-card">
+        <div class="aski-header">
+          <span class="aski-peg">${x.aski}</span>
+          <span class="aski-keyword">🔑 ${x.anahtarKelime}</span>
+        </div>
+        <div class="aski-scene">🎬 ${x.hayaliGorsel}</div>
+      </div>
+    `).join("");
+  }
+
+  function gecmisAskiListesiniGuncelle() {
+    const sel = document.getElementById("askiGecmisSec");
+    if (!sel) return;
+    const kayitlar = JSON.parse(localStorage.getItem("hakimlik_hafiza_askilari") || "[]");
+    sel.innerHTML = "";
+    if (!kayitlar.length) return;
+    kayitlar.forEach((k, idx) => {
+      const o = document.createElement("option");
+      o.value = k.id;
+      o.textContent = `${idx + 1}. ${k.ders} - ${k.baslik}`;
+      sel.appendChild(o);
+    });
+    if (!aktifAskiSeti && kayitlar[0]) askiEkranaCiz(kayitlar[0]);
+  }
+
+  window.kayitliAskiYukle = function() {
+    const id = Number(document.getElementById("askiGecmisSec").value);
+    const kayitlar = JSON.parse(localStorage.getItem("hakimlik_hafiza_askilari") || "[]");
+    const bulunan = kayitlar.find(x => x.id === id);
+    if (bulunan) askiEkranaCiz(bulunan);
+  };
+
+  window.askiListesiniSesliOku = function() {
+    if (!aktifAskiSeti || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const metin = aktifAskiSeti.liste.map(x => `${x.aski}. Anahtar kelime: ${x.anahtarKelime}. Hayali sahne: ${x.hayaliGorsel}`).join(". ");
+    const u = new SpeechSynthesisUtterance(metin);
+    u.lang = "tr-TR";
+    window.speechSynthesis.speak(u);
+    bildirim("🔊 20'li hafıza sahneleri sesli okunuyor...");
+  };
+
+  window.askiListesiniKartaAktar = function() {
+    if (!aktifAskiSeti || typeof db === "undefined" || !db) return;
+    const tx = db.transaction("kartlar", "readwrite");
+    const st = tx.objectStore("kartlar");
+    aktifAskiSeti.liste.forEach(x => {
+      st.add({
+        tur: "TEXT",
+        ders: `${aktifAskiSeti.ders} (Hafıza Askısı)`,
+        on: `🧠 ${x.aski}\n(${aktifAskiSeti.baslik} konusundaki karşılığı nedir?)`,
+        arka: `🔑 ${x.anahtarKelime}\n\n🎬 Hayali Görsel:\n${x.hayaliGorsel}`
+      });
+    });
+    tx.oncomplete = () => bildirim("🃏 20 adet hafıza askısı 03. Bilgi Kartları modülüne eklendi!");
+  };
+})();
+</script><!-- ===================================================================== -->
+<!-- ENTEGRE MODÜL: 📖 GEMİNİ KONUYU ANLAT & BANKADAN SORU ÇÖZ             -->
+<!-- ===================================================================== -->
+<style>
+  .konu-anlatim-kutu {
+    background: #141821; border: 1.5px solid #38BDF8; border-radius: 12px;
+    padding: 16px; margin-top: 12px; font-size: 13.5px; line-height: 1.7;
+    color: #F1F5F9; white-space: pre-wrap; max-height: 52vh; overflow-y: auto;
+  }
+  .banka-aksiyon-bar {
+    background: linear-gradient(135deg, #13253A 0%, #1A2E26 100%);
+    border: 1.5px solid #22C55E; border-radius: 12px; padding: 12px;
+    margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px;
+    align-items: center; justify-content: space-between;
+  }
+</style>
+
+<div id="viewKonuAnlatBanka" class="container hidden">
+  <div class="sub-topbar" style="border-color:#38BDF8;">
+    <strong style="color:#7DD3FC; font-size:15px;">📖 GEMİNİ KONU ANLATIMI & BANKADAN SORU ÇÖZ</strong>
+    <button class="btn btn-primary" onclick="anaMenuyeDon()">Ana Menüye Dön</button>
+  </div>
+
+  <div class="panel-box" style="border-top: 4px solid #38BDF8;">
+    <h3 class="panel-title" style="color:#7DD3FC;">1. Adım: Konuyu Seç, Gemini Anlatsın — Sonra Bankadan Sorularını Çöz</h3>
+    <div class="form-grid" style="margin-bottom:10px;">
+      <div>
+        <label>Ders Seç</label>
+        <select id="kaDersSec" onchange="kaKonuListesiGuncelle()"></select>
+      </div>
+      <div>
+        <label>Konu Seç</label>
+        <select id="kaKonuSec" onchange="kaBankaSayaciGuncelle()"></select>
+      </div>
+    </div>
+    <label>Özel Odak / Madde / Alt Başlık (İsteğe Bağlı)</label>
+    <input type="text" id="kaOzelInput" placeholder="Örn: Tutuklama Süreleri, İdari Yargıda Yürütmenin Durdurulması, Bono..." style="margin-bottom:12px;">
+
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button id="btnKaAnlat" class="btn btn-gemini" style="flex:1; justify-content:center; padding:12px; font-size:13px;" onclick="geminiKonuyuAnlat()">📖 GEMİNİ KONUYU ANLATSIN</button>
+      <button class="btn btn-green" style="flex:1; justify-content:center; padding:12px; font-size:13px;" onclick="bankadanKonuSorusuCoz()">🏦 BANKADAN BU KONUYU ÇÖZ (<span id="kaBankaAdet">0</span> Soru)</button>
+    </div>
+
+    <div id="kaGecmisBar" style="margin-top:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <span style="font-size:11.5px; color:var(--muted);">📚 Kayıtlı Anlatımlar:</span>
+      <select id="kaKayitliSec" style="flex:1; min-width:200px; font-size:12px;" onchange="kayitliAnlatimYukle()"></select>
+    </div>
+  </div>
+
+  <!-- GEMİNİ KONU ANLATIM ALANI -->
+  <div id="kaSonucPanel" class="panel-box hidden" style="border-color:#38BDF8;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <strong id="kaBaslikTxt" style="color:#7DD3FC; font-size:15px;">Konu Özeti</strong>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-teal" style="padding:6px 10px;" onclick="kaSesliDinle()">🔊 Sesli Dinle</button>
+        <button class="btn btn-purple" style="padding:6px 10px;" onclick="kaFeynmanKaydet()">💾 Feynman Defterine At</button>
+      </div>
+    </div>
+
+    <div id="kaAnlatimMetni" class="konu-anlatim-kutu"></div>
+
+    <!-- KONUYU BİTİRDİKTEN SONRA DOĞRUDAN BANKADAN SORU ÇÖZME BARI -->
+    <div class="banka-aksiyon-bar">
+      <div style="font-size:12.5px; color:#DCFCE7;">
+        <b>✅ Konuyu tamamladın mı?</b> Şimdi öğrendiklerini pekiştirmek için bankadaki soruları çöz:
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-green" onclick="bankadanKonuSorusuCoz()">🏦 Bankadan Soruları Çöz (<span id="kaBankaAdetAlt">0</span>)</button>
+        <button class="btn btn-gemini" onclick="anlatilanKonudanYeniSoruUret()">⚡ Bu Konudan Yeni Soru Üret & Çöz</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  window.addEventListener("DOMContentLoaded", () => {
+    // Ana menüye "Konuyu Anlat & Bankadan Çöz" kartı ekle
+    const grid = document.querySelector("#viewHome .grid-menu");
+    if (grid && !document.getElementById("cardKonuAnlatBanka")) {
+      const card = document.createElement("div");
+      card.id = "cardKonuAnlatBanka";
+      card.className = "mod-card ai-card";
+      card.style.borderTopColor = "#38BDF8";
+      card.onclick = konuAnlatBankaModuluAc;
+      card.innerHTML = `
+        <div class="mod-num" style="color:#7DD3FC;">📖 ÖNCE ÖĞREN • SONRA ÇÖZ</div>
+        <div class="mod-title">📖 KONUYU ANLAT & BANKADAN ÇÖZ</div>
+        <div class="mod-desc">Seçtiğin konuyu Gemini mevzuata göre özetlesin; ardından bankadaki ilgili soruları tek tıkla çöz</div>
+      `;
+      grid.insertBefore(card, grid.firstChild);
+    }
+
+    // Ders listesini doldur
+    const dSel = document.getElementById("kaDersSec");
+    if (dSel && typeof DERS_KONU !== "undefined") {
+      Object.keys(DERS_KONU).forEach(d => {
+        const o = document.createElement("option");
+        o.value = d;
+        o.textContent = d;
+        dSel.appendChild(o);
+      });
+      kaKonuListesiGuncelle();
+    }
+
+    // ekranGoster fonksiyonuna görünüm temizliği ekle
+    if (typeof window.ekranGoster === "function") {
+      const origEkran = window.ekranGoster;
+      window.ekranGoster = function(id) {
+        const el = document.getElementById("viewKonuAnlatBanka");
+        if (el) el.classList.add("hidden");
+        origEkran(id);
+      };
+    }
+
+    kaKayitliListeyiGuncelle();
+  });
+
+  window.konuAnlatBankaModuluAc = function() {
+    ekranGoster("viewKonuAnlatBanka");
+    document.getElementById("viewKonuAnlatBanka").classList.remove("hidden");
+    kaBankaSayaciGuncelle();
+    kaKayitliListeyiGuncelle();
+  };
+
+  window.kaKonuListesiGuncelle = function() {
+    const d = document.getElementById("kaDersSec").value;
+    const kSel = document.getElementById("kaKonuSec");
+    kSel.innerHTML = "";
+    (DERS_KONU[d] || []).forEach(k => {
+      const o = document.createElement("option");
+      o.value = k;
+      o.textContent = k;
+      kSel.appendChild(o);
+    });
+    kaBankaSayaciGuncelle();
+  };
+
+  function bankaSorulariniBul(ders, konu, ozel = "") {
+    return new Promise(resolve => {
+      if (typeof db === "undefined" || !db) return resolve([]);
+      db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = e => {
+        const tum = e.target.result.filter(s => !s.gizli);
+        const arananKonu = konu.toLowerCase();
+        const arananOzel = ozel.toLowerCase();
+
+        // 1. Öncelik: Hem ders hem konu eşleşen sorular
+        let eslesen = tum.filter(s => {
+          const sDers = (s.ders || "").toLowerCase();
+          const sKonu = (s.konu || "").toLowerCase();
+          const sMetin = (s.soruMetni || s.not || "").toLowerCase();
+          const dersUygun = sDers === ders.toLowerCase() || sDers.includes(ders.split("(")[0].trim().toLowerCase());
+          const konuUygun = sKonu.includes(arananKonu) || (arananOzel && (sKonu.includes(arananOzel) || sMetin.includes(arananOzel)));
+          return dersUygun && konuUygun;
+        });
+
+        // 2. Konu bazlı soru azsa aynı dersin bankadaki diğer sorularını da dahil et
+        if (eslesen.length === 0) {
+          eslesen = tum.filter(s => (s.ders || "").toLowerCase() === ders.toLowerCase());
+        }
+        resolve(eslesen);
+      };
+    });
+  }
+
+  window.kaBankaSayaciGuncelle = async function() {
+    const ders = document.getElementById("kaDersSec")?.value || "";
+    const konu = document.getElementById("kaKonuSec")?.value || "";
+    const ozel = document.getElementById("kaOzelInput")?.value.trim() || "";
+    const sorular = await bankaSorulariniBul(ders, konu, ozel);
+    const el1 = document.getElementById("kaBankaAdet");
+    const el2 = document.getElementById("kaBankaAdetAlt");
+    if (el1) el1.textContent = sorular.length;
+    if (el2) el2.textContent = sorular.length;
+  };
+
+  window.geminiKonuyuAnlat = async function() {
+    const ders = document.getElementById("kaDersSec").value;
+    const konu = document.getElementById("kaKonuSec").value;
+    const ozel = document.getElementById("kaOzelInput").value.trim();
+    const hedefKonu = ozel ? `${konu} - ${ozel}` : konu;
+
+    const btn = document.getElementById("btnKaAnlat");
+    const panel = document.getElementById("kaSonucPanel");
+    const metinBox = document.getElementById("kaAnlatimMetni");
+
+    btn.disabled = true;
+    btn.textContent = "⏳ Gemini Konuyu Hazırlıyor...";
+    panel.classList.remove("hidden");
+    document.getElementById("kaBaslikTxt").textContent = `📖 ${ders} • ${hedefKonu}`;
+    metinBox.textContent = "⏳ Gemini yürürlükteki mevzuata göre sınav odaklı ders notunu hazırlıyor...";
+
+    const prompt = `Sen Türkiye Hakimlik Sınavı (Adli ve İdari Yargı) uzman hukuk hocasısın.
+Ders: "${ders}"
+Konu: "${hedefKonu}"
+
+GÖREVİN: Öğrencinin birazdan bu konudan test soruları çözeceğini bilerek, konuyu ÖSYM sınav mantığına uygun, akılda kalıcı ve eksiksiz biçimde anlat.
+Anlatımını şu 5 net başlık altında düzenle:
+1. 📌 TEMEL KAVRAM VE YASAL DAYANAK (İlgili kanun ve madde numaraları)
+2. ⏱️ KRİTİK SÜRELER, SAYILAR VE YETKİLİ MERCİLER (Sınavda en çok sorulan rakamlar)
+3. ⚖️ TEMEL ŞARTLAR VE İSTİSNALAR (Madde madde net kurallar)
+4. ⚠️ ÖSYM'NİN EN SIK KURDUĞU SINAV TUZAKLARI (Yanıltıcı ifadeler)
+5. 🎯 HIZLI HAP ÖZET (Soru çözerken hatırlanacak 5 altın cümle)
+${typeof SIFIR_HALUSINASYON_KURALI !== "undefined" ? SIFIR_HALUSINASYON_KURALI : ""}${typeof getAiHafizaPromptEki === "function" ? getAiHafizaPromptEki() : ""}`;
+
+    try {
+      const anlatim = await geminiCagriYap([{ text: prompt }], false, true);
+      metinBox.textContent = anlatim;
+
+      // Kalıcı hafızaya kaydet
+      const kayitlar = JSON.parse(localStorage.getItem("hakimlik_konu_anlatimlari") || "[]");
+      kayitlar.unshift({ id: Date.now(), ders, konu, ozel, baslik: `${ders} - ${hedefKonu}`, metin: anlatim });
+      localStorage.setItem("hakimlik_konu_anlatimlari", JSON.stringify(kayitlar.slice(0, 30)));
+      kaKayitliListeyiGuncelle();
+      await kaBankaSayaciGuncelle();
+      bildirim("📖 Konu anlatımı hazır! Şimdi aşağıdaki butondan bankadaki soruları çözebilirsiniz.");
+    } catch (err) {
+      metinBox.textContent = "❌ Hata: " + err.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "📖 GEMİNİ KONUYU ANLATSIN";
+    }
+  };
+
+  window.bankadanKonuSorusuCoz = async function() {
+    const ders = document.getElementById("kaDersSec").value;
+    const konu = document.getElementById("kaKonuSec").value;
+    const ozel = document.getElementById("kaOzelInput").value.trim();
+    const sorular = await bankaSorulariniBul(ders, konu, ozel);
+
+    if (!sorular.length) {
+      bildirim("⚠️ Bankada bu konuya ait henüz soru yok. Gemini ile hemen üretiliyor...");
+      anlatilanKonudanYeniSoruUret();
+      return;
+    }
+
+    bildirim(`🏦 Bankadan "${ders}" konusuna ait ${sorular.length} soru açıldı!`);
+    belirliIdlerleSoruModuluAc(sorular.map(s => s.id), `🏦 Banka: ${ozel || konu} (${sorular.length} Soru)`);
+  };
+
+  window.anlatilanKonudanYeniSoruUret = function() {
+    const ders = document.getElementById("kaDersSec").value;
+    const konu = document.getElementById("kaKonuSec").value;
+    const ozel = document.getElementById("kaOzelInput").value.trim();
+    const hedefKonu = ozel ? `${konu} - ${ozel}` : konu;
+
+    if (typeof aiSorulariUretVeKaydet === "function") {
+      const prompt = `Sen Türkiye Hakimlik Sınavı uzman soru yazarısın.
+"${ders}" dersi "${hedefKonu}" konusunda ÖSYM formatında 5 şıklı (A, B, C, D, E) özgün test soruları üret.
+Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
+[{"tip": "TEST", "zorluk": "Orta", "soru": "Soru metni...", "secenekler": {"A": "...", "B": "...", "C": "...", "D": "...", "E": "..."}, "dogruCevap": "C", "aciklama": "İlgili kanun maddesi ve doğru cevabın gerekçesi..."}]`;
+      aiSorulariUretVeKaydet(prompt, ders, hedefKonu, true);
+    }
+  };
+
+  function kaKayitliListeyiGuncelle() {
+    const sel = document.getElementById("kaKayitliSec");
+    if (!sel) return;
+    const kayitlar = JSON.parse(localStorage.getItem("hakimlik_konu_anlatimlari") || "[]");
+    sel.innerHTML = `<option value="">-- Önceki Konu Anlatımlarını Aç (${kayitlar.length}) --</option>`;
+    kayitlar.forEach(k => {
+      const o = document.createElement("option");
+      o.value = k.id;
+      o.textContent = k.baslik;
+      sel.appendChild(o);
+    });
+  }
+
+  window.kayitliAnlatimYukle = function() {
+    const id = Number(document.getElementById("kaKayitliSec").value);
+    if (!id) return;
+    const kayitlar = JSON.parse(localStorage.getItem("hakimlik_konu_anlatimlari") || "[]");
+    const bul = kayitlar.find(x => x.id === id);
+    if (!bul) return;
+    document.getElementById("kaDersSec").value = bul.ders;
+    kaKonuListesiGuncelle();
+    document.getElementById("kaKonuSec").value = bul.konu;
+    document.getElementById("kaOzelInput").value = bul.ozel || "";
+    document.getElementById("kaBaslikTxt").textContent = `📖 ${bul.baslik}`;
+    document.getElementById("kaAnlatimMetni").textContent = bul.metin;
+    document.getElementById("kaSonucPanel").classList.remove("hidden");
+    kaBankaSayaciGuncelle();
+  };
+
+  window.kaSesliDinle = function() {
+    const metin = document.getElementById("kaAnlatimMetni").textContent.trim();
+    if (!metin || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(metin);
+    u.lang = "tr-TR";
+    window.speechSynthesis.speak(u);
+    bildirim("🔊 Konu anlatımı sesli okunuyor...");
+  };
+
+  window.kaFeynmanKaydet = function() {
+    const baslik = document.getElementById("kaBaslikTxt").textContent.replace("📖 ", "").trim();
+    const metin = document.getElementById("kaAnlatimMetni").textContent.trim();
+    const ders = document.getElementById("kaDersSec").value;
+    if (!metin) return;
+    const liste = JSON.parse(localStorage.getItem("hakimlik_feynman") || "[]");
+    liste.unshift({ id: Date.now(), ders, baslik, metin: metin.slice(0, 600), kutu: 1 });
+    localStorage.setItem("hakimlik_feynman", JSON.stringify(liste));
+    bildirim("💾 Konu özeti Feynman & Leitner Kutu 1'e aktarıldı!");
+  };
+})();
+</script><!-- ===================================================================== -->
+<!-- GÜNCELLEME: MATEMATİK KALDIRMA + AYRINTILI ALT KONULAR + SORU SAYACI  -->
+<!-- ===================================================================== -->
+<style>
+  .altkonu-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px; margin-top: 12px;
+  }
+  .altkonu-card {
+    background: #141821; border: 1.5px solid #2E3648; border-radius: 11px;
+    padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  }
+  .altkonu-card.has-q {
+    border-color: #22C55E; background: linear-gradient(145deg, #141821 0%, #13241B 100%);
+  }
+  .altkonu-title {
+    font-size: 13px; font-weight: 800; color: #F8FAFC; line-height: 1.4;
+  }
+  .altkonu-stats {
+    display: flex; gap: 6px; flex-wrap: wrap; font-size: 11px;
+  }
+</style>
+
+<!-- ALT KONU BAZLI HAZIR / ÜRETİLMİŞ SORU SAYACI VE ÇÖZÜM MERKEZİ -->
+<div id="viewAltKonuBanka" class="container hidden">
+  <div class="sub-topbar" style="border-color:#22C55E;">
+    <strong style="color:#86EFAC; font-size:15px;">📊 ALT KONU BAZLI HAZIR / ÜRETİLMİŞ SORU BANKASI</strong>
+    <button class="btn btn-primary" onclick="anaMenuyeDon()">Ana Menüye Dön</button>
+  </div>
+
+  <div class="panel-box" style="border-top: 4px solid #22C55E;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:10px; flex-wrap:wrap;">
+      <div style="flex:1; min-width:220px;">
+        <label>Ders Seçin (Alt Konulardaki Hazır Soru Sayıları Listelenir)</label>
+        <select id="akBankaDersSec" onchange="altKonuKartlariniListele()"></select>
+      </div>
+      <div id="akDersToplamOzet" class="badge bg-green" style="padding:10px 14px; font-size:12.5px;">
+        Toplam: 0 Hazır Soru
+      </div>
+    </div>
+    <div id="altKonuKartListesi" class="altkonu-grid"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // 1. MATEMATİĞİ ÇIKAR VE TÜM DERSLERİN AYRINTILI ALT KONULARINI TANIMLA
+  const AYRINTILI_DERS_KONU = {
+    "Türkçe": [
+      "Sözcükte Anlam ve Söz Sanatları",
+      "Cümlede Anlam ve Cümle Yorumu",
+      "Paragrafta Ana Düşünce ve Yardımcı Düşünceler",
+      "Paragraf Yapısı (Akışı Bozan, Yer Değiştirme, Tamamlama)",
+      "Ses Bilgisi (Ünlü-Ünsüz Olayları)",
+      "Yazım Kuralları (Büyük Harfler, Bitişik-Ayrı Yazım)",
+      "Noktalama İşaretleri",
+      "Sözcükte Yapı (Kök, Ek, Yapım-Çekim Ekleri)",
+      "Sözcük Türleri (İsim, Sıfat, Zamir, Zarf, Edat, Bağlaç, Fiil)",
+      "Fiilde Çatı ve Fiilimsiler",
+      "Cümlenin Ögeleri ve Cümle Türleri",
+      "Anlatım Bozuklukları (Anlamsal ve Yapısal)"
+    ],
+    "Türk Kültür ve Medeniyetleri": [
+      "İslamiyet Öncesi Türk Devletlerinde Devlet Yönetimi ve Kurultay",
+      "İslamiyet Öncesi Türklerde Ordu, Hukuk (Töre) ve Sosyal Hayat",
+      "İslamiyet Öncesi Türklerde Din, İnanış, Yazı ve Sanat",
+      "İlk Türk-İslam Devletlerinde (Karahanlı, Gazneli, Büyük Selçuklu) Yönetim",
+      "Türk-İslam Devletlerinde Toprak Sistemi (İkta), Ekonomi ve Ordu",
+      "Türk-İslam Devletlerinde Bilim, Edebiyat ve Mimari",
+      "Osmanlı Merkez Teşkilatı (Padişah, Divan-ı Hümayun, Saray)",
+      "Osmanlı Taşra Teşkilatı (Eyalet, Sancak, Kaza, Tımar Sistemi)",
+      "Osmanlı Askeri Teşkilatı (Kapıkulu ve Eyalet Askerleri)",
+      "Osmanlı Hukuk Sistemi (Şer'i ve Örfi Hukuk, Kadılık, İlmiye)",
+      "Osmanlı Ekonomi, Maliye, Lonca ve Vakıf Sistemi",
+      "Osmanlı Kültür, Eğitim (Medrese, Enderun), Bilim ve Sanat"
+    ],
+    "Atatürk İlkeleri ve İnkılap Tarihi": [
+      "20. Yüzyıl Başlarında Osmanlı Devleti, Fikir Akımları ve Meşrutiyet",
+      "Trablusgarp Savaşı ve Balkan Savaşları (I. ve II. Balkan)",
+      "I. Dünya Savaşı, Cepheler ve Gizli Antlaşmalar",
+      "Mondros Ateşkes Antlaşması, İşgaller ve Cemiyetler",
+      "Kurtuluş Savaşı Hazırlık Dönemi (Havza, Amasya, Erzurum, Sivas)",
+      "Amasya Görüşmeleri, Son Osmanlı Mebusan Meclisi ve Misak-ı Milli",
+      "I. TBMM Dönemi, Ayaklanmalar ve Sevr Antlaşması",
+      "Kurtuluş Savaşı Muharebeler Dönemi (Doğu, Güney, Batı Cepheleri)",
+      "Mudanya Ateşkes Antlaşması ve Saltanatın Kaldırılması",
+      "Lozan Barış Antlaşması ve Çözümlenen/Ertelenen Sorunlar",
+      "Atatürk İlkeleri (Cumhuriyetçilik, Milliyetçilik, Halkçılık, Devletçilik, Laiklik, İnkılapçılık)",
+      "Siyasi, Hukuk, Eğitim, Kültür ve Ekonomi Alanındaki İnkılaplar",
+      "Atatürk Dönemi Türk Dış Politikası (Musul, Boğazlar, Hatay, Balkan/Sadabat Paktları)"
+    ],
+    "Temel Yurttaşlık Bilgisi": [
+      "Sosyal Düzen Kuralları ve Hukuk Kurallarının Özellikleri",
+      "Hukukun Kaynakları (Yazılı, Yazısız ve Yardımcı Kaynaklar)",
+      "Hukuk Kurallarının Yaptırımları (Ceza, Cebri İcra, Tazminat, Hükümsüzlük, İptal)",
+      "Hukukun Dalları (Kamu Hukuku - Özel Hukuk - Karma Hukuk)",
+      "Hukuk Kurallarının Uygulanması (Yer, Zaman ve Anlam Bakımından)",
+      "Hak Kavramı, Türleri, Kazanılması, Kullanılması ve Korunması",
+      "Kişilik Kavramı, Fiil Ehliyeti ve Hısımlık",
+      "Devlet Şekilleri, Hükümet Sistemleri ve Demokrasi Türleri"
+    ],
+    "Anayasa Hukuku": [
+      "Anayasa Kavramı, Kurucu İktidar ve Anayasa Türleri",
+      "Osmanlı-Türk Anayasal Gelişmeleri (1808 Sened-i İttifak - 1961 Anayasası)",
+      "1982 Anayasası'nın Başlangıç İlkeleri ve Değiştirilemez Hükümleri",
+      "Temel Hak ve Hürriyetlerin Sınırlanması, Durdurulması ve Kötüye Kullanılmaması",
+      "Kişi Hakları, Sosyal-Ekonomik Haklar ve Siyasi Haklar",
+      "Yasama Organı: TBMM Seçimleri, Milletvekilliği, Dokunulmazlık ve Düşme",
+      "TBMM'nin Görev ve Yetkileri, Kanunların Yapılması ve Bütçe",
+      "TBMM Bilgi Edinme ve Denetim Yolları (Meclis Araştırması, Genel Görüşme, Soru, Meclis Soruşturması)",
+      "Yürütme Organı: Cumhurbaşkanının Seçimi, Görevleri, Kararnameleri ve Sorumluluğu",
+      "Olağanüstü Hal (OHAL) Yönetimi ve OHAL Cumhurbaşkanlığı Kararnameleri",
+      "Yargı Organı: Mahkemelerin Bağımsızlığı, HSK ve Yüksek Mahkemeler",
+      "Anayasa Mahkemesi: Kuruluşu, Norm Denetimi (İptal/İtiraz) ve Bireysel Başvuru"
+    ],
+    "İdare Hukuku": [
+      "İdare Hukukunun Özellikleri, Kaynakları ve Temel İlkeleri (Merkezden/Yerinden Yönetim)",
+      "Merkezi İdare: Başkent Teşkilatı (Cumhurbaşkanı, Bakanlıklar, Yardımcı Kuruluşlar)",
+      "Merkezi İdare: Taşra Teşkilatı (İl Genel İdaresi, İlçe İdaresi)",
+      "Yerel Yönetimler (İl Özel İdaresi, Belediye, Büyükşehir Belediyesi, Köy)",
+      "Hizmet Yerinden Yönetim Kuruluşları, Düzenleyici-Denetleyici Kurumlar ve Meslek Kuruluşları",
+      "İdari İşlemler: Özellikleri, Unsurları (Yetki, Şekil, Sebep, Konu, Maksat)",
+      "İdari İşlemlerin Sona Ermesi (İptal, Geri Alma, Kaldırma, Değiştirme)",
+      "İdari Sözleşmeler (İmtiyaz, İltizam, Kamu İstikrazı, İdari Hizmet Sözleşmeleri)",
+      "Kamu Görevlileri: 657 Sayılı Kanun, Memurluğa Giriş, Ödevler, Yasaklar ve Disiplin Cezaları",
+      "Kamu Malları ve İdarenin Mal Edinme Yöntemleri (Kamulaştırma, İstimval, Geçici İşgal)",
+      "Kolluk Faaliyetleri (İdari Kolluk - Adli Kolluk Ayrımı ve Kolluk Makamları)",
+      "İdarenin Mali Sorumluluğu (Kusurlu Sorumluluk / Hizmet Kusuru ve Kusursuz Sorumluluk)"
+    ],
+    "İdarî Yargılama Usulü": [
+      "İdari Yargı Teşkilatı: Danıştay, Bölge İdare Mahkemeleri, İdare ve Vergi Mahkemeleri",
+      "İdari Yargıda Görev ve Yetki Kuralları (Uyuşmazlık Mahkemesi)",
+      "İptal Davası ve Tam Yargı Davası (Şartları, Farkları ve Birlikte Açılması)",
+      "İdari Davalarda Dava Açma Süreleri (Genel ve Özel Süreler, Üst Makama Başvuru)",
+      "Dilekçeler Üzerine İlk İnceleme (2577 Sayılı İYUK m.14-15)",
+      "Yürütmenin Durdurulması (Şartları, Karar Merci ve İtiraz Usulü)",
+      "Duruşma, Delillerin Tespiti, Dosyaların İncelenmesi ve Karar",
+      "Kanun Yolları: İstinaf ve Temyiz",
+      "Kanun Yararına Temyiz ve Yargılamanın Yenilenmesi",
+      "İdari Yargı Kararlarının Uygulanması ve Uygulanmamasının Sonuçları"
+    ],
+    "Hukuk Yargılama Usulü (HMK)": [
+      "Mahkemelerin Görevi (Asliye Hukuk, Sulh Hukuk) ve Yargı Yolu",
+      "Yetki Kuralları (Genel Yetki, Özel Yetki, Kesin Yetki, Yetki Sözleşmesi)",
+      "Hakimin Yasaklılığı, Reddi ve Hukuki Sorumluluğu",
+      "Dava Şartları ve İlk İtirazlar",
+      "Dava Çeşitleri (Eda, Tespit, İnşai, Belirsiz Alacak, Kısmi Dava, Terditli Dava)",
+      "Dilekçeler Aşaması (Dava Dilekçesi, Cevap, Cevaba Cevap, İkinci Cevap) ve İddia-Savunmanın Genişletilmesi Yasağı",
+      "Ön İnceleme Aşaması ve Tahkikat",
+      "İspat Hukuku ve Deliller (Kesin Deliller: İkrar, Senet, Yemin; Takdiri Deliller: Tanık, Bilirkişi, Keşif)",
+      "Davaya Son Veren Taraf İşlemleri (Feragat, Kabul, Sulh) ve Islah",
+      "Geçici Hukuki Korumalar (İhtiyati Tedbir ve Delil Tespiti)",
+      "Basit Yargılama Usulü ve Yazılı Yargılama Usulü Farkları",
+      "Kanun Yolları: İstinaf, Temyiz ve Yargılamanın İadesi"
+    ],
+    "Medeni Hukuk": [
+      "Başlangıç Hükümleri: Dürüstlük Kuralı, İyiniyet, Hakimin Takdir Yetkisi ve İspat Yükü",
+      "Kişiler Hukuku: Gerçek Kişilik, Ehliyetler (Hak ve Fiil Ehliyeti), Kişiliğin Korunması",
+      "Yerleşim Yeri, Hısımlık ve Kişisel Durum Sicilleri",
+      "Tüzel Kişiler: Dernekler ve Vakıflar",
+      "Aile Hukuku: Nişanlanma ve Evlenmenin Şartları, Hükümsüzlüğü",
+      "Boşanma Sebepleri, Boşanmanın Mali Sonuçları ve Velayet",
+      "Mal Rejimleri (Edinilmiş Mallara Katılma Rejimi)",
+      "Soybağı, Evlat Edinme ve Nafaka Yükümlülüğü",
+      "Vesayet Hukuku (Vasi Atanması, Vesayet Organları)",
+      "Miras Hukuku: Yasal Mirasçılar ve Saklı Paylı Mirasçılar (Tenkis)",
+      "Ölüme Bağlı Tasarruflar (Vasiyetname ve Miras Sözleşmesi)",
+      "Mirasın Geçmesi, Reddi, Resmi Tasfiye ve Mirasın Paylaşılması",
+      "Eşya Hukuku: Zilyetlik ve Tapu Sicili İlkeleri",
+      "Mülkiyet Hakkı (Paylı Mülkiyet, Elbirliği Mülkiyeti, Taşınmaz Mülkiyeti)",
+      "Sınırlı Ayni Haklar (İrtifak Hakları, Taşınmaz Yükü, Rehin Hakları)"
+    ],
+    "Borçlar Hukuku (TBK)": [
+      "Sözleşmenin Kurulması (Öneri, Kabul, İlan Yoluyla Ödül Sözü Verme)",
+      "İrade Bozuklukları (Yanılma, Aldatma, Korkutma) ve Aşırı Yararlanma (Gabin)",
+      "Sözleşmelerde Şekil Şartları, Muvazaa ve Genel İşlem Koşulları",
+      "Temsil (Yetkili Temsil, Yetkisiz Temsil)",
+      "Haksız Fiil Sorumluluğu (Kusur Sorumluluğu ve Kusursuz Sorumluluk Halleri)",
+      "Sebepsiz Zenginleşme (Şartları, Kapsamı ve Zamanaşımı)",
+      "Borçların İfası (İfa Yeri, İfa Zamanı, Kısmi İfa, Ödeme Sırası)",
+      "Borcun İfa Edilmemesi (Borçlunun Temerrüdü ve Alacaklının Temerrüdü)",
+      "Teselsül (Müteselsil Borçluluk ve Alacaklılık), Koşullar, Bağlanma ve Cayma Parası, Ceza Koşulu",
+      "Alacağın Devri (Temliki) ve Borcun Üstlenilmesi",
+      "Borcu Sona Erdiren Sebepler (İbra, Yenileme, Birleşme, İfa İmkansızlığı, Takas, Zamanaşımı)",
+      "Özel Borç İlişkileri: Satış, Mal Değişimi ve Bağışlama Sözleşmeleri",
+      "Özel Borç İlişkileri: Kira Sözleşmesi (Konut ve Çatılı İşyeri Kiraları)",
+      "Özel Borç İlişkileri: Eser, Vekalet, Kefalet ve Ödünç Sözleşmeleri"
+    ],
+    "Ticaret Hukuku (TTK)": [
+      "Ticari İşletme Kavramı, Unsurları, Devri ve Rehni",
+      "Tacir Sıfatı, Tacir Olmanın Hükümleri ve Esnaf Ayrımı",
+      "Ticari İş, Ticari Hükümler, Ticari Yargı ve Ticari Defterler",
+      "Ticaret Sicili, Ticaret Unvanı, İşletme Adı ve Marka",
+      "Haksız Rekabet ve Cari Hesap Sözleşmesi",
+      "Tacir Yardımcıları (Ticari Temsilci, Ticari Vekil, Pazarlamacı, Acente, Simsar)",
+      "Şirketler Hukuku Genel Hükümler ve Adi Şirket",
+      "Kollektif Şirket ve Komandit Şirket",
+      "Anonim Şirket: Kuruluş, Genel Kurul, Yönetim Kurulu ve Denetim",
+      "Anonim Şirkette Pay Sahipliği Hakları, Sermaye Artırımı/Azaltımı ve Sona Erme",
+      "Limited Şirket: Kuruluş, Ortakların Hak ve Borçları, Müdürler ve Genel Kurul",
+      "Kıymetli Evrak Hukuku Genel Hükümler (Nama, Emre, Hamiline Yazılı Senetler)",
+      "Kambiyo Senetleri: Poliçe (Şekil Şartları, Ciro, Kabul, Aval, Başvuru Hakkı)",
+      "Kambiyo Senetleri: Bono ve Çek (İbraz Süreleri, Karşılıksız Çek, Zamanaşımı)"
+    ],
+    "İcra ve İflas Hukuku (İİK)": [
+      "İcra Teşkilatı (İcra Dairesi, İcra Mahkemesi) ve Şikayet Yolu",
+      "İcra Harç ve Giderleri, Süreler, Tebligat, Tatil ve Talikler",
+      "İlamsız İcra: Genel Haciz Yoluyla Takip ve Ödeme Emrine İtiraz",
+      "İtirazın İptali Davası ve İtirazın Kaldırılması (Kesin ve Geçici Kaldırma)",
+      "Menfi Tespit ve İstirdat Davaları",
+      "Haciz Aşaması: Haczedilmezlik, İstihkak Davaları ve Hacze İştirak",
+      "Paraya Çevirme (Satış), Sıra Cetveli ve Aciz Vesikası",
+      "İlamlı İcra ve İcranın Geri Bırakılması",
+      "Kambiyo Senetlerine Özgü Haciz Yoluyla Takip",
+      "Kiralanan Taşınmazların İlamsız İcra Yoluyla Tahliyesi",
+      "Rehnin Paraya Çevrilmesi Yoluyla Takip ve İhtiyati Haciz",
+      "İflas Hukuku: İflas Sebepleri, Doğrudan ve Takipli İflas Yolları",
+      "İflasın Hukuki Sonuçları, İflas Masası ve İflasın Tasfiyesi",
+      "Konkordato (Adi Konkordato, İflastan Sonra Konkordato) ve Tasarrufun İptali Davası"
+    ],
+    "Ceza Hukuku (TCK)": [
+      "Ceza Hukukuna Hakim İlkeler (Kanunilik, Kıyas Yasağı, Kusur İlkesi)",
+      "Ceza Kanununun Zaman, Yer ve Kişi Bakımından Uygulanması, Suçluların İadesi",
+      "Suçun Yapısal Unsurları: Maddi Unsur (Fiil, Netice, Nedensellik Bağı)",
+      "Suçun Yapısal Unsurları: Manevi Unsur (Kast, Olası Kast, Bilinçli/Bilinçsiz Taksir)",
+      "Hukuka Aykırılık Unsuru ve Hukuka Uygunluk Nedenleri (Meşru Savunma, Hakkın Kullanılması vb.)",
+      "Kusurluluğu Etkileyen Haller (Zorunluluk Hali, Hata, Yaş Küçüklüğü, Akıl Hastalığı)",
+      "Suça Teşebbüs (İcra Hareketleri, Gönüllü Vazgeçme)",
+      "Suça İştirak (Faillik, Azmettirme, Yardım Etme, Bağlılık Kuralı)",
+      "Suçların İçtimaı (Bileşik Suç, Zincirleme Suç, Fikri İçtima)",
+      "Yaptırımlar (Hapis ve Adli Para Cezası, Güvenlik Tedbirleri, Tekerrür, Erteleme)",
+      "Dava ve Ceza İlişkisini Düşüren Nedenler (Zamanaşımı, Af, Şikayetten Vazgeçme, Önödeme)",
+      "Kişilere Karşı Suçlar (Hayata, Vücut Dokunulmazlığına, Hürriyete, Şerefe ve Malvarlığına Karşı Suçlar)"
+    ],
+    "Ceza Muhakemesi Hukuku (CMK)": [
+      "Ceza Muhakemesine Hakim İlkeler ve Muhakeme Şartları",
+      "Görev ve Yetki Kuralları, Bağlantılı Davalar ve Hakimin Reddi",
+      "Muhakeme Süjeleri: Hakim, Cumhuriyet Savcısı, Şüpheli/Sanık, Müdafi ve Mağdur",
+      "İspat, Deliller, Delil Yasakları ve İfade/Sorgu Usulü",
+      "Koruma Tedbirleri: Yakalama ve Gözaltı",
+      "Koruma Tedbirleri: Tutuklama ve Adli Kontrol (Süreler ve İtiraz)",
+      "Koruma Tedbirleri: Arama ve Elkoyma",
+      "Koruma Tedbirleri: İletişimin Denetlenmesi, Gizli Soruşturmacı ve Teknik Takip",
+      "Soruşturma Evresi: Kamu Davasının Açılması, İddianame ve Kovuşturmaya Yer Olmadığı Kararı (KYOK)",
+      "Uzlaştırma ve Kamu Davasının Açılmasının Ertelenmesi (KDAE)",
+      "Kovuşturma Evresi: Duruşma, Hükmün Açıklanmasının Geri Bırakılması (HAGB) ve Hüküm",
+      "Özel Yargılama Usulleri (Seri Muhakeme ve Basit Yargılama Usulü)",
+      "Kanun Yolları: İtiraz, İstinaf, Temyiz ve Olağanüstü Kanun Yolları"
+    ],
+    "Milletlerarası Hukuk / MÖHUK": [
+      "Milletlerarası Hukukun Kaynakları ve Milletlerarası Andlaşmaların Onaylanması",
+      "Devletlerin Tanınması, Halefiyeti ve Yetki Alanları (Kara, Deniz, Hava)",
+      "Diplomatik Temsilcilikler, Konsolosluklar ve Milletlerarası Örgütler (BM, AB, AK)",
+      "MÖHUK Genel Hükümler: Vasıflandırma, Atıf (Renvoi) ve Kamu Düzeni Müdahalesi",
+      "Ehliyet, Aile Hukuku ve Miras Hukukuna İlişkin Kanunlar İhtilafı Kuralları",
+      "Eşya Hukuku, Sözleşmeler ve Haksız Fiillere Uygulanacak Hukuk",
+      "Milletlerarası Usul Hukuku: Türk Mahkemelerinin Milletlerarası Yetkisi ve Teminat",
+      "Yabancı Mahkeme ve Hakem Kararlarının Tanınması ve Tenfizi",
+      "Türk Vatandaşlık Hukuku (Kazanılması, Kaybı) ve Yabancılar Hukuku"
+    ]
+  };
+
+  // Global DERS_KONU nesnesini güncelle (Matematiği tamamen çıkar)
+  if (typeof DERS_KONU !== "undefined") {
+    Object.keys(DERS_KONU).forEach(k => delete DERS_KONU[k]);
+    Object.assign(DERS_KONU, AYRINTILI_DERS_KONU);
+  }
+
+  // Tüm ders seçim kutularından Matematiği sil ve ayrıntılı listeyi doldur
+  function tumDersSelectleriniYenile() {
+    const dersSelectIds = [
+      "anDers", "cropDers", "pdfDersSec", "soruDersFiltre", "feynDers",
+      "topluYukleDers", "aiKonuDers", "dyDersSec", "shDersSec",
+      "askiDersSec", "kaDersSec", "akBankaDersSec"
+    ];
+
+    dersSelectIds.forEach(id => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const onceki = sel.value;
+      const ilkSecenek = id === "soruDersFiltre" ? sel.options[0] : null;
+      sel.innerHTML = "";
+      if (ilkSecenek) sel.appendChild(ilkSecenek);
+
+      Object.keys(AYRINTILI_DERS_KONU).forEach(d => {
+        const o = document.createElement("option");
+        o.value = d;
+        o.textContent = d;
+        sel.appendChild(o);
+      });
+
+      if (onceki && AYRINTILI_DERS_KONU[onceki]) sel.value = onceki;
+    });
+
+    if (typeof konulariGuncelle === "function") konulariGuncelle();
+    if (typeof aiKonuListesiGuncelle === "function") aiKonuListesiGuncelle();
+    if (typeof askiKonuGuncelle === "function") askiKonuGuncelle();
+    if (typeof kaKonuListesiGuncelle === "function") kaKonuListesiGuncelle();
+    tumAltKonuSelectlerineSayacYaz();
+  }
+
+  // Veritabanındaki soruları ders ve alt konuya göre eşleştirme motoru
+  function getDbSorular() {
+    return new Promise(resolve => {
+      if (typeof db === "undefined" || !db) return resolve([]);
+      db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = e => {
+        resolve((e.target.result || []).filter(s => !s.gizli));
+      };
+    });
+  }
+
+  function altKonuSorulariniSuz(tumSorular, ders, altKonu) {
+    const dLow = (ders || "").toLowerCase();
+    const dKisa = dLow.split("(")[0].trim();
+    const kLow = (altKonu || "").toLowerCase();
+    const kAnahtar = kLow.split(":")[0].split("(")[0].trim();
+
+    return tumSorular.filter(s => {
+      const sDers = (s.ders || "").toLowerCase();
+      const sKonu = (s.konu || "").toLowerCase();
+      const sMetin = (s.soruMetni || s.not || "").toLowerCase();
+
+      const dersEslesir = sDers === dLow || (dKisa.length > 3 && sDers.includes(dKisa));
+      if (!dersEslesir) return false;
+
+      return sKonu === kLow ||
+             sKonu.includes(kLow) ||
+             (kAnahtar.length > 4 && (sKonu.includes(kAnahtar) || sMetin.includes(kAnahtar)));
+    });
+  }
+
+  // Tüm alt konu dropdown seçeneklerinin yanına (X Soru) bilgisini yazar
+  window.tumAltKonuSelectlerineSayacYaz = async function() {
+    const tumSorular = await getDbSorular();
+    const eslesmeler = [
+      { dersId: "aiKonuDers", konuId: "aiKonuSec" },
+      { dersId: "kaDersSec", konuId: "kaKonuSec" },
+      { dersId: "askiDersSec", konuId: "askiKonuSec" },
+      { dersId: "anDers", konuId: "anKonu" }
+    ];
+
+    eslesmeler.forEach(({ dersId, konuId }) => {
+      const dSel = document.getElementById(dersId);
+      const kSel = document.getElementById(konuId);
+      if (!dSel || !kSel) return;
+      const ders = dSel.value;
+      Array.from(kSel.options).forEach(opt => {
+        const safKonu = opt.value;
+        const adet = altKonuSorulariniSuz(tumSorular, ders, safKonu).length;
+        opt.textContent = adet > 0 ? `${safKonu} (${adet} Hazır Soru)` : `${safKonu} (0 Soru)`;
+      });
+    });
+  };
+
+  // Konu listesi güncelleme fonksiyonlarını sarmalayarak sayaçları otomatik güncelle
+  ["konulariGuncelle", "aiKonuListesiGuncelle", "askiKonuGuncelle", "kaKonuListesiGuncelle"].forEach(fn => {
+    if (typeof window[fn] === "function") {
+      const orig = window[fn];
+      window[fn] = function(...args) {
+        const res = orig.apply(this, args);
+        tumAltKonuSelectlerineSayacYaz();
+        return res;
+      };
+    }
+  });
+
+  // ALT KONU BAZLI SORU BANKASI & ÇÖZÜM MERKEZİ EKRANI
+  window.altKonuBankaModuluAc = function(seciliDers = null) {
+    ekranGoster("viewAltKonuBanka");
+    document.getElementById("viewAltKonuBanka").classList.remove("hidden");
+    const sel = document.getElementById("akBankaDersSec");
+    if (seciliDers && AYRINTILI_DERS_KONU[seciliDers]) sel.value = seciliDers;
+    altKonuKartlariniListele();
+  };
+
+  window.altKonuKartlariniListele = async function() {
+    const ders = document.getElementById("akBankaDersSec").value;
+    const altKonular = AYRINTILI_DERS_KONU[ders] || [];
+    const tumSorular = await getDbSorular();
+
+    const dersTumSorular = tumSorular.filter(s => (s.ders || "").toLowerCase() === ders.toLowerCase());
+    document.getElementById("akDersToplamOzet").textContent = `📚 ${ders}: Toplam ${dersTumSorular.length} Hazır Soru`;
+
+    const grid = document.getElementById("altKonuKartListesi");
+    grid.innerHTML = altKonular.map((ak, idx) => {
+      const sorular = altKonuSorulariniSuz(tumSorular, ders, ak);
+      const toplam = sorular.length;
+      const cozulmemis = sorular.filter(s => !s.cozuldu).length;
+      const hatali = sorular.filter(s => s.hatali).length;
+      const safeAk = ak.replace(/'/g, "\\'");
+      const safeDers = ders.replace(/'/g, "\\'");
+
+      return `
+        <div class="altkonu-card ${toplam > 0 ? "has-q" : ""}">
+          <div>
+            <div style="font-size:10.5px; color:#94A3B8; font-weight:700; margin-bottom:3px;">ALT KONU #${idx + 1}</div>
+            <div class="altkonu-title">${ak}</div>
+          </div>
+          <div class="altkonu-stats">
+            <span class="badge ${toplam > 0 ? "bg-green" : "bg-yellow"}">📦 Hazır: ${toplam} Soru</span>
+            ${toplam > 0 ? `<span class="badge" style="background:rgba(56,189,248,0.2); color:#7DD3FC;">🆕 Yeni: ${cozulmemis}</span>` : ""}
+            ${hatali > 0 ? `<span class="badge bg-red">⚠️ Hatalı: ${hatali}</span>` : ""}
+          </div>
+          <div style="display:flex; gap:6px; margin-top:4px;">
+            <button class="btn btn-green" style="flex:1; justify-content:center; padding:7px;" ${toplam === 0 ? "disabled" : ""} onclick="altKonudanSorulariCoz('${safeDers}', '${safeAk}')">
+              ▶ Çöz (${toplam})
+            </button>
+            <button class="btn btn-gemini" style="padding:7px 10px;" onclick="altKonudanHemenUret('${safeDers}', '${safeAk}')">
+              ⚡ Üret
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  };
+
+  window.altKonudanSorulariCoz = async function(ders, altKonu) {
+    const tumSorular = await getDbSorular();
+    const sorular = altKonuSorulariniSuz(tumSorular, ders, altKonu);
+    if (!sorular.length) return bildirim("Bu alt konuda henüz hazır soru yok.");
+    bildirim(`▶ "${altKonu}" alt konusundan ${sorular.length} soru açıldı!`);
+    belirliIdlerleSoruModuluAc(sorular.map(s => s.id), `📌 ${altKonu} (${sorular.length} Soru)`);
+  };
+
+  window.altKonudanHemenUret = function(ders, altKonu) {
+    if (typeof aiSorulariUretVeKaydet !== "function") return;
+    const prompt = `Sen Türkiye Hakimlik Sınavı uzman soru yazarısın.
+"${ders}" dersi "${altKonu}" alt konusunda ÖSYM formatında 5 şıklı (A, B, C, D, E) özgün test soruları üret.
+Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
+[{"tip": "TEST", "zorluk": "Orta", "soru": "Soru metni...", "secenekler": {"A": "...", "B": "...", "C": "...", "D": "...", "E": "..."}, "dogruCevap": "C", "aciklama": "İlgili kanun maddesi ve doğru cevabın gerekçesi..."}]`;
+    aiSorulariUretVeKaydet(prompt, ders, altKonu, true);
+  };
+
+  window.addEventListener("DOMContentLoaded", () => {
+    // Ana menüye Alt Konu Soru Sayacı kartını ekle
+    const grid = document.querySelector("#viewHome .grid-menu");
+    if (grid && !document.getElementById("cardAltKonuBanka")) {
+      const card = document.createElement("div");
+      card.id = "cardAltKonuBanka";
+      card.className = "mod-card";
+      card.style.borderTopColor = "#22C55E";
+      card.style.background = "linear-gradient(145deg, #14261D 0%, #1E232F 100%)";
+      card.onclick = () => altKonuBankaModuluAc();
+      card.innerHTML = `
+        <div class="mod-num" style="color:#86EFAC;">📊 ALT KONU BAZLI SORU SAYACI</div>
+        <div class="mod-title">📊 ALT KONUDAN SORU GÖR & ÇÖZ</div>
+        <div class="mod-desc">Her alt konuda kaç adet hazır/üretilmiş soru olduğunu tek bakışta gör ve doğrudan çöz</div>
+      `;
+      grid.insertBefore(card, grid.firstChild);
+    }
+
+    // ekranGoster fonksiyonuna görünüm temizliği ekle
+    if (typeof window.ekranGoster === "function") {
+      const origEkran = window.ekranGoster;
+      window.ekranGoster = function(id) {
+        const el = document.getElementById("viewAltKonuBanka");
+        if (el) el.classList.add("hidden");
+        origEkran(id);
+      };
+    }
+
+    tumDersSelectleriniYenile();
+    setTimeout(tumAltKonuSelectlerineSayacYaz, 600);
+  });
+})();
+</script><!-- ===================================================================== -->
+<!-- TEMİZLİK & DÜZENLEME YAMASI (EŞYA/SANDIK/LİG/RÜTBE KALDIR + ANALİZ)   -->
+<!-- ===================================================================== -->
+<style>
+  /* Demir IV (LP), Stajyer Hakim (XP), Mağaza ve Sandık panellerini gizle */
+  #lolHomeHud, #lolSoruHud, #pavlovHomeHud, #pavlovSoruHud, #modalLolShop {
+    display: none !important;
+  }
+</style>
+
+<script>
+(function() {
+  function arayuzVeAnalizDuzenle() {
+    // 1. İstenmeyen HUD ve Modal kutularını DOM'dan kaldır
+    ["lolHomeHud", "lolSoruHud", "pavlovHomeHud", "pavlovSoruHud", "modalLolShop"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    });
+
+    // 2. LoL'ün sadece psikolojik bağımlılık yapıcı ses, konfeti ve seri/kill efektlerini koru
+    let seriSayaci = 0;
+    if (typeof window.metinSoruCevapla === "function" && !window._temizDopaminBaglandi) {
+      window._temizDopaminBaglandi = true;
+      const mevcutCevapla = window.metinSoruCevapla;
+      window.metinSoruCevapla = function(secilen) {
+        const s = typeof aktifSorular !== "undefined" ? aktifSorular[soruIndex] : null;
+        const oncekiHatali = s ? Boolean(s.hatali || aktifMod === "HATALI") : false;
+        const dogruMu = s ? (secilen === String(s.dogruCevap || "").trim().toUpperCase()) : false;
+
+        mevcutCevapla(secilen);
+
+        if (!s) return;
+        if (dogruMu) {
+          seriSayaci++;
+          const unvanlar = {
+            2: "🔥 DOUBLE KILL! (2x Seri)",
+            3: "⚡ TRIPLE KILL! (3x Seri)",
+            4: "💥 QUADRA KILL! (4x Seri)",
+            5: "👑 PENTAKILL!! (5x Efsane Seri)"
+          };
+          const mesaj = oncekiHatali
+            ? `✨ HATA TELAFİ EDİLDİ! (${seriSayaci}x Seri)`
+            : (seriSayaci >= 5 ? `👑 PENTAKILL!! (${seriSayaci}x DURDURULAMAZ)` : (unvanlar[seriSayaci] || `✅ DOĞRU! (${seriSayaci}x Seri)`));
+
+          if (typeof pavlovZilCal === "function") pavlovZilCal(oncekiHatali ? "TELAFİ" : "DOGRU", seriSayaci);
+          if (typeof konfetiPatlat === "function" && (seriSayaci % 3 === 0 || oncekiHatali)) konfetiPatlat(45);
+
+          const efekt = document.createElement("div");
+          efekt.className = "floating-dopamine";
+          efekt.style.color = oncekiHatali ? "#38BDF8" : "#86EFAC";
+          efekt.textContent = mesaj;
+          document.body.appendChild(efekt);
+          setTimeout(() => efekt.remove(), 1250);
+        } else {
+          seriSayaci = 0;
+          if (typeof pavlovZilCal === "function") pavlovZilCal("YANLIS", 0);
+        }
+      };
+    }
+
+    // 3. Ana menüdeki ayrı "05. SORU HATA ANALİZİ" kartını kaldır ve "04. KONU HATA ANALİZİ" altında birleştir
+    const kartlar = Array.from(document.querySelectorAll("#viewHome .mod-card"));
+    kartlar.forEach(kart => {
+      const baslik = kart.querySelector(".mod-title")?.textContent || "";
+      const numara = kart.querySelector(".mod-num")?.textContent || "";
+
+      if (baslik.includes("SORU HATA ANALİZİ")) {
+        kart.remove(); // Ayrı kartı kaldır
+      } else if (baslik.includes("KONU HATA ANALİZİ")) {
+        const numEl = kart.querySelector(".mod-num");
+        const titleEl = kart.querySelector(".mod-title");
+        const descEl = kart.querySelector(".mod-desc");
+        if (numEl) numEl.textContent = "04 • KONU & ALT BAŞLIK: SORU HATA ANALİZİ";
+        if (titleEl) titleEl.textContent = "KONU VE SORU HATA ANALİZİ";
+        if (descEl) descEl.textContent = "Konu bazlı hata oranları ve alt başlık olarak ders bazlı soru hata (bilgi/dikkat) analizi";
+      }
+    });
+
+    // 4. Analiz ekranı içinde "Soru Hata Analizi"ni net bir alt başlık olarak düzenle
+    const analizBaslik = document.querySelector("#viewAnaliz .sub-topbar strong");
+    if (analizBaslik) {
+      analizBaslik.textContent = "04. KONU HATA ANALİZİ (Alt Başlık: Soru Hata Analizi)";
+    }
+    const tab2Btn = document.getElementById("tabBtn2");
+    if (tab2Btn) {
+      tab2Btn.textContent = "↳ Alt Başlık: Soru Hata Analizi & Grafik";
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    arayuzVeAnalizDuzenle();
+    setTimeout(arayuzVeAnalizDuzenle, 300);
+  });
+})();
+</script><!-- ===================================================================== -->
+<!-- KOMBO YAMA: "KILL" İFADELERİ YERİNE TEMİZ KOMBO / SERİ SİSTEMİ       -->
+<!-- ===================================================================== -->
+<script>
+(function() {
+  let komboSayaci = 0;
+
+  // 1. Ekrana çıkabilecek eski "KILL" metinlerini anında Kombo'ya çeviren gözlemci
+  const komboGozlemci = new MutationObserver(mutasyonlar => {
+    mutasyonlar.forEach(m => {
+      m.addedNodes.forEach(node => {
+        if (node.nodeType === 1 && node.textContent && /KILL/i.test(node.textContent)) {
+          node.innerHTML = node.innerHTML
+            .replace(/DOUBLE KILL!\s*\(İkide İki\)/gi, "🔥 2x KOMBO! (İkide İki)")
+            .replace(/DOUBLE KILL!/gi, "🔥 2x KOMBO!")
+            .replace(/TRIPLE KILL!\s*\(Üçte Üç\)/gi, "⚡ 3x SÜPER KOMBO! (Üçte Üç)")
+            .replace(/TRIPLE KILL!/gi, "⚡ 3x SÜPER KOMBO!")
+            .replace(/QUADRA KILL!\s*\(Dörtte Dört\)/gi, "💥 4x MEGA KOMBO! (Dörtte Dört)")
+            .replace(/QUADRA KILL!/gi, "💥 4x MEGA KOMBO!")
+            .replace(/PENTAKILL!!\s*\(Beşte Beş Efsane!\)/gi, "👑 5x EFSANE KOMBO!! (Beşte Beş)")
+            .replace(/PENTAKILL!!\s*\(DURDURULAMAZ\)/gi, "👑 EFSANE KOMBO!! (DURDURULAMAZ)")
+            .replace(/PENTAKILL!!/gi, "👑 5x EFSANE KOMBO!!");
+        }
+      });
+    });
+  });
+
+  window.addEventListener("DOMContentLoaded", () => {
+    komboGozlemci.observe(document.body, { childList: true, subtree: true });
+
+    // 2. Temiz Kombo & Ödül Akışı
+    if (typeof window.metinSoruCevapla === "function" && !window._temizKomboAktif) {
+      window._temizKomboAktif = true;
+      const oncekiCevapla = window.metinSoruCevapla;
+
+      window.metinSoruCevapla = function(secilen) {
+        const s = typeof aktifSorular !== "undefined" ? aktifSorular[soruIndex] : null;
+        const oncekiHatali = s ? Boolean(s.hatali || aktifMod === "HATALI") : false;
+        const dogruMu = s ? (secilen === String(s.dogruCevap || "").trim().toUpperCase()) : false;
+
+        oncekiCevapla(secilen);
+
+        if (!s) return;
+        if (dogruMu) {
+          komboSayaci++;
+          const komboBasliklari = {
+            2: "🔥 2x KOMBO! (İkide İki)",
+            3: "⚡ 3x SÜPER KOMBO! (Üçte Üç)",
+            4: "💥 4x MEGA KOMBO! (Dörtte Dört)",
+            5: "👑 5x EFSANE KOMBO!! (Beşte Beş)"
+          };
+
+          const mesaj = oncekiHatali
+            ? `✨ HATA TELAFİ EDİLDİ! (${komboSayaci}x Kombo)`
+            : (komboSayaci > 5
+                ? `👑 ${komboSayaci}x DURDURULAMAZ KOMBO!!`
+                : (komboBasliklari[komboSayaci] || `✅ DOĞRU! (1x Seri Başladı)`));
+
+          if (typeof pavlovZilCal === "function") pavlovZilCal(oncekiHatali ? "TELAFİ" : "DOGRU", komboSayaci);
+          if (typeof konfetiPatlat === "function" && (komboSayaci >= 3 || oncekiHatali)) konfetiPatlat(45);
+
+          // Varsa eski uçan yazıyı temizle ve yeni Kombo bildirimini göster
+          document.querySelectorAll(".floating-dopamine").forEach(el => el.remove());
+          const efekt = document.createElement("div");
+          efekt.className = "floating-dopamine";
+          efekt.style.color = oncekiHatali ? "#38BDF8" : "#86EFAC";
+          efekt.textContent = mesaj;
+          document.body.appendChild(efekt);
+          setTimeout(() => efekt.remove(), 1250);
+        } else {
+          komboSayaci = 0;
+          if (typeof pavlovZilCal === "function") pavlovZilCal("YANLIS", 0);
+        }
+      };
+    }
+  });
+})();
+</script><!-- ===================================================================== -->
+<!-- YAMA: DERS BAŞI 2.000 SORU HEDEF TAKİBİ + HTML İÇİNE GÖMÜLÜ OFFLINE  -->
+<!-- ===================================================================== -->
+<style>
+  .hedef2000-panel {
+    background: linear-gradient(135deg, #0F172A 0%, #172554 100%);
+    border: 1.5px solid #38BDF8; border-radius: 14px; padding: 14px;
+    margin-bottom: 14px; box-shadow: 0 6px 20px rgba(56, 189, 248, 0.15);
+  }
+  .h2000-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 8px; margin-top: 10px; max-height: 230px; overflow-y: auto; padding-right: 4px;
+  }
+  .h2000-item {
+    background: rgba(15, 23, 42, 0.75); border: 1px solid #1E3A8A;
+    border-radius: 8px; padding: 8px 10px; font-size: 11.5px;
+  }
+  .h2000-bar {
+    width: 100%; height: 6px; background: #020617; border-radius: 99px;
+    overflow: hidden; margin-top: 5px;
+  }
+  .h2000-fill {
+    height: 100%; background: linear-gradient(90deg, #38BDF8, #22C55E);
+    transition: width 0.35s ease;
+  }
+</style>
+
+<!-- GÖMÜLÜ ÇEVRİMDIŞI SORU DEPOSU (BU ETİKETİN İÇİ OTOMATİK DOLDURULUR) -->
+<script id="GOMULU_OFFLINE_SORU_BANKASI" type="application/json">[]</script>
+
+<script>
+(function() {
+  const DERS_HEDEF_SORU = 2000;
+
+  // 1. SAYFA AÇILDIĞINDA HTML İÇİNE GÖMÜLÜ SORULARI OTOMATİK VERİTABANINA AKTAR
+  async function gomuluSorulariVeritabaninaYukle() {
+    const scriptEl = document.getElementById("GOMULU_OFFLINE_SORU_BANKASI");
+    if (!scriptEl || typeof db === "undefined" || !db) return;
+
+    let gomuluListe = [];
+    try {
+      gomuluListe = JSON.parse(scriptEl.textContent.trim() || "[]");
+    } catch (e) {
+      gomuluListe = [];
+    }
+    if (!Array.isArray(gomuluListe) || gomuluListe.length === 0) return;
+
+    const tx = db.transaction("sorular", "readwrite");
+    const store = tx.objectStore("sorular");
+
+    store.getAll().onsuccess = e => {
+      const mevcutlar = e.target.result || [];
+      const mevcutImzalar = new Set(
+        mevcutlar.map(s => (s.ders || "") + "|" + (s.soruMetni || s.not || "").trim().slice(0, 120).toLowerCase())
+      );
+
+      let eklenen = 0;
+      gomuluListe.forEach(s => {
+        const imza = (s.ders || "") + "|" + (s.soruMetni || s.not || "").trim().slice(0, 120).toLowerCase();
+        if (!mevcutImzalar.has(imza)) {
+          const kopya = { ...s };
+          delete kopya.id; // Yeni ID ile çakışmasız ekle
+          store.add(kopya);
+          mevcutImzalar.add(imza);
+          eklenen++;
+        }
+      });
+
+      if (eklenen > 0) {
+        bildirim(`📦 HTML içine gömülü ${eklenen} adet çevrimdışı soru otomatik yüklendi!`);
+        hedef2000PanelGuncelle();
+        if (typeof anaSayfaSayacGuncelle === "function") anaSayfaSayacGuncelle();
+      }
+    };
+  }
+
+  // 2. TÜM SORULARI MEVCUT HTML KODUNUN İÇİNE GÖMEREK YENİ OFFLINE HTML DOSYASI İNDİR
+  window.gomuluOfflineHtmlIndir = function() {
+    if (typeof db === "undefined" || !db) return bildirim("⚠️ Veritabanı henüz hazır değil.");
+
+    db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = e => {
+      const tumSorular = (e.target.result || []).filter(s => !s.gizli);
+      if (tumSorular.length === 0) {
+        return bildirim("⚠️ Gömülecek soru bulunamadı. Önce soru üretin veya yükleyin.");
+      }
+
+      // </script> çakışmasını önlemek için güvenli JSON serileştirme
+      const guvenliJson = JSON.stringify(tumSorular).replace(/<\/script/gi, "<\\/script");
+
+      // Mevcut sayfanın tüm HTML kaynağını al ve GOMULU_OFFLINE_SORU_BANKASI bloğunu güncelle
+      let tamHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const hedefRegex = /<script id="GOMULU_OFFLINE_SORU_BANKASI" type="application\/json">[\s\S]*?<\/script>/;
+
+      if (hedefRegex.test(tamHtml)) {
+        tamHtml = tamHtml.replace(
+          hedefRegex,
+          `<script id="GOMULU_OFFLINE_SORU_BANKASI" type="application/json">${guvenliJson}<\/script>`
+        );
+      }
+
+      const blob = new Blob([tamHtml], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const tarih = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `hakimlik_offline_${tumSorular.length}_soru_${tarih}.html`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+
+      bildirim(`✅ ${tumSorular.length} soru HTML içine gömüldü! İnen dosya tamamen çevrimdışı çalışır.`);
+    };
+  };
+
+  // 3. ANA MENÜDE HER DERS İÇİN 2.000 SORU İLERLEME PANELİ OLUŞTUR
+  window.hedef2000PanelGuncelle = function() {
+    if (typeof db === "undefined" || !db) return;
+    const panel = document.getElementById("hedef2000Panel");
+    if (!panel) return;
+
+    db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = e => {
+      const tum = (e.target.result || []).filter(s => !s.gizli);
+      const dersler = typeof DERS_KONU !== "undefined" ? Object.keys(DERS_KONU) : [];
+      const toplamHedef = dersler.length * DERS_HEDEF_SORU;
+      const genelYuzde = toplamHedef > 0 ? Math.min(100, ((tum.length / toplamHedef) * 100)).toFixed(1) : 0;
+
+      const kartlarHtml = dersler.map(ders => {
+        const adet = tum.filter(s => (s.ders || "").toLowerCase() === ders.toLowerCase()).length;
+        const yuzde = Math.min(100, Math.round((adet / DERS_HEDEF_SORU) * 100));
+        const tamamlandi = adet >= DERS_HEDEF_SORU;
+        return `
+          <div class="h2000-item" style="${tamamlandi ? "border-color:#22C55E;" : ""}">
+            <div style="display:flex; justify-content:space-between; gap:6px; font-weight:700; color:#F8FAFC;">
+              <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${ders}">${ders}</span>
+              <span style="color:${tamamlandi ? "#4ADE80" : "#7DD3FC"}; white-space:nowrap;">${adet} / ${DERS_HEDEF_SORU}</span>
+            </div>
+            <div class="h2000-bar">
+              <div class="h2000-fill" style="width:${yuzde}%;"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      panel.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <strong style="color:#7DD3FC; font-size:14px;">🏛️ DEV ÇEVRİMDIŞI ARŞİV HEDEFİ (Ders Başı En Az 2.000 Soru)</strong>
+            <div style="font-size:12px; color:#CBD5E1; margin-top:2px;">
+              Toplam Biriken: <b style="color:#4ADE80;">${tum.length.toLocaleString("tr-TR")}</b> / ${toplamHedef.toLocaleString("tr-TR")} Soru (%${genelYuzde})
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-green" style="padding:8px 12px; font-size:12px;" onclick="gomuluOfflineHtmlIndir()">
+              📦 Soruları HTML İçine Göm & Offline İndir
+            </button>
+          </div>
+        </div>
+        <div class="h2000-grid">${kartlarHtml}</div>
+      `;
+    };
+  };
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const home = document.getElementById("viewHome");
+    const grid = home ? home.querySelector(".grid-menu") : null;
+    if (home && grid && !document.getElementById("hedef2000Panel")) {
+      const div = document.createElement("div");
+      div.id = "hedef2000Panel";
+      div.className = "hedef2000-panel";
+      home.insertBefore(div, grid);
+    }
+
+    // Veritabanı açıldıktan sonra gömülü soruları kontrol et ve sayaçları çiz
+    setTimeout(() => {
+      gomuluSorulariVeritabaninaYukle();
+      hedef2000PanelGuncelle();
+    }, 900);
+
+    // Yeni soru üretildiğinde veya silindiğinde hedef çubuklarını otomatik yenile
+    if (typeof window.anaSayfaSayacGuncelle === "function") {
+      const origSayac = window.anaSayfaSayacGuncelle;
+      window.anaSayfaSayacGuncelle = function() {
+        origSayac.apply(this, arguments);
+        hedef2000PanelGuncelle();
+      };
+    }
+  });
+})();
+</script><!-- ===================================================================== -->
+<!-- YAMA: TAM MEVZUAT TARAMA & UÇ MADDE DETAYLI SORU ÜRETİM MOTORU         -->
+<!-- ===================================================================== -->
+<style>
+  .mevzuat-tam-bar {
+    background: linear-gradient(135deg, #1E1B4B 0%, #31102F 100%);
+    border: 1.5px solid #F43F5E; border-radius: 12px; padding: 12px 14px;
+    margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+  }
+</style>
+
+<script>
+(function() {
+  // HER DERSİN RESMİ TEMEL MEVZUAT HARİTASI (TAM KAPSAM TARAMA İÇİN)
+  const DERS_TAM_MEVZUAT = {
+    "Anayasa Hukuku": "2709 sayılı Türkiye Cumhuriyeti Anayasası (Başlangıçtan Son Hükümlere tüm maddeler), 6216 sayılı AYM Kuruluş Kanunu, 2839 sayılı Milletvekili Seçimi Kanunu, 2820 sayılı Siyasi Partiler Kanunu, TBMM İçtüzüğü",
+    "İdare Hukuku": "657 sayılı Devlet Memurları Kanunu, 2942 sayılı Kamulaştırma Kanunu, 5393 sayılı Belediye Kanunu, 5216 sayılı Büyükşehir Belediyesi Kanunu, 5302 sayılı İl Özel İdaresi Kanunu, 442 sayılı Köy Kanunu, 5442 sayılı İl İdaresi Kanunu, 4483 sayılı Memurlar ve Diğer Kamu Görevlilerinin Yargılanması Hakkında Kanun, 3071 sayılı Dilekçe Hakkı Kanunu",
+    "İdarî Yargılama Usulü": "2577 sayılı İdari Yargılama Usulü Kanunu (m.1'den son maddeye tüm hükümler ve ek/geçici maddeler), 2575 sayılı Danıştay Kanunu, 2576 sayılı Bölge İdare Mahkemeleri, İdare Mahkemeleri ve Vergi Mahkemelerinin Kuruluşu Hakkında Kanun, 2247 sayılı Uyuşmazlık Mahkemesinin Kuruluş ve İşleyişi Hakkında Kanun",
+    "Hukuk Yargılama Usulü (HMK)": "6100 sayılı Hukuk Muhakemeleri Kanunu (m.1 - m.452 tüm kısım, bölüm, fıkra ve istisnalar), 5235 sayılı Adli Yargı İlk Derece Mahkemeleri Kuruluş Kanunu, 6325 sayılı Hukuk Uyuşmazlıklarında Arabuluculuk Kanunu",
+    "Medeni Hukuk": "4721 sayılı Türk Medeni Kanunu (Başlangıç, Kişiler, Aile, Miras ve Eşya Hukuku kitaplarının 1. maddeden son maddeye tüm maddeleri ve istisnaları), 4722 sayılı TMK Yürürlük Kanunu",
+    "Borçlar Hukuku (TBK)": "6098 sayılı Türk Borçlar Kanunu (Genel Hükümler ve Özel Borç İlişkilerinin tamamı: m.1 - m.649 arası tüm maddeler, zamanaşımı ve istisna fıkraları)",
+    "Ticaret Hukuku (TTK)": "6102 sayılı Türk Ticaret Kanunu (Ticari İşletme, Ticaret Şirketleri, Kıymetli Evrak kitaplarının tamamı ve ilgili ikincil mevzuat)",
+    "İcra ve İflas Hukuku (İİK)": "2004 sayılı İcra ve İflas Kanunu (m.1'den son maddeye tüm takip yolları, süreler, haczedilmezlik, ihale, sıra cetveli, iflas, konkordato ve tasarrufun iptali hükümleri)",
+    "Ceza Hukuku (TCK)": "5237 sayılı Türk Ceza Kanunu (Genel Hükümler m.1-75 ve Özel Hükümlerin ilgili tüm suç tipleri, nitelikli haller, etkin pişmanlık ve şahsi cezasızlık sebepleri)",
+    "Ceza Muhakemesi Hukuku (CMK)": "5271 sayılı Ceza Muhakemesi Kanunu (m.1'den son maddeye koruma tedbirleri, soruşturma, kovuşturma, özel yargılama usulleri ve kanun yollarının tüm detay fıkraları)",
+    "Milletlerarası Hukuk / MÖHUK": "5718 sayılı Milletlerarası Özel Hukuk ve Usul Hukuku Hakkında Kanun (tamamı), 5901 sayılı Türk Vatandaşlığı Kanunu, 6458 sayılı Yabancılar ve Uluslararası Koruma Kanunu, Milletlerarası Kamu Hukuku temel sözleşmeleri",
+    "Temel Yurttaşlık Bilgisi": "4721 sayılı TMK Başlangıç ve Kişiler Hukuku hükümleri, Hukuk Başlangıcı ve Kamu/Özel Hukuk temel kavramları"
+  };
+
+  // Uç madde odak havuzu (Her üretimde farklı bir uç/detay açı seçerek tekrarı önler)
+  const UC_MADDE_ACILARI = [
+    "Kanunun az bilinen son kısımları, istisna fıkraları ve özel usul kuralları",
+    "Kanundaki istisnai süreler, hak düşürücü süreler, parasal sınırlar ve zamanaşımı detayları",
+    "Genel kuralın istisnası olan 'ancak, meğerki, şu kadar ki, hariç olmak üzere' ifadeli detay fıkralar",
+    "Görevli/yetkili merci istisnaları, kanun yoluna başvuru şartları ve kesin olan kararlar",
+    "Şekil şartları, butlan/yokluk/iptal edilebilirlik ayrımı ve özel sorumluluk halleri",
+    "Tüzel kişiler, temsil, tebligat, harç/gider ve geçici/ek madde detayları"
+  ];
+
+  // Tam mevzuat kuralını localStorage üzerinden yönet
+  function isTamMevzuatAktif() {
+    return localStorage.getItem("hakimlik_tam_mevzuat_modu") !== "KAPALI";
+  }
+
+  window.tamMevzuatModuToggle = function() {
+    const yeniDurum = !isTamMevzuatAktif();
+    localStorage.setItem("hakimlik_tam_mevzuat_modu", yeniDurum ? "ACIK" : "KAPALI");
+    tamMevzuatBannerGuncelle();
+    bildirim(yeniDurum
+      ? "⚖️ TAM MEVZUAT & UÇ MADDE MODU AÇIK: Kanunların sadece özeti değil, baştan sona tüm maddeleri taranacak!"
+      : "📌 Standart Özet + Temel Maddeler moduna geçildi.");
+  };
+
+  function tamMevzuatTalimatiOlustur(orijinalPrompt) {
+    if (!isTamMevzuatAktif()) return "";
+
+    // Prompt içinden hangi dersin seçildiğini tespit et
+    let bulunanDers = "";
+    Object.keys(DERS_TAM_MEVZUAT).forEach(d => {
+      if (orijinalPrompt.includes(d)) bulunanDers = d;
+    });
+
+    const seciliDers = bulunanDers ||
+      document.getElementById("aiKonuDers")?.value ||
+      document.getElementById("shDersSec")?.value ||
+      document.getElementById("kaDersSec")?.value || "";
+
+    const mevzuatKaynagi = DERS_TAM_MEVZUAT[seciliDers] || "İlgili dersin yürürlükteki tüm temel ve ikincil mevzuatı";
+    const rastgeleAci = UC_MADDE_ACILARI[Math.floor(Math.random() * UC_MADDE_ACILARI.length)];
+
+    return `
+
+[ZORUNLU TAM MEVZUAT & UÇ MADDE TARAMA PROTOKOLÜ]:
+1. SADECE ÖZET ALMA YASAĞI: Bu dersin yalnızca en popüler, yüzeysel veya özet maddelerinden soru üretme! İlgili mevzuatın (${mevzuatKaynagi}) 1. maddesinden son maddesine kadar TAMAMINI (genel hükümler, özel hükümler, istisnalar, usul kuralları ve detay fıkralar) tarayarak soru üret.
+2. UÇ MADDE ODAĞI: Hakimlik sınavında belirleyici olan, adayların genelde atladığı uç maddelerden ve detay fıkralardan da mutlaka soru çıkar. Bu turdaki özel odak açın: "${rastgeleAci}".
+3. MADDE NUMARASI VE FIKRA ATFI: Ürettiğin her sorunun açıklama kısmında ilgili kanun adını, tam madde numarasını ve fıkrasını açıkça belirt.
+4. TEKRAR YASAĞI: Ders başına 2.000 soruluk dev arşiv oluşturulduğu için klasik ezber kalıpların dışına çık, mevzuatın farklı köşelerinden özgün senaryo ve bilgi soruları kurgula.`;
+  }
+
+  // Tüm Gemini API çağrılarını yakalayıp soru üretim promptlarına Tam Mevzuat protokolünü enjekte et
+  window.addEventListener("DOMContentLoaded", () => {
+    if (typeof window.geminiCagriYap === "function" && !window._tamMevzuatHooked) {
+      window._tamMevzuatHooked = true;
+      const origGeminiCagri = window.geminiCagriYap;
+
+      window.geminiCagriYap = async function(partsArray, jsonMode = false, useSearch = true) {
+        try {
+          if (Array.isArray(partsArray) && partsArray.length > 0 && partsArray[0].text) {
+            const pText = partsArray[0].text;
+            // Soru üretimi veya konu anlatımı çağrılarında Tam Mevzuat kuralını ekle
+            if (/soru|JSON|ÖSYM|TEST|DY|Sıfır Hata/i.test(pText) && !pText.includes("[ZORUNLU TAM MEVZUAT")) {
+              partsArray = [...partsArray];
+              partsArray[0] = {
+                ...partsArray[0],
+                text: pText + tamMevzuatTalimatiOlustur(pText)
+              };
+            }
+          }
+        } catch (e) {}
+
+        return origGeminiCagri.call(this, partsArray, jsonMode, useSearch);
+      };
+    }
+
+    // AI Soru Üretici ve Sıfır Hata Kasası ekranlarına kontrol anahtarı yerleştir
+    ["viewAiUret", "viewSifirHata"].forEach(viewId => {
+      const container = document.getElementById(viewId);
+      const firstPanel = container ? container.querySelector(".panel-box") : null;
+      if (firstPanel && !document.getElementById("barTamMevzuat_" + viewId)) {
+        const bar = document.createElement("div");
+        bar.id = "barTamMevzuat_" + viewId;
+        bar.className = "mevzuat-tam-bar";
+        firstPanel.insertBefore(bar, firstPanel.firstChild);
+      }
+    });
+
+    tamMevzuatBannerGuncelle();
+  });
+
+  function tamMevzuatBannerGuncelle() {
+    const aktif = isTamMevzuatAktif();
+    ["viewAiUret", "viewSifirHata"].forEach(viewId => {
+      const bar = document.getElementById("barTamMevzuat_" + viewId);
+      if (!bar) return;
+      bar.innerHTML = `
+        <div style="font-size:12px; color:#FCE7F3; line-height:1.45; flex:1; min-width:220px;">
+          <strong style="color:#FDA4AF; font-size:13px;">⚖️ TAM MEVZUAT & UÇ MADDE TARAMA MOTORU: ${aktif ? "AKTİF" : "KAPALI"}</strong><br>
+          Kanunların yalnızca özetini değil; <b>1. maddeden son maddeye tüm fıkra, bent, istisna ve uç maddeleri</b> tarayarak soru üretir.
+        </div>
+        <button class="btn ${aktif ? "btn-red" : "btn-primary"}" style="padding:8px 12px; font-size:12px;" onclick="tamMevzuatModuToggle()">
+          ${aktif ? "✅ Tam Mevzuat + Uç Madde: AÇIK" : "⚙️ Tam Mevzuat Modunu Aç"}
+        </button>
+      `;
+    });
+  }
+})();
+</script><!-- ===================================================================== -->
+<!-- YAMA: GOOGLE PLAY KOZMETİK MAĞAZA (100 / 1.000 / 10.000 TL) +         -->
+<!-- ZORUNLU "OKUDUM, ANLADIM" YASAL SÖZLEŞME + TELİFSİZ SORU KALKANI      -->
+<!-- ===================================================================== -->
+<style>
+  .gp-store-banner {
+    background: linear-gradient(135deg, #0F172A 0%, #1E1B4B 60%, #31102F 100%);
+    border: 2px solid #F59E0B; border-radius: 14px; padding: 14px;
+    margin-bottom: 14px; box-shadow: 0 8px 25px rgba(245, 158, 11, 0.18);
+  }
+  .gp-tier-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 10px; margin-top: 12px;
+  }
+  .gp-item-card {
+    background: #131722; border: 1.5px solid #334155; border-radius: 12px;
+    padding: 13px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  }
+  .gp-item-card.tier-10000 {
+    border-color: #F59E0B;
+    background: linear-gradient(155deg, #1E1608 0%, #171923 100%);
+  }
+  .gp-item-card.tier-1000 {
+    border-color: #A855F7;
+    background: linear-gradient(155deg, #1B1029 0%, #171923 100%);
+  }
+  .gp-item-card.tier-100 {
+    border-color: #38BDF8;
+  }
+  .gp-legal-box {
+    background: #0B0F19; border: 1px solid #475569; border-radius: 10px;
+    padding: 12px; max-height: 230px; overflow-y: auto; font-size: 12px;
+    color: #CBD5E1; line-height: 1.6; text-align: left; margin: 10px 0;
+  }
+</style>
+
+<!-- 1. ZORUNLU "OKUDUM, ANLADIM" YASAL UYARI & TELİF ÖNSÖZ MODALI -->
+<div id="modalYasalOnsoz" class="modal-backdrop hidden" style="z-index: 9999;">
+  <div class="modal-card" style="background:#111827; border:2px solid #F59E0B; max-width:620px;">
+    <div style="font-size:28px; text-align:center; margin-bottom:4px;">⚖️</div>
+    <h3 style="margin:0 0 6px; color:#FCD34D; font-size:17px; text-align:center;">
+      KULLANIM KOŞULLARI, YASAL SORUMLULUK REDDİ VE TELİF BİLDİRİMİ
+    </h3>
+    <p style="font-size:12px; color:#94A3B8; text-align:center; margin:0 0 8px;">
+      Uygulamayı ve Google Play mağaza özelliklerini kullanmaya başlamadan önce aşağıdaki metni okuyup onaylamanız gerekmektedir.
+    </p>
+
+    <div class="gp-legal-box">
+      <strong>1. EĞİTİM VE BİLGİLENDİRME AMACI (YASAL SORUMLULUK REDDİ):</strong><br>
+      Bu uygulama yalnızca bireysel sınav hazırlığı ve genel hukuk kültürü amacıyla tasarlanmış bağımsız bir çalışma aracıdır. Uygulama içerisindeki soru, açıklama ve özetler hiçbir şekilde <b>resmi hukuki danışmanlık, avukatlık hizmeti veya resmi sınav kurumu (ÖSYM / Adalet Bakanlığı) taahhüdü</b> niteliği taşımaz. Mevzuat değişiklikleri nedeniyle doğabilecek doğrudan veya dolaylı sonuçlardan uygulama geliştiricisi sorumlu tutulamaz.<br><br>
+
+      <strong>2. TELİF HAKLARI VE %100 ÖZGÜN İÇERİK GARANTİSİ:</strong><br>
+      Uygulamadaki tüm görsel arayüz, rozetler, unvanlar ve yapay zekâ destekli soru üretim motoru; <b>5846 sayılı Fikir ve Sanat Eserleri Kanunu (FSEK)</b> ile uluslararası telif kurallarına tam uyumlu olarak kurgulanmıştır. Üretilen sorular hiçbir yayınevi, kitap, deneme sınavı veya telifli soru bankasından kopyalanmaz; yalnızca kamuya açık kanun metinleri (TCK, CMK, HMK, TMK, TBK, TTK, İİK, İYUK, Anayasa vb.) esas alınarak sıfırdan özgün biçimde üretilir.<br><br>
+
+      <strong>3. DİJİTAL KOZMETİK ÜRÜNLER VE GOOGLE PLAY ÖDEME KOŞULLARI:</strong><br>
+      Mağazada sunulan <b>100 TL Genel Aksesuarlar</b>, <b>1.000 TL Özel Eşyalar</b> ve <b>10.000 TL Sınırlı Süreli Kıyafet/Aksesuar Setleri</b> tamamen uygulama içi profil görünümünü özelleştirmeye yönelik <b>dijital kozmetik öğelerdir</b>. Gerçek dünyada fiziksel bir kargo gönderimi veya maddi/parasal getiri sağlamaz; sınav başarısı garanti etmez. Tüm ödemeler yalnızca <b>Google Play Faturalandırma Sistemi (Google Play Billing)</b> güvencesiyle gerçekleştirilir ve dijital içerik teslim edildiği anda Mesafeli Sözleşmeler Yönetmeliği m.15/ğ uyarınca anında ifa edilmiş sayılır.
+    </div>
+
+    <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-size:12.5px; color:#F8FAFC; margin:10px 0;">
+      <input type="checkbox" id="chkYasalOnay" style="width:18px; height:18px; margin-top:2px; accent-color:#22C55E;">
+      <span>Yukarıdaki <b>Yasal Sorumluluk Reddi, Telif Hakları Bildirimi ve Dijital Ürün Koşullarını</b> eksiksiz <b>okudum, anladım ve kabul ediyorum.</b></span>
+    </label>
+
+    <button class="btn btn-green" style="width:100%; justify-content:center; padding:12px; font-size:13.5px;" onclick="yasalOnsozOnayla()">
+      ✅ OKUDUM, ANLADIM VE ONAYLIYORUM — DEVAM ET
+    </button>
+  </div>
+</div>
+
+<!-- 2. GOOGLE PLAY KOZMETİK AKSESUAR & KIYAFET MAĞAZASI MODALI -->
+<div id="modalGooglePlayStore" class="modal-backdrop hidden">
+  <div class="modal-card" style="background:#0F172A; border:2px solid #F59E0B; max-width:780px; max-height:90vh; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid #334155; padding-bottom:10px;">
+      <div>
+        <strong style="color:#FCD34D; font-size:16px;">🛍️ GOOGLE PLAY DİJİTAL AKSESUAR & KIYAFET BUTİĞİ</strong>
+        <div style="font-size:11.5px; color:#94A3B8;">Google Play Doğrudan Ödeme (In-App Billing) • %100 Özgün Telifsiz Tasarımlar</div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button class="btn btn-primary" style="padding:6px 10px; font-size:11.5px;" onclick="yasalOnsozAc(true)">⚖️ Yasal Sözleşme</button>
+        <button class="btn btn-red" style="padding:6px 12px;" onclick="document.getElementById('modalGooglePlayStore').classList.add('hidden')">Kapat ✖</button>
+      </div>
+    </div>
+
+    <div id="gpAktifKusanilanBar" style="background:#1E293B; border-radius:10px; padding:10px 12px; margin-top:10px; font-size:12.5px; color:#E2E8F0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <span>🎭 <b>Kuşanılan Görünüm:</b> <span id="gpAktifVitrin" style="color:#FCD34D;">Standart Çalışma Görünümü</span></span>
+      <span class="badge bg-green">🔒 Google Play Billing Hazır</span>
+    </div>
+
+    <div id="gpMagazaUrunGrid" class="gp-tier-grid"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // GOOGLE PLAY IN-APP PRODUCTS (SKU ID'LERİ PLAY CONSOLE İLE BİREBİR UYUMLU)
+  const GP_MAGAZA_URUNLERI = [
+    // --- 10.000 TL SINIRLI SÜRELİ AKSESUAR & KIYAFET KOLEKSİYONU ---
+    {
+      sku: "vip_limited_10000_set1",
+      kategori: "⏳ SINIRLI SÜRELİ KOLEKSİYON",
+      fiyatStr: "10.000 TL",
+      fiyatNum: 10000,
+      tierClass: "tier-10000",
+      sinirliSure: true,
+      ikon: "👑",
+      ad: "Yüce Divan Altın Cübbe & Mühür Seti (Sınırlı Süreli)",
+      aciklama: "Özel tasarım altın işlemeli dijital cübbe çerçevesi, hareketli adalet terazisi rozeti ve prestij profil teması."
+    },
+    {
+      sku: "vip_limited_10000_set2",
+      kategori: "⏳ SINIRLI SÜRELİ KOLEKSİYON",
+      fiyatStr: "10.000 TL",
+      fiyatNum: 10000,
+      tierClass: "tier-10000",
+      sinirliSure: true,
+      ikon: "🌌",
+      ad: "Kozmik Yargı Kağanı Kıyafet & Taç Paketi (Sınırlı Süreli)",
+      aciklama: "Sezonluk sınırlı sayıda açılan kristal taç aksesuarı, gece mavisi-altın avatar kıyafeti ve özel giriş efekti."
+    },
+
+    // --- 1.000 TL ÖZEL EŞYALAR ---
+    {
+      sku: "ozel_esya_1000_pusula",
+      kategori: "💎 ÖZEL EŞYA",
+      fiyatStr: "1.000 TL",
+      fiyatNum: 1000,
+      tierClass: "tier-1000",
+      sinirliSure: false,
+      ikon: "🧭",
+      ad: "Kadim Kanun Pusulası & Gümüş Kalem",
+      aciklama: "Profil kartınıza eklenen parlayan gümüş dolma kalem ve hukuk pusulası özel aksesuar parçası."
+    },
+    {
+      sku: "ozel_esya_1000_pelerin",
+      kategori: "💎 ÖZEL EŞYA",
+      fiyatStr: "1.000 TL",
+      fiyatNum: 1000,
+      tierClass: "tier-1000",
+      sinirliSure: false,
+      ikon: "🧣",
+      ad: "Bordo Kürsü Kuşağı & Rozet Seti",
+      aciklama: "Avatarınıza kuşanabileceğiniz özel dokulu bordo kürsü kuşağı ve el işçiliği dijital yaka iğnesi."
+    },
+
+    // --- 100 TL GENEL AKSESUAR PARÇALARI ---
+    {
+      sku: "genel_aksesuar_100_rozet",
+      kategori: "🎖️ GENEL AKSESUAR",
+      fiyatStr: "100 TL",
+      fiyatNum: 100,
+      tierClass: "tier-100",
+      sinirliSure: false,
+      ikon: "⚖️",
+      ad: "Bronz Terazi Yaka Rozeti",
+      aciklama: "Profil isminizin yanında parlayan klasik bronz terazi aksesuar parçası."
+    },
+    {
+      sku: "genel_aksesuar_100_cerceve",
+      kategori: "🎖️ GENEL AKSESUAR",
+      fiyatStr: "100 TL",
+      fiyatNum: 100,
+      tierClass: "tier-100",
+      sinirliSure: false,
+      ikon: "🖼️",
+      ad: "Zümrüt Çalışma Masası Çerçevesi",
+      aciklama: "Soru çözüm ekranınıza zarif zümrüt kenarlık ekleyen genel aksesuar parçası."
+    },
+    {
+      sku: "genel_aksesuar_100_tokmak",
+      kategori: "🎖️ GENEL AKSESUAR",
+      fiyatStr: "100 TL",
+      fiyatNum: 100,
+      tierClass: "tier-100",
+      sinirliSure: false,
+      ikon: "🔨",
+      ad: "Meşe Kürsü Tokmağı İkonu",
+      aciklama: "Doğru cevap bildirimlerinde görünen özel meşe tokmak aksesuar parçası."
+    }
+  ];
+
+  function getGpEnvanter() {
+    return JSON.parse(localStorage.getItem("hakimlik_gp_kozmetik_v1") || JSON.stringify({
+      sahipOlunanSkular: [],
+      kusanilanSkular: []
+    }));
+  }
+
+  function saveGpEnvanter(env) {
+    localStorage.setItem("hakimlik_gp_kozmetik_v1", JSON.stringify(env));
+    gpVitrinGuncelle();
+  }
+
+  // 1. ZORUNLU "OKUDUM, ANLADIM" YASAL ÖNSÖZ KONTROLÜ
+  window.yasalOnsozAc = function(zorunluDegil = false) {
+    const onayli = localStorage.getItem("hakimlik_yasal_onsoz_onay_v1") === "EVET";
+    const chk = document.getElementById("chkYasalOnay");
+    if (chk) chk.checked = onayli;
+    if (!onayli || zorunluDegil) {
+      document.getElementById("modalYasalOnsoz").classList.remove("hidden");
+    }
+  };
+
+  window.yasalOnsozOnayla = function() {
+    const chk = document.getElementById("chkYasalOnay");
+    if (!chk || !chk.checked) {
+      return bildirim("⚠️ Devam etmek için 'Okudum, anladım ve kabul ediyorum' kutucuğunu işaretlemelisiniz.");
+    }
+    localStorage.setItem("hakimlik_yasal_onsoz_onay_v1", "EVET");
+    localStorage.setItem("hakimlik_yasal_onsoz_tarih", new Date().toISOString());
+    document.getElementById("modalYasalOnsoz").classList.add("hidden");
+    bildirim("✅ Yasal sorumluluk reddi ve telif koşulları onaylandı.");
+  };
+
+  // 2. GOOGLE PLAY DIGITAL GOODS API DOĞRUDAN ÖDEME ENTEGRASYONU
+  window.googlePlaySatinAl = async function(sku) {
+    if (localStorage.getItem("hakimlik_yasal_onsoz_onay_v1") !== "EVET") {
+      return yasalOnsozAc(true);
+    }
+
+    const urun = GP_MAGAZA_URUNLERI.find(u => u.sku === sku);
+    if (!urun) return;
+
+    const env = getGpEnvanter();
+    if (env.sahipOlunanSkular.includes(sku)) {
+      return gpAksesuarKusanToggle(sku);
+    }
+
+    // Android Google Play TWA / Digital Goods API Kontrolü
+    if ("getDigitalGoodsService" in window) {
+      try {
+        const service = await window.getDigitalGoodsService("https://play.google.com/billing");
+        const details = await service.getDetails([sku]);
+        if (!details || details.length === 0) {
+          return bildirim(`⚠️ "${sku}" ürünü Google Play Console ürün listesinde henüz tanımlanmamış.`);
+        }
+
+        const paymentMethods = [{
+          supportedMethods: "https://play.google.com/billing",
+          data: { sku: sku }
+        }];
+        const paymentDetails = {
+          total: {
+            label: urun.ad,
+            amount: { currency: "TRY", value: String(urun.fiyatNum) }
+          }
+        };
+
+        const request = new PaymentRequest(paymentMethods, paymentDetails);
+        const paymentResponse = await request.show();
+        const { purchaseToken } = paymentResponse.details;
+
+        // Satın almayı onayla (Acknowledge)
+        await service.acknowledge(purchaseToken, "onetime");
+        await paymentResponse.complete("success");
+
+        env.sahipOlunanSkular.push(sku);
+        if (!env.kusanilanSkular.includes(sku)) env.kusanilanSkular.push(sku);
+        saveGpEnvanter(env);
+        gpMagazaRender();
+        bildirim(`🎉 Google Play ödemesi onaylandı! "${urun.ad}" hesabınıza tanımlandı.`);
+      } catch (err) {
+        bildirim("❌ Google Play ödeme işlemi iptal edildi veya tamamlanamadı: " + (err.message || ""));
+      }
+    } else {
+      // Web tarayıcı önizleme modunda bilgilendirme (Google Play paketine dönüştürüldüğünde gerçek ödeme açılır)
+      bildirim(`ℹ️ "${urun.ad}" (${urun.fiyatStr}) Google Play Billing SKU: [${urun.sku}]. Android APK/AAB paketinde gerçek Google Play ödeme ekranı açılır.`);
+    }
+  };
+
+  window.gpAksesuarKusanToggle = function(sku) {
+    const env = getGpEnvanter();
+    if (!env.sahipOlunanSkular.includes(sku)) return;
+    if (env.kusanilanSkular.includes(sku)) {
+      env.kusanilanSkular = env.kusanilanSkular.filter(x => x !== sku);
+    } else {
+      env.kusanilanSkular.push(sku);
+    }
+    saveGpEnvanter(env);
+    gpMagazaRender();
+  };
+
+  function gpVitrinGuncelle() {
+    const env = getGpEnvanter();
+    const kusanilanlar = GP_MAGAZA_URUNLERI.filter(u => env.kusanilanSkular.includes(u.sku));
+    const metin = kusanilanlar.length
+      ? kusanilanlar.map(u => `${u.ikon} ${u.ad}`).join(" • ")
+      : "Standart Çalışma Görünümü";
+
+    const v1 = document.getElementById("gpAktifVitrin");
+    const v2 = document.getElementById("gpHomeVitrinOzet");
+    if (v1) v1.textContent = metin;
+    if (v2) v2.textContent = metin;
+  }
+
+  function gpMagazaRender() {
+    const grid = document.getElementById("gpMagazaUrunGrid");
+    if (!grid) return;
+    const env = getGpEnvanter();
+
+    // Sınırlı süreli 10.000 TL ürünler için dinamik geri sayım etiketi
+    const kalanGun = 7 - (new Date().getDay());
+
+    grid.innerHTML = GP_MAGAZA_URUNLERI.map(u => {
+      const sahip = env.sahipOlunanSkular.includes(u.sku);
+      const kusanili = env.kusanilanSkular.includes(u.sku);
+      return `
+        <div class="gp-item-card ${u.tierClass}">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+              <span class="badge ${u.fiyatNum === 10000 ? "bg-yellow" : (u.fiyatNum === 1000 ? "bg-purple" : "bg-green")}">
+                ${u.kategori}
+              </span>
+              <strong style="color:#FCD34D; font-size:14px;">${u.fiyatStr}</strong>
+            </div>
+            <div style="font-size:26px; margin:4px 0;">${u.ikon}</div>
+            <div style="font-size:13.5px; font-weight:800; color:#F8FAFC;">${u.ad}</div>
+            <div style="font-size:12px; color:#CBD5E1; line-height:1.45; margin-top:4px;">${u.aciklama}</div>
+            ${u.sinirliSure ? `<div style="margin-top:6px; font-size:11px; color:#FCA5A5; font-weight:700;">⏳ Sınırlı Süreli Teklif: Bitimine ${kalanGun} gün kaldı</div>` : ""}
+            <div style="margin-top:4px; font-size:10px; color:#64748B;">Play SKU: <code>${u.sku}</code></div>
+          </div>
+
+          <button class="btn ${sahip ? (kusanili ? "btn-teal" : "btn-primary") : "btn-orange"}"
+                  style="width:100%; justify-content:center; padding:9px; margin-top:6px;"
+                  onclick="googlePlaySatinAl('${u.sku}')">
+            ${sahip
+              ? (kusanili ? "✅ Kuşanıldı (Çıkarmak İçin Tıkla)" : "🎭 Envanterde (Kuşan)")
+              : `💳 Google Play ile Al (${u.fiyatStr})`}
+          </button>
+        </div>
+      `;
+    }).join("");
+  }
+
+  window.googlePlayMagazaAc = function() {
+    if (localStorage.getItem("hakimlik_yasal_onsoz_onay_v1") !== "EVET") {
+      return yasalOnsozAc(true);
+    }
+    gpMagazaRender();
+    gpVitrinGuncelle();
+    document.getElementById("modalGooglePlayStore").classList.remove("hidden");
+  };
+
+  // 3. ÜRETİLEN SORULARDA %100 TELİFSİZ / ÖZGÜN İÇERİK KALKANI
+  window.addEventListener("DOMContentLoaded", () => {
+    if (typeof window.geminiCagriYap === "function" && !window._telifKalkaniAktif) {
+      window._telifKalkaniAktif = true;
+      const origGemini = window.geminiCagriYap;
+      window.geminiCagriYap = async function(partsArray, jsonMode = false, useSearch = true) {
+        try {
+          if (Array.isArray(partsArray) && partsArray[0]?.text && /soru|JSON|TEST|ÖSYM/i.test(partsArray[0].text)) {
+            const telifTalimati = "\n\n[TELİF HAKKI KORUMA KURALI - FSEK UYUMLU]: Hiçbir yayınevine, ticari soru bankasına veya telifli deneme kitabına ait cümleleri kopyalama veya birebir uyarlama. Tüm soru köklerini ve şıkları yalnızca kamuya açık resmi kanun metinlerine dayanarak %100 özgün kurguyla sıfırdan yaz.";
+            if (!partsArray[0].text.includes("[TELİF HAKKI KORUMA KURALI")) {
+              partsArray = [...partsArray];
+              partsArray[0] = { ...partsArray[0], text: partsArray[0].text + telifTalimati };
+            }
+          }
+        } catch (e) {}
+        return origGemini.call(this, partsArray, jsonMode, useSearch);
+      };
+    }
+
+    // Ana Menüye Mağaza & Yasal Sözleşme Kartını Ekle
+    const home = document.getElementById("viewHome");
+    const grid = home ? home.querySelector(".grid-menu") : null;
+    if (home && grid && !document.getElementById("gpStoreHomeBanner")) {
+      const banner = document.createElement("div");
+      banner.id = "gpStoreHomeBanner";
+      banner.className = "gp-store-banner";
+      banner.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <strong style="color:#FCD34D; font-size:14px;">🛍️ GOOGLE PLAY AKSESUAR & SINIRLI SÜRELİ KIYAFET BUTİĞİ</strong>
+            <div style="font-size:12px; color:#E2E8F0; margin-top:2px;">
+              Aktif Görünüm: <span id="gpHomeVitrinOzet" style="color:#86EFAC; font-weight:700;">Standart Çalışma Görünümü</span>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary" style="padding:8px 12px; font-size:12px;" onclick="yasalOnsozAc(true)">⚖️ Yasal Sözleşme & Telif</button>
+            <button class="btn btn-orange" style="padding:8px 14px; font-size:12.5px;" onclick="googlePlayMagazaAc()">💳 Butiği Aç (100 / 1.000 / 10.000 TL)</button>
+          </div>
+        </div>
+      `;
+      home.insertBefore(banner, grid);
+    }
+
+    gpVitrinGuncelle();
+    // İlk açılışta onay verilmemişse "Okudum, Anladım" modalını göster
+    setTimeout(() => yasalOnsozAc(false), 400);
+  });
+})();
 </script>
 </body>
 </html>
