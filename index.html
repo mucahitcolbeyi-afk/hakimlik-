@@ -5930,11 +5930,20 @@ Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
         return bildirim("⚠️ Gömülecek soru bulunamadı. Önce soru üretin veya yükleyin.");
       }
 
-      // </script> çakışmasını önlemek için güvenli JSON serileştirme
       const guvenliJson = JSON.stringify(tumSorular).replace(/<\/script/gi, "<\\/script");
 
-      // Mevcut sayfanın tüm HTML kaynağını al ve GOMULU_OFFLINE_SORU_BANKASI bloğunu güncelle
-      let tamHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      // Sayfanın temiz bir kopyasını alıp sonradan JS ile eklenen dinamik panelleri temizle
+      const klonHtml = document.documentElement.cloneNode(true);
+      [
+        "hedef2000Panel", "gpStoreHomeBanner", "diziHomeHud", "diziSoruHud",
+        "cardSifirHata", "cardKonuAnlatBanka", "cardAltKonuBanka", "cardHafizaAski",
+        "barTamMevzuat_viewAiUret", "barTamMevzuat_viewSifirHataModul"
+      ].forEach(id => {
+        const el = klonHtml.querySelector("#" + id);
+        if (el) el.remove();
+      });
+
+      let tamHtml = "<!DOCTYPE html>\n" + klonHtml.outerHTML;
       const hedefRegex = /<script id="GOMULU_OFFLINE_SORU_BANKASI" type="application\/json">[\s\S]*?<\/script>/;
 
       if (hedefRegex.test(tamHtml)) {
@@ -6139,7 +6148,7 @@ Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
     }
 
     // AI Soru Üretici ve Sıfır Hata Kasası ekranlarına kontrol anahtarı yerleştir
-    ["viewAiUret", "viewSifirHata"].forEach(viewId => {
+    ["viewAiUret", "viewSifirHataModul"].forEach(viewId => {
       const container = document.getElementById(viewId);
       const firstPanel = container ? container.querySelector(".panel-box") : null;
       if (firstPanel && !document.getElementById("barTamMevzuat_" + viewId)) {
@@ -6155,7 +6164,7 @@ Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
 
   function tamMevzuatBannerGuncelle() {
     const aktif = isTamMevzuatAktif();
-    ["viewAiUret", "viewSifirHata"].forEach(viewId => {
+    ["viewAiUret", "viewSifirHataModul"].forEach(viewId => {
       const bar = document.getElementById("barTamMevzuat_" + viewId);
       if (!bar) return;
       bar.innerHTML = `
