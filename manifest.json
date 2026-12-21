@@ -2,37 +2,58 @@
   "id": "https://mucahitcolbeyi-afk.github.io/hakimlik-/index.html",
   "name": "Hakimlik Sınavı Akıllı Takip & Gemini AI",
   "short_name": "Hakimlik Takip",
-  "description": "Hakimlik Sınavı Soru Çözüm, Gemini AI Analiz ve Bilimsel Öğrenme Sistemi",
-  "start_url": "https://mucahitcolbeyi-afk.github.io/hakimlik-/index.html",
-  "scope": "https://mucahitcolbeyi-afk.github.io/hakimlik-/",
+  "description": "Mevzuat Denetimli Gemini AI Soru Üretici, Sıfır Hata Kasası, Aralıklı Tekrar ve Bilimsel Öğrenme Stüdyosu",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
   "background_color": "#12151C",
   "theme_color": "#12151C",
+  "categories": ["education", "books", "productivity"],
+  "prefer_related_applications": false,
   "icons": [
     {
-      "src": "https://mucahitcolbeyi-afk.github.io/hakimlik-/icon-192.png",
+      "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://mucahitcolbeyi-afk.github.io/hakimlik-/icon-192.png",
+      "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "https://mucahitcolbeyi-afk.github.io/hakimlik-/icon-512.png",
+      "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://mucahitcolbeyi-afk.github.io/hakimlik-/icon-512.png",
+      "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "AI Soru Üret",
+      "short_name": "AI Üret",
+      "description": "Gemini AI ile mevzuata dayalı özgün soru üret",
+      "url": "./index.html#ai-uret",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Akıllı Tekrar",
+      "short_name": "Tekrar Et",
+      "description": "Vadesi gelen hatalı soruları tekrar çöz",
+      "url": "./index.html#akilli-tekrar",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
     }
   ]
 }
