@@ -7776,7 +7776,7 @@ Yanıtını SADECE tam 20 elemanlı geçerli bir JSON dizisi olarak ver:
 })();
 </script>
 <!-- ===================================================================== -->
-<!-- EK YAMA 4A / 4: ÇOKLU AI SEÇİCİ BAR & ÜCRETSİZ API KURULUM REHBERİ     -->
+<!-- YAMA 4 (PARÇA 1/3): STİL, SAĞLAYICI LİSTESİ & ESNEK ANAHTAR YÖNETİMİ  -->
 <!-- ===================================================================== -->
 <style>
   .multi-ai-bar {
@@ -7798,59 +7798,88 @@ Yanıtını SADECE tam 20 elemanlı geçerli bir JSON dizisi olarak ver:
 
 <script>
 (function() {
-  const AI_SAGLAYICILAR = {
+  window.AI_SAGLAYICILAR = {
     gemini: {
       ad: "Google Gemini (Ücretsiz Kota)",
       placeholder: "AIzaSy...",
-      rehber: "1) https://google.com adresine Google hesabınızla girin.\n2) Sol menüden 'Get API key' -> 'Create API key' tıklayın.\n3) Oluşan 'AIzaSy...' kodunu yapıştırın. (Kredi kartı gerekmez, günlük ücretsiz limit verir.)"
+      rehber: "1) https://google.com adresine Google hesabınızla girin.\n2) 'Get API key' -> 'Create API key' tıklayın.\n3) Oluşan 'AIzaSy...' kodunu yapıştırın."
     },
     deepseek: {
       ad: "DeepSeek AI (Çok Ekonomik & Güçlü)",
       placeholder: "sk-...",
-      rehber: "1) https://deepseek.com adresine üye olun.\n2) 'API Keys' -> 'Create new API key' seçin.\n3) Yeni hesap hediyesi ücretsiz bakiye tanımlanır; 'sk-...' anahtarını yapıştırın."
+      rehber: "1) https://deepseek.com adresine üye olun.\n2) 'API Keys' -> 'Create new API key' seçin.\n3) Oluşan 'sk-...' anahtarını yapıştırın."
     },
     meta: {
       ad: "Meta AI / Llama 3.3 (Groq Üzerinden Ücretsiz & Hızlı)",
       placeholder: "gsk_...",
-      rehber: "1) Meta Llama modellerini tamamen ÜCRETSİZ kullanmak için https://groq.com adresine girin.\n2) 'API Keys' -> 'Create API Key' butonuna basın.\n3) 'gsk_...' anahtarını yapıştırın. (Kredi kartı istemez.)"
+      rehber: "1) https://groq.com adresine girin.\n2) 'API Keys' -> 'Create API Key' butonuna basın.\n3) 'gsk_...' anahtarını yapıştırın."
     },
     openai: {
       ad: "ChatGPT (OpenAI GPT-4o-mini)",
       placeholder: "sk-proj-...",
-      rehber: "1) https://openai.com adresine giriş yapın.\n2) 'Dashboard' -> 'API keys' -> 'Create new secret key' tıklayın.\n3) 'sk-...' anahtarını yapıştırın."
+      rehber: "1) https://openai.com adresine giriş yapın.\n2) 'API keys' -> 'Create new secret key' tıklayın.\n3) 'sk-...' anahtarını yapıştırın."
     },
     claude: {
       ad: "Claude AI (Anthropic Haiku)",
       placeholder: "sk-ant-...",
-      rehber: "1) https://anthropic.com adresine girip hesap açın.\n2) 'API Keys' -> 'Create Key' ile 'sk-ant-...' anahtarını alın.\n3) Deneme kredisiyle doğrudan kullanabilirsiniz."
+      rehber: "1) https://anthropic.com adresine girip hesap açın.\n2) 'API Keys' -> 'Create Key' ile 'sk-ant-...' anahtarını alın."
     },
     grok: {
       ad: "Grok AI (xAI)",
       placeholder: "xai-...",
-      rehber: "1) console.x.ai adresine X veya e-posta hesabınızla girin.\n2) 'API Keys' bölümünden yeni anahtar oluşturun.\n3) 'xai-...' kodunu yapıştırın."
+      rehber: "1) console.x.ai adresine girin.\n2) 'API Keys' bölümünden yeni anahtar oluşturun.\n3) 'xai-...' kodunu yapıştırın."
     },
     muse: {
       ad: "Muse / Ücretsiz Karma Modeller (OpenRouter)",
       placeholder: "sk-or-v1-...",
-      rehber: "1) Muse ve onlarca ücretsiz modeli tek anahtarla kullanmak için openrouter.ai adresine girin.\n2) 'Keys' -> 'Create Key' ile 'sk-or-...' anahtarını alın.\n3) ':free' etiketli modeller tamamen ücretsizdir."
+      rehber: "1) openrouter.ai adresine girin.\n2) 'Keys' -> 'Create Key' ile 'sk-or-...' anahtarını alın."
     }
   };
 
+  window.getSaglayiciKey = function(k) {
+    if (k === "gemini") return (localStorage.getItem("hakimlik_gemini_key") || "").trim();
+    return (localStorage.getItem("hakimlik_key_" + k) || "").trim();
+  };
+
+  window.getHazirSaglayicilar = function() {
+    return Object.keys(window.AI_SAGLAYICILAR).filter(k => getSaglayiciKey(k).length > 5);
+  };
+
   window.getAktifAiSaglayici = function() {
-    return localStorage.getItem("hakimlik_aktif_ai_provider") || "gemini";
+    const kayitliSecim = localStorage.getItem("hakimlik_aktif_ai_provider") || "gemini";
+    if (getSaglayiciKey(kayitliSecim).length > 5) return kayitliSecim;
+    const hazirlar = getHazirSaglayicilar();
+    if (hazirlar.length > 0) {
+      localStorage.setItem("hakimlik_aktif_ai_provider", hazirlar[0]);
+      return hazirlar[0];
+    }
+    return kayitliSecim;
   };
 
   window.setAktifAiSaglayici = function(val) {
     localStorage.setItem("hakimlik_aktif_ai_provider", val);
     document.querySelectorAll(".aktif-ai-select").forEach(s => { s.value = val; });
-    if (AI_SAGLAYICILAR[val]) bildirim(`🤖 Aktif Yapay Zekâ: ${AI_SAGLAYICILAR[val].ad}`);
+    if (window.AI_SAGLAYICILAR[val]) {
+      const keyVar = getSaglayiciKey(val).length > 5;
+      bildirim(keyVar
+        ? `🤖 Aktif Yapay Zekâ: ${window.AI_SAGLAYICILAR[val].ad}`
+        : `⚠️ ${window.AI_SAGLAYICILAR[val].ad} anahtarı boş! Üretimde anahtarı girili başka bir AI kullanılacak.`
+      );
+    }
   };
 
   window.cokluAiKeyKaydet = function() {
-    Object.keys(AI_SAGLAYICILAR).forEach(k => {
+    let girilenSayisi = 0;
+    let ilkGirilen = null;
+
+    Object.keys(window.AI_SAGLAYICILAR).forEach(k => {
       const inp = document.getElementById("keyInput_" + k);
       if (inp) {
         const val = inp.value.trim();
+        if (val.length > 5) {
+          girilenSayisi++;
+          if (!ilkGirilen) ilkGirilen = k;
+        }
         if (k === "gemini") {
           localStorage.setItem("hakimlik_gemini_key", val);
           const anaKeyInp = document.getElementById("geminiApiKeyInput");
@@ -7860,164 +7889,216 @@ Yanıtını SADECE tam 20 elemanlı geçerli bir JSON dizisi olarak ver:
         }
       }
     });
-    bildirim("💾 Tüm Yapay Zekâ API Anahtarları güvenle kaydedildi!");
-  };
 
-  window.addEventListener("DOMContentLoaded", () => {
-    const aktif = getAktifAiSaglayici();
-
-    ["viewAiUret", "viewAltKonuBanka"].forEach(viewId => {
-      const container = document.getElementById(viewId);
-      const topbar = container ? container.querySelector(".sub-topbar") : null;
-      if (container && topbar && !document.getElementById("multiAiBar_" + viewId)) {
-        const bar = document.createElement("div");
-        bar.id = "multiAiBar_" + viewId;
-        bar.className = "multi-ai-bar";
-        bar.innerHTML = `
-          <div style="flex:1; min-width:210px;">
-            <strong style="color:#93C5FD; font-size:13px;">🧠 Aktif Soru Üretici Yapay Zekâ Motoru</strong>
-            <div style="font-size:11.5px; color:#CBD5E1;">Ücretsiz kotanız doldukça listeden başka bir yapay zekâya geçebilirsiniz.</div>
-          </div>
-          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-            <select class="aktif-ai-select" style="width:auto; font-weight:800; border-color:#60A5FA;" onchange="setAktifAiSaglayici(this.value)">
-              ${Object.entries(AI_SAGLAYICILAR).map(([k, v]) => `<option value="${k}" ${k === aktif ? "selected" : ""}>${v.ad}</option>`).join("")}
-            </select>
-            <button class="btn btn-orange" style="padding:8px 11px;" onclick="yukleModuluAc()">🔑 API Kurulum & Anahtarlar</button>
-          </div>
-        `;
-        topbar.insertAdjacentElement("afterend", bar);
-      }
-    });
-
-    const yukleContainer = document.getElementById("viewYukle");
-    const ilkPanel = yukleContainer ? yukleContainer.querySelector(".panel-box") : null;
-    if (yukleContainer && ilkPanel && !document.getElementById("panelCokluAiAyar")) {
-      const panel = document.createElement("div");
-      panel.id = "panelCokluAiAyar";
-      panel.className = "panel-box";
-      panel.style.borderTop = "3px solid #A855F7";
-
-      const keyInputsHtml = Object.entries(AI_SAGLAYICILAR).map(([k, v]) => {
-        const kayitli = k === "gemini" ? (localStorage.getItem("hakimlik_gemini_key") || "") : (localStorage.getItem("hakimlik_key_" + k) || "");
-        return `<div style="background:#141821; border:1px solid #2E3648; border-radius:9px; padding:10px;"><label style="color:#E9D5FF; font-weight:800;">${v.ad}</label><input type="password" id="keyInput_${k}" value="${kayitli}" placeholder="${v.placeholder}"></div>`;
-      }).join("");
-
-      const rehberHtml = Object.entries(AI_SAGLAYICILAR).map(([k, v]) => `
-        <div class="ai-guide-card"><strong>📌 ${v.ad} Nasıl Kurulur?</strong><div style="color:#CBD5E1; white-space:pre-line; margin-top:4px;">${v.rehber}</div></div>
-      `).join("");
-
-      panel.innerHTML = `
-        <h3 class="panel-title" style="color:#E9D5FF;">🤖 ÇOKLU YAPAY ZEKÂ API ANAHTARLARI & ÜCRETSİZ KURULUM REHBERİ</h3>
-        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
-          <label style="margin:0; color:#FCD34D; font-size:12.5px;">Şu An Kullanılacak Yapay Zekâ:</label>
-          <select class="aktif-ai-select" style="width:auto; font-weight:800;" onchange="setAktifAiSaglayici(this.value)">
-            ${Object.entries(AI_SAGLAYICILAR).map(([k, v]) => `<option value="${k}" ${k === aktif ? "selected" : ""}>${v.ad}</option>`).join("")}
-          </select>
-        </div>
-        <div class="ai-key-grid">${keyInputsHtml}</div>
-        <button class="btn btn-green" style="width:100%; justify-content:center; padding:11px; margin-top:12px;" onclick="cokluAiKeyKaydet()">💾 TÜM API ANAHTARLARINI KAYDET</button>
-        <details style="margin-top:14px; background:#0F131D; border:1px solid #334155; border-radius:10px; padding:10px 12px;">
-          <summary style="cursor:pointer; font-weight:800; color:#FCD34D; font-size:13px;">📖 ADIM ADIM ÜCRETSİZ API ALMA VE KURULUM REHBERİ (Tıkla Aç)</summary>
-          <div style="margin-top:10px;">${rehberHtml}</div>
-        </details>
-      `;
-      ilkPanel.insertAdjacentElement("afterend", panel);
+    if (girilenSayisi === 0) {
+      bildirim("⚠️ Hiçbir API anahtarı girilmedi! En az bir yapay zekâ anahtarı girmelisiniz.");
+      return;
     }
-  });
+
+    const mevcutAktif = localStorage.getItem("hakimlik_aktif_ai_provider") || "gemini";
+    if (getSaglayiciKey(mevcutAktif).length <= 5 && ilkGirilen) {
+      setAktifAiSaglayici(ilkGirilen);
+    }
+
+    bildirim(`✅ ${girilenSayisi} adet API anahtarı kaydedildi! Eksik olanlar olmadan üretim yapabilirsiniz.`);
+  };
 })();
 </script>
 <!-- ===================================================================== -->
-<!-- EK YAMA 4B / 4: ÇOKLU YAPAY ZEKA API ÇAĞRI YÖNLENDİRİCİ MOTORU       -->
+<!-- YAMA 4 (PARÇA 2/3): ARAYÜZ SEÇİCİ BAR & API PANELİ OLUŞTURUCU         -->
+<!-- ===================================================================== -->
+<script>
+window.addEventListener("DOMContentLoaded", function() {
+  const saglayicilar = window.AI_SAGLAYICILAR || {};
+  const aktif = getAktifAiSaglayici();
+
+  const optionListesi = Object.entries(saglayicilar)
+    .map(([k, v]) => `<option value="${k}" ${k === aktif ? "selected" : ""}>${v.ad}</option>`)
+    .join("");
+
+  ["viewAiUret", "viewAltKonuBanka"].forEach(viewId => {
+    const container = document.getElementById(viewId);
+    const topbar = container ? container.querySelector(".sub-topbar") : null;
+    if (container && topbar && !document.getElementById("multiAiBar_" + viewId)) {
+      const bar = document.createElement("div");
+      bar.id = "multiAiBar_" + viewId;
+      bar.className = "multi-ai-bar";
+      bar.innerHTML = `
+        <div style="flex:1; min-width:210px;">
+          <strong style="color:#93C5FD; font-size:13px;">🧠 Aktif Soru Üretici Yapay Zekâ Motoru</strong>
+          <div style="font-size:11.5px; color:#CBD5E1;">Yalnızca 1 anahtar girmeniz yeterlidir; kotası dolarsa diğer kayıtlı anahtarlara otomatik geçer.</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <select class="aktif-ai-select" style="width:auto; font-weight:800; border-color:#60A5FA;" onchange="setAktifAiSaglayici(this.value)">
+            ${optionListesi}
+          </select>
+          <button class="btn btn-orange" style="padding:8px 11px;" onclick="yukleModuluAc()">🔑 API Kurulum & Anahtarlar</button>
+        </div>
+      `;
+      topbar.insertAdjacentElement("afterend", bar);
+    }
+  });
+
+  const yukleContainer = document.getElementById("viewYukle");
+  const ilkPanel = yukleContainer ? yukleContainer.querySelector(".panel-box") : null;
+  if (yukleContainer && ilkPanel && !document.getElementById("panelCokluAiAyar")) {
+    const panel = document.createElement("div");
+    panel.id = "panelCokluAiAyar";
+    panel.className = "panel-box";
+    panel.style.borderTop = "3px solid #A855F7";
+
+    const keyInputsHtml = Object.entries(saglayicilar).map(([k, v]) => {
+      const kayitli = getSaglayiciKey(k);
+      return `<div style="background:#141821; border:1px solid #2E3648; border-radius:9px; padding:10px;"><label style="color:#E9D5FF; font-weight:800;">${v.ad} <span style="color:#94A3B8; font-weight:400;">(İsteğe Bağlı)</span></label><input type="password" id="keyInput_${k}" value="${kayitli}" placeholder="${v.placeholder}"></div>`;
+    }).join("");
+
+    const rehberHtml = Object.entries(saglayicilar).map(([k, v]) => `
+      <div class="ai-guide-card"><strong>📌 ${v.ad} Nasıl Kurulur?</strong><div style="color:#CBD5E1; white-space:pre-line; margin-top:4px;">${v.rehber}</div></div>
+    `).join("");
+
+    panel.innerHTML = `
+      <h3 class="panel-title" style="color:#E9D5FF;">🤖 ÇOKLU YAPAY ZEKÂ API ANAHTARLARI (EN AZ 1 TANESİ YETERLİDİR)</h3>
+      <div style="font-size:12px; color:#CBD5E1; margin-bottom:10px;">Tüm anahtarları girmeniz zorunlu değildir. Yalnızca elinizde olanları girip kaydedin; diğerleri boş kalabilir.</div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
+        <label style="margin:0; color:#FCD34D; font-size:12.5px;">Öncelikli Yapay Zekâ:</label>
+        <select class="aktif-ai-select" style="width:auto; font-weight:800;" onchange="setAktifAiSaglayici(this.value)">
+          ${optionListesi}
+        </select>
+      </div>
+      <div class="ai-key-grid">${keyInputsHtml}</div>
+      <button class="btn btn-green" style="width:100%; justify-content:center; padding:11px; margin-top:12px;" onclick="cokluAiKeyKaydet()">💾 GİRİLEN API ANAHTARLARINI KAYDET</button>
+      <details style="margin-top:14px; background:#0F131D; border:1px solid #334155; border-radius:10px; padding:10px 12px;">
+        <summary style="cursor:pointer; font-weight:800; color:#FCD34D; font-size:13px;">📖 ADIM ADIM ÜCRETSİZ API ALMA VE KURULUM REHBERİ (Tıkla Aç)</summary>
+        <div style="margin-top:10px;">${rehberHtml}</div>
+      </details>
+    `;
+    ilkPanel.insertAdjacentElement("afterend", panel);
+  }
+});
+</script>
+<!-- ===================================================================== -->
+<!-- YAMA 4 (PARÇA 3/3): ÇOKLU API ÇAĞRI YÖNLENDİRİCİ & OTOMATİK YEDEKLEME -->
 <!-- ===================================================================== -->
 <script>
 (function() {
   const OPENAI_UYUMLU = {
     deepseek: { ad: "DeepSeek AI", url: "https://deepseek.com", model: "deepseek-chat" },
-    meta: { ad: "Meta AI (Llama 3.3 - Groq)", url: "https://groq.com", model: "llama-3.3-70b-versatile" },
-    openai: { ad: "ChatGPT (OpenAI)", url: "https://openai.com", model: "gpt-4o-mini" },
-    grok: { ad: "Grok AI (xAI)", url: "https://x.ai", model: "grok-2-latest" },
-    muse: { ad: "Muse / Karma Modeller (OpenRouter)", url: "https://openrouter.ai", model: "meta-llama/llama-3.3-70b-instruct:free" }
+    meta:     { ad: "Meta AI (Groq)", url: "https://groq.com", model: "llama-3.3-70b-versatile" },
+    openai:   { ad: "ChatGPT (OpenAI)", url: "https://openai.com", model: "gpt-4o-mini" },
+    grok:     { ad: "Grok AI (xAI)", url: "https://x.ai", model: "grok-2-latest" },
+    muse:     { ad: "OpenRouter (Ücretsiz)", url: "https://openrouter.ai", model: "meta-llama/llama-3.3-70b-instruct:free" }
   };
 
-  window.addEventListener("DOMContentLoaded", () => {
+  async function tekSaglayiciIleUret(saglayici, parts, jsonModu, derinDenetim, orijinalGemini, ctx) {
+    if (saglayici === "gemini") {
+      return await orijinalGemini.call(ctx, parts, jsonModu, derinDenetim);
+    }
+
+    const promptMetni = Array.isArray(parts) ? parts.map(p => p.text || "").join("\n\n").trim() : String(parts || "");
+    const apiKey = getSaglayiciKey(saglayici);
+    if (!apiKey) throw new Error(`${saglayici} anahtarı girilmemiş.`);
+
+    const sistemMesaji = jsonModu
+      ? "Sen Türkiye Hakimlik Sınavı uzmanısın. Yanıtını YALNIZCA geçerli, saf JSON formatında döndür. Markdown kod bloğu veya ekstra açıklama yazma."
+      : "Sen Türkiye Hakimlik Sınavı uzman hukuk hocasısın. Açık, net ve mevzuata tam uyumlu Türkçe yanıt ver.";
+
+    if (saglayici === "claude") {
+      const res = await fetch("https://anthropic.com", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": apiKey,
+          "anthropic-version": "2023-06-01",
+          "anthropic-dangerous-direct-browser-access": "true"
+        },
+        body: JSON.stringify({
+          model: "claude-3-5-haiku-latest",
+          max_tokens: 4096,
+          temperature: derinDenetim ? 0.15 : 0.45,
+          system: sistemMesaji,
+          messages: [{ role: "user", content: promptMetni }]
+        })
+      });
+      const data = await res.json();
+      const claudeYanit = (data.content && data.content[0]) ? data.content[0].text : "";
+      if (!res.ok || !claudeYanit) throw new Error(data.error?.message || "Claude API yanıt vermedi.");
+      return claudeYanit;
+    }
+
+    const hedef = OPENAI_UYUMLU[saglayici];
+    if (!hedef) throw new Error("Bilinmeyen sağlayıcı.");
+
+    const headers = { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` };
+    if (saglayici === "muse") {
+      headers["HTTP-Referer"] = window.location.origin || "https://localhost";
+      headers["X-Title"] = "Hakimlik Sinavi Akilli Takip";
+    }
+
+    const response = await fetch(hedef.url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model: hedef.model,
+        temperature: derinDenetim ? 0.15 : 0.45,
+        max_tokens: 4096,
+        messages: [{ role: "system", content: sistemMesaji }, { role: "user", content: promptMetni }]
+      })
+    });
+
+    const data = await response.json();
+    const yanit = (data.choices && data.choices[0] && data.choices[0].message) ? data.choices[0].message.content : "";
+    if (!response.ok || !yanit) throw new Error(data.error?.message || `${hedef.ad} yanıt vermedi.`);
+    return yanit;
+  }
+
+  window.addEventListener("DOMContentLoaded", function() {
     if (typeof window.geminiCagriYap !== "function" || window._cokluAiHooked) return;
     window._cokluAiHooked = true;
     const orijinalGemini = window.geminiCagriYap;
 
     window.geminiCagriYap = async function(parts, jsonModu = true, derinDenetim = false) {
-      const saglayici = typeof getAktifAiSaglayici === "function" ? getAktifAiSaglayici() : "gemini";
       const gorselVar = Array.isArray(parts) && parts.some(p => p.inline_data);
-
-      if (saglayici === "gemini" || gorselVar) {
-        if (gorselVar && saglayici !== "gemini") {
-          bildirim("📷 Görsel okuma işlemi için otomatik olarak Gemini Vision motoru kullanılıyor...");
+      if (gorselVar) {
+        if (getSaglayiciKey("gemini").length <= 5) {
+          bildirim("📷 Görsel okuma (OCR) işlemi için 06. Modülden Google Gemini API anahtarı girmelisiniz!");
+          if (typeof yukleModuluAc === "function") yukleModuluAc();
+          throw new Error("Görsel OCR için Gemini API anahtarı gerekli.");
         }
         return orijinalGemini.call(this, parts, jsonModu, derinDenetim);
       }
 
-      const promptMetni = Array.isArray(parts) ? parts.map(p => p.text || "").join("\n\n").trim() : String(parts || "");
-      const apiKey = (localStorage.getItem("hakimlik_key_" + saglayici) || "").trim();
-      if (!apiKey) {
-        bildirim(`🔑 Önce 06. Modülden ${saglayici.toUpperCase()} API Anahtarını girmelisiniz!`);
+      const hazirSaglayicilar = getHazirSaglayicilar();
+      if (hazirSaglayicilar.length === 0) {
+        bildirim("🔑 Kayıtlı hiçbir API anahtarı bulunamadı! Lütfen 06. Modülden en az 1 yapay zekâ anahtarı girin.");
         if (typeof yukleModuluAc === "function") yukleModuluAc();
-        throw new Error(`${saglayici} API anahtarı eksik.`);
+        throw new Error("Hiçbir API anahtarı girilmemiş.");
       }
 
-      const sistemMesaji = jsonModu
-        ? "Sen Türkiye Hakimlik Sınavı uzmanısın. Yanıtını YALNIZCA geçerli, saf JSON formatında döndür. Markdown kod bloğu veya ekstra açıklama yazma."
-        : "Sen Türkiye Hakimlik Sınavı uzman hukuk hocasısın. Açık, net ve mevzuata tam uyumlu Türkçe yanıt ver.";
+      const oncelikli = getAktifAiSaglayici();
+      const denemeSirasi = [
+        ...(hazirSaglayicilar.includes(oncelikli) ? [oncelikli] : []),
+        ...hazirSaglayicilar.filter(k => k !== oncelikli)
+      ];
 
-      if (saglayici === "claude") {
-        const res = await fetch("https://anthropic.com", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-api-key": apiKey,
-            "anthropic-version": "2023-06-01",
-            "anthropic-dangerous-direct-browser-access": "true"
-          },
-          body: JSON.stringify({
-            model: "claude-3-5-haiku-latest",
-            max_tokens: 4096,
-            temperature: derinDenetim ? 0.15 : 0.45,
-            system: sistemMesaji,
-            messages: [{ role: "user", content: promptMetni }]
-          })
-        });
-        const data = await res.json();
-        const claudeYanit = (data.content && data.content[0]) ? data.content[0].text : "";
-        if (!res.ok || !claudeYanit) throw new Error(data.error?.message || "Claude API yanıt vermedi.");
-        return claudeYanit;
+      let sonHata = null;
+      for (const saglayici of denemeSirasi) {
+        try {
+          if (saglayici !== oncelikli) {
+            bildirim(`🔄 ${window.AI_SAGLAYICILAR[saglayici].ad} üzerinden otomatik devam ediliyor...`);
+          }
+          return await tekSaglayiciIleUret(saglayici, parts, jsonModu, derinDenetim, orijinalGemini, this);
+        } catch (err) {
+          console.warn(`${saglayici} başarısız oldu, sonraki kayıtlı anahtar deneniyor:`, err);
+          sonHata = err;
+        }
       }
 
-      const hedef = OPENAI_UYUMLU[saglayici];
-      if (!hedef) return orijinalGemini.call(this, parts, jsonModu, derinDenetim);
-
-      const headers = { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` };
-      if (saglayici === "muse") {
-        headers["HTTP-Referer"] = window.location.origin || "https://localhost";
-        headers["X-Title"] = "Hakimlik Sinavi Akilli Takip";
-      }
-
-      const response = await fetch(hedef.url, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          model: hedef.model,
-          temperature: derinDenetim ? 0.15 : 0.45,
-          max_tokens: 4096,
-          messages: [{ role: "system", content: sistemMesaji }, { role: "user", content: promptMetni }]
-        })
-      });
-
-      const data = await response.json();
-      const yanit = (data.choices && data.choices[0] && data.choices[0].message) ? data.choices[0].message.content : "";
-      if (!response.ok || !yanit) throw new Error(data.error?.message || `${hedef.ad} yanıt vermedi.`);
-      return yanit;
+      throw sonHata || new Error("Kayıtlı yapay zekâ sağlayıcılarından yanıt alınamadı.");
     };
   });
 })();
-</script><!-- ===================================================================== -->
+</script>
+<!-- ===================================================================== -->
 <!-- EK YAMA 5: ARŞİV HEDEFİNİ GİZLEME, ESKİ SORU ÇÖZME & PERFORMANS MODÜLÜ -->
 <!-- ===================================================================== -->
 <script>
