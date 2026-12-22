@@ -8697,6 +8697,35 @@ METİN:
   setTimeout(yama9EntegreEt, 500);
   setTimeout(yama9EntegreEt, 1500);
 })();
+</script><!-- ===================================================================== -->
+<!-- EK YAMA 5: %100 TÜRKÇE YANIT ZORUNLULUĞU VE DİL KİLİDİ MOTORU          -->
+<!-- ===================================================================== -->
+<script>
+window.addEventListener("DOMContentLoaded", function() {
+  if (typeof window.geminiCagriYap !== "function" || window._turkceKilidiAktif) return;
+  window._turkceKilidiAktif = true;
+
+  const mevcutMotor = window.geminiCagriYap;
+
+  const TURKCE_KURAL_TALIMATI = [
+    "KRİTİK DİL KURALI (KESİN UYULACAK):",
+    "1) Üreteceğin tüm sorular, şıklar, açıklamalar, hukuki gerekçeler ve özetler %100 Türkiye Türkçesi ile yazılmalıdır.",
+    "2) Yanıtın hiçbir yerinde kesinlikle İngilizce, Çince veya başka bir yabancı dilde kelime, cümle, terim ya da açıklama kullanma (yalnızca JSON anahtar isimleri orijinal formatta kalsın).",
+    "3) Tüm kavramları Türkiye Cumhuriyeti mevzuatı (Anayasa, TCK, CMK, HMK, TMK, TBK, TTK, İİK, İYUK) terminolojisine ve TDK kurallarına tam uygun, duru bir Türkçe ile ifade et."
+  ].join("\n");
+
+  window.geminiCagriYap = async function(parts, jsonModu = true, derinDenetim = false) {
+    let guncelParts;
+
+    if (Array.isArray(parts)) {
+      guncelParts = [...parts, { text: "\n\n" + TURKCE_KURAL_TALIMATI }];
+    } else {
+      guncelParts = String(parts || "") + "\n\n" + TURKCE_KURAL_TALIMATI;
+    }
+
+    return await mevcutMotor.call(this, guncelParts, jsonModu, derinDenetim);
+  };
+});
 </script>
 </body>
 </html>
