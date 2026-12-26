@@ -163,18 +163,11 @@
     align-items: center; justify-content: center; text-align: center; overflow-y: auto;
     background: radial-gradient(circle at top, #1E293B, #12151C);
   }
-  /* Bilgi kartı: ön yüz altın/kraliyet mavisi, arka yüz zümrüt/turkuaz tema */
-  #viewKart .canvas-wrapper { position: relative; border: 3px double #C9A765; border-radius: 20px; overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #263B5C 0%, #111827 72%); box-shadow: 0 0 0 4px rgba(201,167,101,.18), 0 14px 36px rgba(0,0,0,.34); transition: background .25s ease, border .25s ease, box-shadow .25s ease; }
-  #viewKart .canvas-wrapper::after { content: ""; position: absolute; inset: 12px; z-index: 5; pointer-events: none; border: 3px double #D8B76E; border-radius: 13px; box-shadow: inset 0 0 0 2px rgba(216,183,110,.16); transition: border .25s ease, box-shadow .25s ease; }
-  #viewKart .canvas-wrapper::before { content: "✦  ◆  ✦"; position: absolute; z-index: 6; pointer-events: none; top: 16px; left: 50%; transform: translateX(-50%); color: #F2D58D; letter-spacing: 10px; font-size: 13px; font-weight: 900; text-shadow: 0 2px 7px #000; transition: color .25s ease; }
-  #viewKart .canvas-wrapper.kart-arka-yuz { background: radial-gradient(ellipse at 50% 0%, #14534D 0%, #092B32 58%, #071923 100%); border: 4px double #55D6C2; box-shadow: 0 0 0 5px rgba(45,212,191,.20), 0 16px 40px rgba(0,0,0,.42); }
-  #viewKart .canvas-wrapper.kart-arka-yuz::after { inset: 10px; border: 4px double #7CE9D7; border-radius: 14px; box-shadow: inset 0 0 0 3px rgba(124,233,215,.18), inset 0 0 22px rgba(45,212,191,.10); }
-  #viewKart .canvas-wrapper.kart-arka-yuz::before { content: "❖  ✧  ❖"; color: #A7FFF0; letter-spacing: 12px; font-size: 14px; }
-  #viewKart .text-flashcard { box-sizing: border-box; padding: 42px 34px; position: relative; z-index: 1; }
-  #viewKart .text-flashcard.kart-arka-yuz { background: radial-gradient(ellipse at 50% 0%, rgba(20,83,77,.98), rgba(7,25,35,.98) 78%); }
-  #viewKart .kart-arka-yuz #kartTextEtiket { background: linear-gradient(135deg,#0F766E,#155E75) !important; color: #D9FFFA !important; border: 2px solid #7CE9D7 !important; border-radius: 999px !important; padding: 8px 18px !important; font-weight: 900 !important; letter-spacing: 1.5px; box-shadow: 0 4px 18px rgba(45,212,191,.22); }
-  #viewKart .kart-arka-yuz #kartTextIcerik { color: #E6FFFB !important; font-size: 18px !important; line-height: 1.8 !important; font-weight: 800 !important; text-shadow: 0 1px 2px #001B20; }
-  #viewKart .kart-arka-yuz .kart-ipucu { color: #99F6E4 !important; font-weight: 700; }
+  /* Bilgi kartı ön/arka yüzü için kalıcı, dekoratif çift kenarlık */
+  #viewKart .canvas-wrapper { position: relative; border: 1px solid #B89552; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 3px rgba(184,149,82,.16), 0 12px 32px rgba(0,0,0,.28); }
+  #viewKart .canvas-wrapper::after { content: ""; position: absolute; inset: 11px; z-index: 5; pointer-events: none; border: 2px double #C9A765; border-radius: 12px; box-shadow: inset 0 0 0 3px rgba(201,167,101,.12); }
+  #viewKart .canvas-wrapper::before { content: "✦  ◆  ✦"; position: absolute; z-index: 6; pointer-events: none; top: 15px; left: 50%; transform: translateX(-50%); color: #E8C77E; letter-spacing: 9px; font-size: 11px; text-shadow: 0 1px 5px #000; }
+  #viewKart .text-flashcard { box-sizing: border-box; }
   .kart-yonetim { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:10px; }
   .gemini-box {
     background: linear-gradient(145deg, #172033 0%, #1E1B33 100%);
@@ -607,7 +600,7 @@
     <div id="kartTextBox" class="text-flashcard hidden">
       <div id="kartTextEtiket" class="badge bg-yellow" style="margin-bottom:14px;">ÖN YÜZ</div>
       <div id="kartTextIcerik" style="font-size:17px; line-height:1.65; font-weight:700; color:#F8FAFC; white-space:pre-wrap;"></div>
-      <div class="kart-ipucu" style="margin-top:20px; font-size:11px; color:var(--muted);">(Kartı çevirmek için dokunun)</div>
+      <div style="margin-top:20px; font-size:11px; color:var(--muted);">(Kartı çevirmek için dokunun)</div>
     </div>
   </div>
   <div style="display:flex; gap:10px; justify-content:center; margin-top:12px;">
@@ -2047,15 +2040,11 @@ function kartModuluAc() {
 }
 function kartGoster() {
   const k = aktifKartlar[kartIndex];
-  if (!k) return;
   document.getElementById("kartSayac").textContent = `Kart: ${kartIndex + 1} / ${aktifKartlar.length} - ${kartArka ? "ARKA YÜZ" : "ÖN YÜZ"}`;
   const imgEl = document.getElementById("kartImg"), txtBox = document.getElementById("kartTextBox");
-  const kartCerçeve = document.querySelector("#viewKart .canvas-wrapper");
-  if (kartCerçeve) kartCerçeve.classList.toggle("kart-arka-yuz", kartArka);
-  txtBox.classList.toggle("kart-arka-yuz", kartArka);
   if (k.tur === "TEXT") {
     imgEl.classList.add("hidden"); txtBox.classList.remove("hidden");
-    document.getElementById("kartTextEtiket").textContent = `${k.ders || "Hukuk"} • ${kartArka ? "✦ CEVAP / ARKA YÜZ ✦" : "SORU / ÖN YÜZ"}`;
+    document.getElementById("kartTextEtiket").textContent = `${k.ders || "Hukuk"} • ${kartArka ? "ARKA YÜZ (CEVAP)" : "ÖN YÜZ (SORU)"}`;
     document.getElementById("kartTextIcerik").textContent = kartArka ? k.arka : k.on;
   } else {
     txtBox.classList.add("hidden"); imgEl.classList.remove("hidden");
@@ -8783,10 +8772,6 @@ const KadimYama = {
       return data;
     } catch (e) {
       if (e.name === "AbortError") throw new Error(providerName + ": zaman aşımı (55 sn).");
-      // Tarayıcı fetch TypeError'ı genellikle ağ kesintisi, CORS veya sağlayıcının tarayıcı isteğini engellemesi anlamına gelir.
-      if (e instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(String(e && e.message || e))) {
-        throw new Error(providerName + ": API bağlantısı kurulamadı (Failed to fetch). İnternet bağlantısını ve sağlayıcının bu web sitesinden doğrudan API erişimine izin verip vermediğini kontrol edin; tarayıcı CORS engelini API anahtarıyla aşamazsınız.");
-      }
       throw e;
     } finally { clearTimeout(timer); }
   }
@@ -8885,11 +8870,7 @@ const KadimYama = {
       }
     }
     status("❌ Tüm kayıtlı AI sağlayıcıları başarısız", "#f87171");
-    const networkIssue = errors.some(x => /Failed to fetch|CORS|API bağlantısı kurulamadı/i.test(x));
-    const advice = networkIssue
-      ? "\n\nBağlantı/CORS sorunu tespit edildi. Bu uygulama statik HTML olarak çalışıyorsa bazı sağlayıcılar tarayıcıdan doğrudan API çağrısını engelleyebilir. Böyle bir durumda güvenli sunucu tarafı proxy gerekir; API anahtarlarını herkese açık HTML içine koymak güvenli değildir."
-      : "";
-    throw new Error("Kayıtlı tüm AI sağlayıcıları denendi ancak yanıt alınamadı.\n" + errors.join("\n") + advice);
+    throw new Error("Kayıtlı tüm AI sağlayıcıları denendi ancak yanıt alınamadı.\n" + errors.join("\n"));
   };
   window.getAktifAiSaglayici = window.getAktifAiSaglayici || function () { return localStorage.getItem("hakimlik_aktif_ai_provider") || "gemini"; };
   console.info("Merkezi çoklu AI yönlendiricisi etkin; mevcut IndexedDB verilerine dokunulmadı.");
