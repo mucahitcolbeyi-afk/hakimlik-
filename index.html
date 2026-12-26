@@ -163,11 +163,18 @@
     align-items: center; justify-content: center; text-align: center; overflow-y: auto;
     background: radial-gradient(circle at top, #1E293B, #12151C);
   }
-  /* Bilgi kartı ön/arka yüzü için kalıcı, dekoratif çift kenarlık */
-  #viewKart .canvas-wrapper { position: relative; border: 1px solid #B89552; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 3px rgba(184,149,82,.16), 0 12px 32px rgba(0,0,0,.28); }
-  #viewKart .canvas-wrapper::after { content: ""; position: absolute; inset: 11px; z-index: 5; pointer-events: none; border: 2px double #C9A765; border-radius: 12px; box-shadow: inset 0 0 0 3px rgba(201,167,101,.12); }
-  #viewKart .canvas-wrapper::before { content: "✦  ◆  ✦"; position: absolute; z-index: 6; pointer-events: none; top: 15px; left: 50%; transform: translateX(-50%); color: #E8C77E; letter-spacing: 9px; font-size: 11px; text-shadow: 0 1px 5px #000; }
-  #viewKart .text-flashcard { box-sizing: border-box; }
+  /* Bilgi kartı: ön yüz altın/kraliyet mavisi, arka yüz zümrüt/turkuaz tema */
+  #viewKart .canvas-wrapper { position: relative; border: 3px double #C9A765; border-radius: 20px; overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #263B5C 0%, #111827 72%); box-shadow: 0 0 0 4px rgba(201,167,101,.18), 0 14px 36px rgba(0,0,0,.34); transition: background .25s ease, border .25s ease, box-shadow .25s ease; }
+  #viewKart .canvas-wrapper::after { content: ""; position: absolute; inset: 12px; z-index: 5; pointer-events: none; border: 3px double #D8B76E; border-radius: 13px; box-shadow: inset 0 0 0 2px rgba(216,183,110,.16); transition: border .25s ease, box-shadow .25s ease; }
+  #viewKart .canvas-wrapper::before { content: "✦  ◆  ✦"; position: absolute; z-index: 6; pointer-events: none; top: 16px; left: 50%; transform: translateX(-50%); color: #F2D58D; letter-spacing: 10px; font-size: 13px; font-weight: 900; text-shadow: 0 2px 7px #000; transition: color .25s ease; }
+  #viewKart .canvas-wrapper.kart-arka-yuz { background: radial-gradient(ellipse at 50% 0%, #14534D 0%, #092B32 58%, #071923 100%); border: 4px double #55D6C2; box-shadow: 0 0 0 5px rgba(45,212,191,.20), 0 16px 40px rgba(0,0,0,.42); }
+  #viewKart .canvas-wrapper.kart-arka-yuz::after { inset: 10px; border: 4px double #7CE9D7; border-radius: 14px; box-shadow: inset 0 0 0 3px rgba(124,233,215,.18), inset 0 0 22px rgba(45,212,191,.10); }
+  #viewKart .canvas-wrapper.kart-arka-yuz::before { content: "❖  ✧  ❖"; color: #A7FFF0; letter-spacing: 12px; font-size: 14px; }
+  #viewKart .text-flashcard { box-sizing: border-box; padding: 42px 34px; position: relative; z-index: 1; }
+  #viewKart .text-flashcard.kart-arka-yuz { background: radial-gradient(ellipse at 50% 0%, rgba(20,83,77,.98), rgba(7,25,35,.98) 78%); }
+  #viewKart .kart-arka-yuz #kartTextEtiket { background: linear-gradient(135deg,#0F766E,#155E75) !important; color: #D9FFFA !important; border: 2px solid #7CE9D7 !important; border-radius: 999px !important; padding: 8px 18px !important; font-weight: 900 !important; letter-spacing: 1.5px; box-shadow: 0 4px 18px rgba(45,212,191,.22); }
+  #viewKart .kart-arka-yuz #kartTextIcerik { color: #E6FFFB !important; font-size: 18px !important; line-height: 1.8 !important; font-weight: 800 !important; text-shadow: 0 1px 2px #001B20; }
+  #viewKart .kart-arka-yuz .kart-ipucu { color: #99F6E4 !important; font-weight: 700; }
   .kart-yonetim { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:10px; }
   .gemini-box {
     background: linear-gradient(145deg, #172033 0%, #1E1B33 100%);
@@ -367,11 +374,16 @@
       </div>
       <div>
         <label>Konu Seç</label>
-        <select id="aiKonuSec"></select>
+        <select id="aiKonuSec" onchange="aiAltKonuListesiniYenile()"></select>
       </div>
     </div>
-    <label>Alt Başlık veya Özel Odak (İsteğe Bağlı)</label>
-    <input type="text" id="aiOzelKonuInput" placeholder="Örn: İdari Yargıda Dava Açma Süreleri, Zamanaşımı, Tutuklama Şartları..." style="margin-bottom:12px;">
+    <label>Alt Konu Başlığı (oluştur, seç ve kalıcı kaydet)</label>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+      <input type="text" id="aiOzelKonuInput" list="aiAltKonuListesi" placeholder="Örn: İdari Yargıda Dava Açma Süreleri" style="flex:1; min-width:220px; margin:0;">
+      <datalist id="aiAltKonuListesi"></datalist>
+      <button type="button" class="btn btn-teal" onclick="altKonuKaydetVeSec()">＋ Alt Konu Oluştur</button>
+    </div>
+    <div id="aiAltKonuBilgi" style="font-size:11px; color:var(--muted); margin-bottom:12px;">Alt konu başlıkları ders ve ana konuya göre cihazında saklanır; sonraki girişlerde kaybolmaz.</div>
     <div style="display:flex; gap:10px; flex-wrap:wrap;">
       <button id="btnAiKonuUret" class="btn btn-gemini" style="flex:1; justify-content:center; padding:12px;" onclick="aiKonudanOnSoruUret(true)">⚡ HEMEN ÜRET VE ÇÖZMEYE BAŞLA</button>
       <button id="btnAiKonuSonra" class="btn btn-purple" style="flex:1; justify-content:center; padding:12px;" onclick="aiKonudanOnSoruUret(false)">📥 SONRA ÇÖZ HAVUZUNA EKLE</button>
@@ -520,6 +532,13 @@
     </div>
   </div>
   <!-- İKİNCİL AKILLI ARAÇ ÇUBUĞU: METNE ÇEVİR & 5 ŞIK, DENETİM, BENZER 5 SORU, TEKRARDAN KART, GEÇ -->
+  <div id="soruAltKonuPanel" class="sub-topbar" style="background:#172536; border-color:#2B5874; gap:8px; align-items:center;">
+    <strong style="font-size:12px; color:#7DD3FC;">ALT KONU</strong>
+    <input id="soruAltKonuInput" list="soruAltKonuListesi" placeholder="Bu sorunun alt konu başlığını yaz veya seç" style="flex:1; min-width:190px; max-width:420px; padding:7px 9px;">
+    <datalist id="soruAltKonuListesi"></datalist>
+    <button class="btn btn-teal" style="padding:7px 10px;" onclick="aktifSorununAltKonusunuKaydet()">💾 Kaydet</button>
+    <span id="soruAltKonuDurum" style="font-size:11px; color:#A7F3D0;">Her soruya özel kaydedilir.</span>
+  </div>
   <div class="sub-topbar" style="background:#161D2B; border-color:#2D3A54;">
     <button id="btnMetneCevir" class="btn btn-teal hidden" onclick="resmiMetinSorusunaDonustur()">📝 Metni Çıkar & 5 Şıklı Çöz</button>
     <button id="btnCevapHatali" class="btn btn-orange" onclick="geminiOtonomDenetimBaslat()">⚠️ Bu Soru / Şık Hatalı (Denetle)</button>
@@ -547,6 +566,7 @@
     <div>
       <div class="q-meta">
         <span class="q-tag" id="tqDersTag">Ders</span>
+        <span class="q-tag" id="tqAltKonuTag" style="color:#7DD3FC; border-color:#2563EB;">Alt konu</span>
         <span class="q-tag" id="tqZorlukTag" style="color:#FCD34D;">Orta</span>
         <span class="q-tag" id="tqTipTag" style="color:#86EFAC;">5 Şıklı Test</span>
       </div>
@@ -600,7 +620,7 @@
     <div id="kartTextBox" class="text-flashcard hidden">
       <div id="kartTextEtiket" class="badge bg-yellow" style="margin-bottom:14px;">ÖN YÜZ</div>
       <div id="kartTextIcerik" style="font-size:17px; line-height:1.65; font-weight:700; color:#F8FAFC; white-space:pre-wrap;"></div>
-      <div style="margin-top:20px; font-size:11px; color:var(--muted);">(Kartı çevirmek için dokunun)</div>
+      <div class="kart-ipucu" style="margin-top:20px; font-size:11px; color:var(--muted);">(Kartı çevirmek için dokunun)</div>
     </div>
   </div>
   <div style="display:flex; gap:10px; justify-content:center; margin-top:12px;">
@@ -1078,6 +1098,39 @@ function aiSekmeSec(no) {
     document.getElementById("aiContent" + i).classList.toggle("hidden", i !== no);
   });
 }
+function altKonuDepoAnahtari(ders, konu) { return `hakimlik_alt_konular_v1:${ders}::${konu}`; }
+function altKonulariGetir(ders, konu) {
+  try { return JSON.parse(localStorage.getItem(altKonuDepoAnahtari(ders, konu)) || "[]").filter(x => typeof x === "string"); }
+  catch (_) { return []; }
+}
+function altKonuListesiniDoldur(inputId, listId, ders, konu) {
+  const list = document.getElementById(listId);
+  if (!list) return;
+  list.innerHTML = "";
+  altKonulariGetir(ders, konu).forEach(ad => {
+    const opt = document.createElement("option"); opt.value = ad; list.appendChild(opt);
+  });
+}
+function altKonuKaydetVeSec() {
+  const ders = document.getElementById("aiKonuDers").value;
+  const konu = document.getElementById("aiKonuSec").value;
+  const input = document.getElementById("aiOzelKonuInput");
+  const ad = input.value.trim();
+  if (!ad) return bildirim("Önce bir alt konu başlığı yazın.");
+  const liste = altKonulariGetir(ders, konu);
+  if (!liste.some(x => x.toLocaleLowerCase("tr") === ad.toLocaleLowerCase("tr"))) liste.push(ad);
+  localStorage.setItem(altKonuDepoAnahtari(ders, konu), JSON.stringify(liste));
+  altKonuListesiniDoldur("aiOzelKonuInput", "aiAltKonuListesi", ders, konu);
+  document.getElementById("aiAltKonuBilgi").textContent = `✓ “${ad}” kaydedildi. Bu ders ve konu için sonraki kullanımda da listede kalacak.`;
+  bildirim("Alt konu başlığı kalıcı olarak kaydedildi.");
+}
+function aiAltKonuListesiniYenile() {
+  const ders = document.getElementById("aiKonuDers").value;
+  const konu = document.getElementById("aiKonuSec").value;
+  altKonuListesiniDoldur("aiOzelKonuInput", "aiAltKonuListesi", ders, konu);
+  const bilgi = document.getElementById("aiAltKonuBilgi");
+  if (bilgi) bilgi.textContent = `${altKonulariGetir(ders, konu).length} kayıtlı alt konu başlığı. Yeni başlık ekleyebilir veya listeden seçebilirsin.`;
+}
 function aiKonuListesiGuncelle() {
   const d = document.getElementById("aiKonuDers").value;
   const kSel = document.getElementById("aiKonuSec");
@@ -1086,13 +1139,14 @@ function aiKonuListesiGuncelle() {
     const o = document.createElement("option");
     o.value = k; o.textContent = k; kSel.appendChild(o);
   });
+  aiAltKonuListesiniYenile();
 }
 function mevzuatSec(el) {
   document.querySelectorAll("#mevzuatPills .law-pill").forEach(p => p.classList.remove("active"));
   el.classList.add("active");
   seciliMevzuat = el.getAttribute("data-law");
 }
-function veritabaninaAiSorulariYaz(liste, dersAdi, konuAdi, hemenCoz) {
+function veritabaninaAiSorulariYaz(liste, dersAdi, konuAdi, hemenCoz, altKonuAdi = "") {
   return new Promise(resolve => {
     const idler = [];
     const kayitObjeleri = [];
@@ -1104,6 +1158,7 @@ function veritabaninaAiSorulariYaz(liste, dersAdi, konuAdi, hemenCoz) {
         soruTipi: q.tip || "TEST",
         ders: dersAdi,
         konu: konuAdi,
+        altKonu: altKonuAdi || "",
         zorluk: q.zorluk || "Orta",
         soruMetni: q.soru,
         secenekler: q.secenekler || null,
@@ -1127,14 +1182,14 @@ function veritabaninaAiSorulariYaz(liste, dersAdi, konuAdi, hemenCoz) {
     tx.oncomplete = () => resolve({ idler, kayitObjeleri });
   });
 }
-async function aiSorulariUretVeKaydet(temelPrompt, dersAdi, konuAdi, hemenCoz) {
+async function aiSorulariUretVeKaydet(temelPrompt, dersAdi, konuAdi, hemenCoz, altKonuAdi = "") {
   const durumBox = document.getElementById("aiUretDurum");
   const durumTxt = document.getElementById("aiUretDurumTxt");
   const butonlar = ["btnAiKonuUret", "btnAiKonuSonra", "btnAiMevzuatUret", "btnAiMevzuatSonra", "btnAiDyUret", "btnAiDySonra"];
   butonlar.forEach(id => { const b = document.getElementById(id); if (b) b.disabled = true; });
   durumBox.classList.remove("hidden");
   durumTxt.textContent = "⚡ İlk 2 soru kesin mevzuat denetimiyle hızla hazırlanıyor...";
-  const konuAnahtari = `${dersAdi}|${konuAdi}`;
+  const konuAnahtari = `${dersAdi}|${konuAdi}|${altKonuAdi}`;
   const hafizaEki = getAiHafizaPromptEki();
   const tekrarYasagi = gecmisSorularPromptEki(konuAnahtari);
   try {
@@ -1144,7 +1199,7 @@ async function aiSorulariUretVeKaydet(temelPrompt, dersAdi, konuAdi, hemenCoz) {
     const ilkIkiListe = jsonAyikla(hamIlk2, false);
     if (!Array.isArray(ilkIkiListe) || !ilkIkiListe.length) throw new Error("İlk sorular üretilemedi.");
     uretilenSoruGecmisineEkle(konuAnahtari, ilkIkiListe);
-    const { idler: ilkIdler } = await veritabaninaAiSorulariYaz(ilkIkiListe, dersAdi, konuAdi, hemenCoz);
+    const { idler: ilkIdler } = await veritabaninaAiSorulariYaz(ilkIkiListe, dersAdi, konuAdi, hemenCoz, altKonuAdi);
     durumBox.classList.add("hidden");
     butonlar.forEach(id => { const b = document.getElementById(id); if (b) b.disabled = false; });
     const uretimOturumId = ++aktifArkaPlanUretimId;
@@ -1165,7 +1220,7 @@ async function aiSorulariUretVeKaydet(temelPrompt, dersAdi, konuAdi, hemenCoz) {
         const kalanSekizListe = jsonAyikla(hamKalan8, false);
         if (!Array.isArray(kalanSekizListe) || !kalanSekizListe.length) return;
         uretilenSoruGecmisineEkle(konuAnahtari, kalanSekizListe);
-        const { kayitObjeleri } = await veritabaninaAiSorulariYaz(kalanSekizListe, dersAdi, konuAdi, hemenCoz);
+        const { kayitObjeleri } = await veritabaninaAiSorulariYaz(kalanSekizListe, dersAdi, konuAdi, hemenCoz, altKonuAdi);
         if (hemenCoz && aktifArkaPlanUretimId === uretimOturumId && !document.getElementById("viewSoru").classList.contains("hidden")) {
           tumHavuzSorular.push(...kayitObjeleri);
           aktifSorular.push(...kayitObjeleri);
@@ -1186,9 +1241,11 @@ function aiKonudanOnSoruUret(hemenCoz) {
   const ders = document.getElementById("aiKonuDers").value;
   const konu = document.getElementById("aiKonuSec").value;
   const ozel = document.getElementById("aiOzelKonuInput").value.trim();
-  const hedefKonu = ozel ? `${konu} - ${ozel}` : konu;
+  const hedefKonu = konu;
+  const odakMetni = ozel ? `Özellikle şu alt konuya odaklan: "${ozel}". Bu alt konu başlığını soruların kapsamı olarak koru.` : "Ana konunun tüm önemli alt başlıklarından dengeli soru üret.";
   const prompt = `Sen Türkiye Hakimlik Sınavı (Adli/İdari Yargı) uzman soru yazarısın.
-"${ders}" dersi "${hedefKonu}" konusunda ÖSYM formatında 5 şıklı (A, B, C, D, E) özgün test soruları üret.
+"${ders}" dersi "${hedefKonu}" konusunda. ${odakMetni}
+"${hedefKonu}" konusunda ÖSYM formatında 5 şıklı (A, B, C, D, E) özgün test soruları üret.
 Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
 [
   {
@@ -1200,7 +1257,7 @@ Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
     "aciklama": "İlgili kanun maddesi ve doğru cevabın gerekçesi..."
   }
 ]`;
-  aiSorulariUretVeKaydet(prompt, ders, hedefKonu, hemenCoz);
+  aiSorulariUretVeKaydet(prompt, ders, hedefKonu, hemenCoz, ozel);
 }
 function aiMevzuattanOnSoruUret(hemenCoz) {
   const tip = document.getElementById("mevzuatSoruTip").value;
@@ -1541,6 +1598,23 @@ function belirliIdlerleSoruModuluAc(idListesi, ozelBaslik = "Özel Soru Seti") {
     kronometreBaslat();
   };
 }
+function aktifSorununAltKonusunuKaydet() {
+  const s = aktifSorular[soruIndex];
+  if (!s) return;
+  const ad = document.getElementById("soruAltKonuInput").value.trim();
+  s.altKonu = ad;
+  const tx = db.transaction("sorular", "readwrite");
+  tx.objectStore("sorular").put(s);
+  tx.oncomplete = () => {
+    const liste = altKonulariGetir(s.ders || "", s.konu || "");
+    if (ad && !liste.some(x => x.toLocaleLowerCase("tr") === ad.toLocaleLowerCase("tr"))) {
+      liste.push(ad); localStorage.setItem(altKonuDepoAnahtari(s.ders || "", s.konu || ""), JSON.stringify(liste));
+    }
+    altKonuListesiniDoldur("soruAltKonuInput", "soruAltKonuListesi", s.ders || "", s.konu || "");
+    document.getElementById("soruAltKonuDurum").textContent = ad ? `✓ ${ad} kaydedildi` : "Alt konu kaldırıldı.";
+    bildirim("Sorunun alt konu başlığı kaydedildi.");
+  };
+}
 function dersFiltresiUygula() {
   const secilen = document.getElementById("soruDersFiltre").value;
   if (secilen === "TUMU") aktifSorular = [...tumHavuzSorular];
@@ -1559,6 +1633,13 @@ function dersFiltresiUygula() {
 function soruGoster() {
   const s = aktifSorular[soruIndex];
   if (!s) return;
+  const altInput = document.getElementById("soruAltKonuInput");
+  if (altInput) {
+    altInput.value = s.altKonu || "";
+    altKonuListesiniDoldur("soruAltKonuInput", "soruAltKonuListesi", s.ders || "", s.konu || "");
+    const durum = document.getElementById("soruAltKonuDurum");
+    if (durum) durum.textContent = s.altKonu ? `Kayıtlı: ${s.altKonu}` : "Her soruya özel kaydedilir.";
+  }
   const srsBar = document.querySelector(".srs-bar");
   if (srsBar) srsBar.classList.remove("hidden");
   zoomSifirla();
@@ -1621,6 +1702,8 @@ Yanıtını SADECE geçerli bir JSON nesnesi olarak ver:
 }
 function metinSorusunuCiz(s) {
   document.getElementById("tqDersTag").textContent = s.ders || "Hukuk";
+  const altTag = document.getElementById("tqAltKonuTag");
+  if (altTag) { altTag.textContent = s.altKonu || s.konu || "Alt konu belirtilmedi"; altTag.classList.toggle("hidden", !s.altKonu && !s.konu); }
   document.getElementById("tqZorlukTag").textContent = s.zorluk || "Orta";
   document.getElementById("tqTipTag").textContent = s.soruTipi === "DY" ? "Doğru / Yanlış" : "5 Şıklı Test";
   document.getElementById("tqSoruMetni").textContent = s.soruMetni;
@@ -2040,11 +2123,15 @@ function kartModuluAc() {
 }
 function kartGoster() {
   const k = aktifKartlar[kartIndex];
+  if (!k) return;
   document.getElementById("kartSayac").textContent = `Kart: ${kartIndex + 1} / ${aktifKartlar.length} - ${kartArka ? "ARKA YÜZ" : "ÖN YÜZ"}`;
   const imgEl = document.getElementById("kartImg"), txtBox = document.getElementById("kartTextBox");
+  const kartCerçeve = document.querySelector("#viewKart .canvas-wrapper");
+  if (kartCerçeve) kartCerçeve.classList.toggle("kart-arka-yuz", kartArka);
+  txtBox.classList.toggle("kart-arka-yuz", kartArka);
   if (k.tur === "TEXT") {
     imgEl.classList.add("hidden"); txtBox.classList.remove("hidden");
-    document.getElementById("kartTextEtiket").textContent = `${k.ders || "Hukuk"} • ${kartArka ? "ARKA YÜZ (CEVAP)" : "ÖN YÜZ (SORU)"}`;
+    document.getElementById("kartTextEtiket").textContent = `${k.ders || "Hukuk"} • ${kartArka ? "✦ CEVAP / ARKA YÜZ ✦" : "SORU / ÖN YÜZ"}`;
     document.getElementById("kartTextIcerik").textContent = kartArka ? k.arka : k.on;
   } else {
     txtBox.classList.add("hidden"); imgEl.classList.remove("hidden");
@@ -3400,7 +3487,12 @@ function bagisKopyala(tutar) {
       duzeltmeler: typeof getAiDuzeltmeHafizasi === "function" ? getAiDuzeltmeHafizasi() : [],
       uretilenGecmis: JSON.parse(localStorage.getItem("hakimlik_uretilen_gecmis") || "{}"),
       pavlov: JSON.parse(localStorage.getItem("hakimlik_pavlov_state") || "{}"),
-      lolRpg: JSON.parse(localStorage.getItem("hakimlik_lol_rpg") || "{}")
+      lolRpg: JSON.parse(localStorage.getItem("hakimlik_lol_rpg") || "{}"),
+      // Ders/ana konu bazında oluşturulan alt konu listeleri de cihazlar arası yedeğe dahildir.
+      altKonular: Object.keys(localStorage).filter(k => k.startsWith("hakimlik_alt_konular_v1:")).reduce((acc, k) => {
+        acc[k] = localStorage.getItem(k);
+        return acc;
+      }, {})
     };
     const dosyaAdi = `Hakimlik_Tam_Yedek_${new Date().toISOString().slice(0, 10)}.json`;
     const blob = new Blob([JSON.stringify(tamYedek)], { type: "application/json" });
@@ -3427,6 +3519,19 @@ function bagisKopyala(tutar) {
         if (v.uretilenGecmis) localStorage.setItem("hakimlik_uretilen_gecmis", JSON.stringify(v.uretilenGecmis));
         if (v.pavlov && Object.keys(v.pavlov).length) localStorage.setItem("hakimlik_pavlov_state", JSON.stringify(v.pavlov));
         if (v.lolRpg && Object.keys(v.lolRpg).length) localStorage.setItem("hakimlik_lol_rpg", JSON.stringify(v.lolRpg));
+        // Alt konu sözlüğünü geri yükle; mevcut başlıkları silmeden birleştir.
+        if (v.altKonular && typeof v.altKonular === "object") {
+          Object.entries(v.altKonular).forEach(([key, raw]) => {
+            if (!key.startsWith("hakimlik_alt_konular_v1:") || typeof raw !== "string") return;
+            try {
+              const gelen = JSON.parse(raw);
+              if (!Array.isArray(gelen)) return;
+              const mevcut = JSON.parse(localStorage.getItem(key) || "[]");
+              const birlesik = [...new Set([...(Array.isArray(mevcut) ? mevcut : []), ...gelen].filter(x => typeof x === "string" && x.trim()))];
+              localStorage.setItem(key, JSON.stringify(birlesik));
+            } catch (_) { /* Bozuk tek bir alt konu kaydı diğer yedek verilerini engellemesin. */ }
+          });
+        }
         if (typeof aiHafizaListele === "function") aiHafizaListele();
         if (typeof anaSayfaSayacGuncelle === "function") anaSayfaSayacGuncelle();
         bildirim(`✅ Aktarım Tamamlandı! ${eklenenSoru} Soru ve ${eklenenKart} Kart cihaza eklendi.`);
@@ -8772,6 +8877,10 @@ const KadimYama = {
       return data;
     } catch (e) {
       if (e.name === "AbortError") throw new Error(providerName + ": zaman aşımı (55 sn).");
+      // Tarayıcı fetch TypeError'ı genellikle ağ kesintisi, CORS veya sağlayıcının tarayıcı isteğini engellemesi anlamına gelir.
+      if (e instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(String(e && e.message || e))) {
+        throw new Error(providerName + ": API bağlantısı kurulamadı (Failed to fetch). İnternet bağlantısını ve sağlayıcının bu web sitesinden doğrudan API erişimine izin verip vermediğini kontrol edin; tarayıcı CORS engelini API anahtarıyla aşamazsınız.");
+      }
       throw e;
     } finally { clearTimeout(timer); }
   }
@@ -8870,7 +8979,11 @@ const KadimYama = {
       }
     }
     status("❌ Tüm kayıtlı AI sağlayıcıları başarısız", "#f87171");
-    throw new Error("Kayıtlı tüm AI sağlayıcıları denendi ancak yanıt alınamadı.\n" + errors.join("\n"));
+    const networkIssue = errors.some(x => /Failed to fetch|CORS|API bağlantısı kurulamadı/i.test(x));
+    const advice = networkIssue
+      ? "\n\nBağlantı/CORS sorunu tespit edildi. Bu uygulama statik HTML olarak çalışıyorsa bazı sağlayıcılar tarayıcıdan doğrudan API çağrısını engelleyebilir. Böyle bir durumda güvenli sunucu tarafı proxy gerekir; API anahtarlarını herkese açık HTML içine koymak güvenli değildir."
+      : "";
+    throw new Error("Kayıtlı tüm AI sağlayıcıları denendi ancak yanıt alınamadı.\n" + errors.join("\n") + advice);
   };
   window.getAktifAiSaglayici = window.getAktifAiSaglayici || function () { return localStorage.getItem("hakimlik_aktif_ai_provider") || "gemini"; };
   console.info("Merkezi çoklu AI yönlendiricisi etkin; mevcut IndexedDB verilerine dokunulmadı.");
