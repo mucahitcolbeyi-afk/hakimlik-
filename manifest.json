@@ -8,11 +8,18 @@
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "portrait-primary",
   "background_color": "#12151C",
   "theme_color": "#12151C",
-  "categories": ["education", "books", "productivity"],
+  "categories": [
+    "education",
+    "books",
+    "productivity"
+  ],
   "prefer_related_applications": false,
   "icons": [
     {
@@ -46,14 +53,24 @@
       "short_name": "AI Üret",
       "description": "Gemini AI ile mevzuata dayalı özgün soru üret",
       "url": "./index.html#ai-uret",
-      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
       "name": "Akıllı Tekrar",
       "short_name": "Tekrar Et",
       "description": "Vadesi gelen hatalı soruları tekrar çöz",
       "url": "./index.html#akilli-tekrar",
-      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }
