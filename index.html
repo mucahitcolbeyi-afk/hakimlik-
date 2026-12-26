@@ -163,6 +163,12 @@
     align-items: center; justify-content: center; text-align: center; overflow-y: auto;
     background: radial-gradient(circle at top, #1E293B, #12151C);
   }
+  /* Bilgi kartı ön/arka yüzü için kalıcı, dekoratif çift kenarlık */
+  #viewKart .canvas-wrapper { position: relative; border: 1px solid #B89552; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 3px rgba(184,149,82,.16), 0 12px 32px rgba(0,0,0,.28); }
+  #viewKart .canvas-wrapper::after { content: ""; position: absolute; inset: 11px; z-index: 5; pointer-events: none; border: 2px double #C9A765; border-radius: 12px; box-shadow: inset 0 0 0 3px rgba(201,167,101,.12); }
+  #viewKart .canvas-wrapper::before { content: "✦  ◆  ✦"; position: absolute; z-index: 6; pointer-events: none; top: 15px; left: 50%; transform: translateX(-50%); color: #E8C77E; letter-spacing: 9px; font-size: 11px; text-shadow: 0 1px 5px #000; }
+  #viewKart .text-flashcard { box-sizing: border-box; }
+  .kart-yonetim { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:10px; }
   .gemini-box {
     background: linear-gradient(145deg, #172033 0%, #1E1B33 100%);
     border: 1px solid #60A5FA; border-radius: 12px; padding: 14px; margin-top: 10px;
@@ -432,7 +438,7 @@
   </div>
   <div class="panel-box" style="border-top: 3px solid var(--orange);">
     <h3 class="panel-title" style="color:var(--orange);">🔔 Günlük Otomatik Tekrar Hatırlatıcısı</h3>
-    <p style="font-size:12px; color:var(--muted); margin-top:0;">Hatalı yaptığınız sorular <b>1 gün → 3 gün → 7 gün → 14 gün</b> aralıklarıyla tekrar karşınıza çıkarılır. Hatırlatma saati seçerek tarayıcı bildirimi alabilirsiniz.</p>
+    <p style="font-size:12px; color:var(--muted); margin-top:0;">Sorular başarıyla tekrarlandıkça <b>1 → 4 → 7 → 15 → 30 gün</b> aralıklarıyla yeniden karşınıza çıkar. Yanlış cevapta tekrar hemen planlanır. Hatırlatma saati seçerek tarayıcı bildirimi alabilirsiniz.</p>
     <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
       <div style="flex:1; min-width:160px;">
         <label>Günlük Hatırlatma Saati</label>
@@ -555,9 +561,9 @@
   </div>
   <!-- ARALIKLI TEKRAR (UNUTMA EĞRİSİ) ZORLUK BUTONLARI -->
   <div class="srs-bar">
-    <button class="srs-btn srs-hard" onclick="akilliTekrarPuanla('ZOR')">🔴 ZOR / BİLEMEDİM<br><span style="font-size:10px; font-weight:500;">Hatalı & Akıllı Tekrara At</span></button>
-    <button class="srs-btn srs-med" onclick="akilliTekrarPuanla('ORTA')">🟡 ORTA<br><span style="font-size:10px; font-weight:500;">1 Gün Sonra Sor</span></button>
-    <button class="srs-btn srs-easy" onclick="akilliTekrarPuanla('KOLAY')">🟢 KOLAY / ÖĞRENDİM<br><span style="font-size:10px; font-weight:500;">4+ Gün Sonra Sor</span></button>
+    <button class="srs-btn srs-hard" onclick="akilliTekrarPuanla('ZOR')">🔴 ZOR / BİLEMEDİM<br><span style="font-size:10px; font-weight:500;">Hemen tekrar et</span></button>
+    <button class="srs-btn srs-med" onclick="akilliTekrarPuanla('ORTA')">🟡 ORTA<br><span style="font-size:10px; font-weight:500;">Sonraki aralığa geç</span></button>
+    <button class="srs-btn srs-easy" onclick="akilliTekrarPuanla('KOLAY')">🟢 KOLAY / ÖĞRENDİM<br><span style="font-size:10px; font-weight:500;">Sonraki aralığa geç</span></button>
   </div>
   <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; margin-top:10px;">
     <div style="display:flex; gap:8px;">
@@ -601,6 +607,10 @@
     <button class="btn" style="padding:11px 16px;" onclick="kartDegistir(-1)">⬅ Önceki Kart</button>
     <button class="btn btn-orange" style="padding:11px 20px;" onclick="kartiCevir()">🔄 Kartı Çevir</button>
     <button class="btn btn-primary" style="padding:11px 16px;" onclick="kartDegistir(1)">Sonraki Kart ➡</button>
+  </div>
+  <div class="kart-yonetim">
+    <button class="btn btn-teal" style="padding:9px 14px;" onclick="kartDuzenle()">✏️ Kartı Düzenle</button>
+    <button class="btn btn-red" style="padding:9px 14px;" onclick="kartSil()">🗑️ Kartı Sil</button>
   </div>
 </div>
 <!-- 4. VE 5. MODÜL: HATA ANALİZİ & GRAFİKLER -->
@@ -806,6 +816,7 @@ const DERS_KONU = {
   ]
 };
 let db;
+// VERİ KORUMA: DB adı/sürümü/store adları değiştirilmemelidir; mevcut telefon kayıtları bu origin altında burada tutulur.
 const dbReq = indexedDB.open("HakimlikAkilliDB", 2);
 dbReq.onupgradeneeded = e => {
   const d = e.target.result;
@@ -1548,6 +1559,8 @@ function dersFiltresiUygula() {
 function soruGoster() {
   const s = aktifSorular[soruIndex];
   if (!s) return;
+  const srsBar = document.querySelector(".srs-bar");
+  if (srsBar) srsBar.classList.remove("hidden");
   zoomSifirla();
   document.getElementById("soruSayac").textContent = `${soruIndex + 1} / ${aktifSorular.length}`;
   document.getElementById("geminiSonucPanel").classList.add("hidden");
@@ -1638,6 +1651,24 @@ function metinSorusunuCiz(s) {
     });
   }
 }
+const HAKIMLIK_SRS_GUNLERI = [1, 4, 7, 15, 30];
+function srsBasariliTekrarPlanla(s) {
+  const oncekiAdim = Number.isInteger(s.srsStep) ? s.srsStep : -1;
+  const yeniAdim = Math.min(oncekiAdim + 1, HAKIMLIK_SRS_GUNLERI.length - 1);
+  const gun = HAKIMLIK_SRS_GUNLERI[yeniAdim];
+  s.srsStep = yeniAdim;
+  s.interval = gun;
+  s.nextReview = Date.now() + gun * 24 * 60 * 60 * 1000;
+  s.srsLastResult = "correct";
+  return gun;
+}
+function srsYanlisTekrarPlanla(s) {
+  s.srsStep = -1;
+  s.interval = 0;
+  s.nextReview = Date.now();
+  s.hatali = true;
+  s.srsLastResult = "wrong";
+}
 function metinSoruCevapla(secilen) {
   const s = aktifSorular[soruIndex];
   const dogru = String(s.dogruCevap || "").trim().toUpperCase();
@@ -1658,16 +1689,18 @@ function metinSoruCevapla(secilen) {
     });
   }
   document.getElementById("tqAciklamaBox").classList.remove("hidden");
+  const srsBar = document.querySelector(".srs-bar");
+  if (srsBar) srsBar.classList.add("hidden"); // Metin sorusunda puanlama otomatik yapıldı; çift kayıt önlenir.
   s.aiBekleyen = false;
   gunlukHedefGuncelle(1);
   otomatikKonuIstatistikKaydet(s.ders, s.konu, dogruMu);
   if (dogruMu) {
-    s.interval = Math.max(2, (s.interval || 1) * 2);
-    s.nextReview = Date.now() + s.interval * 24 * 60 * 60 * 1000;
-    bildirim("✅ Doğru cevap! Konu istatistiğine kaydedildi.");
+    const tekrarGunu = srsBasariliTekrarPlanla(s);
+    if (aktifMod === "HATALI" && tekrarGunu >= 7) s.hatali = false;
+    bildirim(`✅ Doğru cevap! Bir sonraki tekrar ${tekrarGunu} gün sonra. (${HAKIMLIK_SRS_GUNLERI.join(" → ")})`);
   } else {
-    s.hatali = true; s.interval = 0; s.nextReview = Date.now();
-    bildirim("❌ Yanlış! Hatalı Sorulara eklendi ve konu hata oranına işlendi.");
+    srsYanlisTekrarPlanla(s);
+    bildirim("❌ Yanlış! Soru hemen tekrar listesine alındı; aralık 1. aşamaya döndü.");
   }
   db.transaction("sorular", "readwrite").objectStore("sorular").put(s);
 }
@@ -1897,21 +1930,16 @@ function geminiCevabiSesliOku() {
 }
 function akilliTekrarPuanla(seviye) {
   const s = aktifSorular[soruIndex];
-  const birGunMs = 24 * 60 * 60 * 1000;
+  if (!s) return;
   if (seviye === "ZOR") {
-    s.interval = 0; s.nextReview = Date.now() - 1000; s.hatali = true;
+    srsYanlisTekrarPlanla(s);
     otomatikKonuIstatistikKaydet(s.ders, s.konu, false);
-    bildirim("🔴 Zor işaretlendi: Hatalı Sorulara eklendi ve Akıllı Tekrarda hemen sorulacak!");
-  } else if (seviye === "ORTA") {
-    s.interval = 1; s.nextReview = Date.now() + birGunMs;
-    otomatikKonuIstatistikKaydet(s.ders, s.konu, true);
-    bildirim("🟡 Orta işaretlendi: 1 gün sonra tekrar sorulacak.");
+    bildirim("🔴 Zor işaretlendi: Soru hemen tekrar edilecek; başarılı tekrar dizisi sıfırlandı.");
   } else {
-    s.interval = Math.max(4, (s.interval || 1) * 2);
-    s.nextReview = Date.now() + (s.interval * birGunMs);
-    if (aktifMod === "HATALI") s.hatali = false;
+    const gun = srsBasariliTekrarPlanla(s);
+    if (aktifMod === "HATALI" && seviye === "KOLAY") s.hatali = false;
     otomatikKonuIstatistikKaydet(s.ders, s.konu, true);
-    bildirim(`🟢 Kolay işaretlendi: ${s.interval} gün sonra tekrar edilecek.`);
+    bildirim(`🟢 Başarılı tekrar kaydedildi: ${gun} gün sonra yeniden sorulacak.`);
   }
   gunlukHedefGuncelle(1);
   db.transaction("sorular", "readwrite").objectStore("sorular").put(s);
@@ -2024,6 +2052,35 @@ function kartGoster() {
   }
 }
 function kartiCevir() { kartArka = !kartArka; kartGoster(); }
+function kartDuzenle() {
+  const k = aktifKartlar[kartIndex];
+  if (!k) return;
+  if (k.tur !== "TEXT") return bildirim("Görsel kartları bu ekrandan metin olarak düzenlenemez; görseli yeniden yükleyin.");
+  const yeniOn = prompt("Kartın ön yüzünü düzenleyin:", k.on || "");
+  if (yeniOn === null) return;
+  const yeniArka = prompt("Kartın arka yüzünü düzenleyin:", k.arka || "");
+  if (yeniArka === null) return;
+  if (!yeniOn.trim() || !yeniArka.trim()) return bildirim("Ön ve arka yüz boş bırakılamaz.");
+  k.on = yeniOn.trim(); k.arka = yeniArka.trim();
+  const tx = db.transaction("kartlar", "readwrite");
+  tx.objectStore("kartlar").put(k);
+  tx.oncomplete = () => { kartGoster(); bildirim("✏️ Kart güncellendi."); };
+  tx.onerror = () => bildirim("Kart kaydedilemedi. Tekrar deneyin.");
+}
+function kartSil() {
+  const k = aktifKartlar[kartIndex];
+  if (!k) return;
+  if (!confirm("Bu kart kalıcı olarak silinsin mi? Bu işlem geri alınamaz.")) return;
+  const tx = db.transaction("kartlar", "readwrite");
+  tx.objectStore("kartlar").delete(k.id);
+  tx.oncomplete = () => {
+    aktifKartlar.splice(kartIndex, 1);
+    if (!aktifKartlar.length) { ekranGoster("viewHome"); return bildirim("Kart silindi. Kart havuzunda başka kart kalmadı."); }
+    if (kartIndex >= aktifKartlar.length) kartIndex = aktifKartlar.length - 1;
+    kartArka = false; kartGoster(); bildirim("🗑️ Kart silindi.");
+  };
+  tx.onerror = () => bildirim("Kart silinemedi. Tekrar deneyin.");
+}
 function kartDegistir(yon) {
   let yeni = kartIndex + yon;
   if (yeni < 0) return bildirim("İlk karttasınız");
@@ -3295,25 +3352,7 @@ function bagisKopyala(tutar) {
   if (navigator.storage && navigator.storage.persist) {
     navigator.storage.persist().catch(() => {});
   }
-  if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
-    const swKod = `
-      const CACHE = 'hakimlik-offline-v1';
-      self.addEventListener('install', e => {
-        e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js']).catch(() => {})));
-        self.skipWaiting();
-      });
-      self.addEventListener('fetch', e => {
-        if (e.request.method !== 'GET') return;
-        e.respondWith(fetch(e.request).then(res => {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put(e.request, copy));
-          return res;
-        }).catch(() => caches.match(e.request)));
-      });
-    `;
-    const swBlob = new Blob([swKod], { type: "application/javascript" });
-    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
-  }
+  // Service Worker yalnızca üst bölümdeki ./sw.js üzerinden kaydedilir.
   // 3. TÜM SORULAR, KARTLAR VE KAYNAKLARI İÇEREN TAM CİHAZLAR ARASI YEDEKLEME
   function idbTumunuOku(dbName, storeName) {
     return new Promise(resolve => {
@@ -6578,22 +6617,22 @@ SADECE JSON dizi: [{"index":0,"gecerli":true,"bulunanCevap":"B","kanitAlinti":"M
     deepseek: {
       ad: "DeepSeek AI (Çok Ekonomik & Güçlü)",
       placeholder: "sk-...",
-      rehber: "1) https://deepseek.com adresine üye olun.\n2) 'API Keys' -> 'Create new API key' seçin.\n3) Oluşan 'sk-...' anahtarını yapıştırın."
+      rehber: "1) https://platform.deepseek.com/ adresine üye olun.\n2) 'API Keys' -> 'Create new API key' seçin.\n3) Oluşan 'sk-...' anahtarını yapıştırın."
     },
     meta: {
       ad: "Meta AI / Llama 3.3 (Groq Üzerinden Ücretsiz & Hızlı)",
       placeholder: "gsk_...",
-      rehber: "1) https://groq.com adresine girin.\n2) 'API Keys' -> 'Create API Key' butonuna basın.\n3) 'gsk_...' anahtarını yapıştırın."
+      rehber: "1) https://console.groq.com/keys adresine girin.\n2) 'API Keys' -> 'Create API Key' butonuna basın.\n3) 'gsk_...' anahtarını yapıştırın."
     },
     openai: {
       ad: "ChatGPT (OpenAI GPT-4o-mini)",
       placeholder: "sk-proj-...",
-      rehber: "1) https://openai.com adresine giriş yapın.\n2) 'API keys' -> 'Create new secret key' tıklayın.\n3) 'sk-...' anahtarını yapıştırın."
+      rehber: "1) https://platform.openai.com/api-keys adresine giriş yapın.\n2) 'API keys' -> 'Create new secret key' tıklayın.\n3) 'sk-...' anahtarını yapıştırın."
     },
     claude: {
       ad: "Claude AI (Anthropic Haiku)",
       placeholder: "sk-ant-...",
-      rehber: "1) https://anthropic.com adresine girip hesap açın.\n2) 'API Keys' -> 'Create Key' ile 'sk-ant-...' anahtarını alın."
+      rehber: "1) https://console.anthropic.com/settings/keys adresine girin.\n2) 'API Keys' -> 'Create Key' ile 'sk-ant-...' anahtarını alın."
     },
     grok: {
       ad: "Grok AI (xAI)",
@@ -7974,7 +8013,9 @@ try { localStorage.removeItem("hakimlik_hafiza_askilari"); } catch (e) {}
     if (!w) return alert("Lütfen açılır pencere (pop-up) izni verin.");
     w.document.write(`<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>Hakimlik Tasnif PDF</title>
       <style>body{font-family:Arial,sans-serif; padding:20px; color:#0F172A; line-height:1.5;}</style>
-      </head><body>${txBelgeHtmlOlustur(agac)}</body></html>`);
+      </head><body>${txBelgeHtmlOlustur(agac)}
+
+</body></html>`);
     w.document.close();
     setTimeout(() => w.print(), 400);
   };
@@ -8382,6 +8423,459 @@ Mevcut Açıklama: ${soru.aciklama || "-"}`;
 
   window.addEventListener("DOMContentLoaded", () => setTimeout(devSayacGuncelle, 600));
 })();
+</script><!-- ==================== KADİM BOSS & 4 YOL YAMA (PARÇA 1: CSS & HTML) ==================== -->
+<style>
+  #kadim-boss-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 15, 28, 0.92);
+    z-index: 9999;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .kb-kart {
+    background: #19233c;
+    border: 2px solid #f59e0b;
+    border-radius: 16px;
+    max-width: 440px;
+    width: 100%;
+    padding: 18px;
+    color: #f8fafc;
+    box-shadow: 0 0 30px rgba(245, 158, 11, 0.25);
+  }
+  .kb-ust {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .kb-boss-img {
+    width: 82px;
+    height: 82px;
+    border-radius: 14px;
+    border: 2px solid #f59e0b;
+    object-fit: cover;
+    background: #0f172a;
+    flex-shrink: 0;
+  }
+  .kb-baslik h3 {
+    margin: 0;
+    color: #f59e0b;
+    font-size: 1.15rem;
+  }
+  .kb-baslik small {
+    color: #94a3b8;
+    display: block;
+    margin-top: 2px;
+  }
+  .kb-bar-kutu {
+    margin: 8px 0;
+  }
+  .kb-bar-etiket {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    margin-bottom: 4px;
+    color: #cbd5e1;
+  }
+  .kb-bar-dis {
+    width: 100%;
+    height: 10px;
+    background: #0f172a;
+    border-radius: 99px;
+    overflow: hidden;
+    border: 1px solid #334155;
+  }
+  .kb-bar-ic-boss {
+    height: 100%;
+    background: linear-gradient(90deg, #dc2626, #f59e0b);
+    width: 100%;
+    transition: width 0.35s ease;
+  }
+  .kb-bar-ic-oyuncu {
+    height: 100%;
+    background: linear-gradient(90deg, #059669, #34d399);
+    width: 100%;
+    transition: width 0.35s ease;
+  }
+  .kb-mekanik {
+    background: rgba(15, 23, 42, 0.75);
+    border-left: 3px solid #f59e0b;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+    color: #e2e8f0;
+    border-radius: 6px;
+    margin: 10px 0;
+  }
+  .kb-yetenekler {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .kb-btn {
+    background: #0f172a;
+    color: #f59e0b;
+    border: 1px solid #f59e0b;
+    padding: 9px 10px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .kb-btn:hover:not(:disabled) {
+    background: #f59e0b;
+    color: #19233c;
+  }
+  .kb-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    border-color: #475569;
+    color: #94a3b8;
+  }
+  .kb-log {
+    margin-top: 10px;
+    font-size: 0.82rem;
+    color: #fde68a;
+    min-height: 20px;
+    text-align: center;
+  }
+  .kb-kapat {
+    margin-top: 10px;
+    width: 100%;
+    background: transparent;
+    border: 1px solid #475569;
+    color: #94a3b8;
+    padding: 6px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+</style>
+
+<div id="kadim-boss-modal">
+  <div class="kb-kart">
+    <div class="kb-ust">
+      <img id="kb-boss-resim" class="kb-boss-img" src="" alt="Boss">
+      <div class="kb-baslik">
+        <h3 id="kb-boss-ad">Boss Adı</h3>
+        <small id="kb-boss-unvan">Dizi Bekçisi</small>
+      </div>
+    </div>
+
+    <div class="kb-bar-kutu">
+      <div class="kb-bar-etiket"><span>Boss Canı</span><span id="kb-boss-hp-yazi">100/100</span></div>
+      <div class="kb-bar-dis"><div id="kb-boss-hp-bar" class="kb-bar-ic-boss"></div></div>
+    </div>
+
+    <div class="kb-bar-kutu">
+      <div class="kb-bar-etiket"><span>Senin Ruh Canın</span><span id="kb-oyuncu-hp-yazi">100/100</span></div>
+      <div class="kb-bar-dis"><div id="kb-oyuncu-hp-bar" class="kb-bar-ic-oyuncu"></div></div>
+    </div>
+
+    <div class="kb-mekanik" id="kb-mekanik-metin"></div>
+
+    <div class="kb-yetenekler">
+      <button class="kb-btn" id="kb-aktif-1" onclick="KadimYama.aktif1Kullan()">⚡ 1. Aktif Yetenek</button>
+      <button class="kb-btn" id="kb-aktif-2" onclick="KadimYama.aktif2Kullan()">🔥 Nihai Yetenek (Dizi 4)</button>
+    </div>
+
+    <div class="kb-log" id="kb-savas-log"></div>
+    <button class="kb-kapat" onclick="KadimYama.kapat()">Savaş Penceresini Gizle</button>
+  </div>
+</div>
+<!-- ==================== KADİM BOSS & 4 YOL YAMA (PARÇA 2: JAVASCRIPT) ==================== -->
+<script>
+const KadimYama = {
+  bosslar: {
+    9: { ad: "Kör Arşivci", unvan: "Dizi 9 Bekçisi", hp: 100, oHp: 100, hasar: 20, img: "assets/boss/boss_dizi_9.webp", mekanik: "Her 3 soruda bir şıklardan birini bulanıklaştırır." },
+    8: { ad: "Gölge Mürekkep Golemi", unvan: "Dizi 8 Gardiyanı", hp: 140, oHp: 100, hasar: 25, img: "assets/boss/boss_dizi_8.webp", mekanik: "Yanlış cevapta sonraki sorunun süresini 5 sn kısaltır." },
+    7: { ad: "Kırık Ayna Kuklacısı", unvan: "Dizi 7 Yanılsama Ustası", hp: 190, oHp: 100, hasar: 25, img: "assets/boss/boss_dizi_7.webp", mekanik: "Her 2 soruda bir şıkların yerini karıştırır." },
+    6: { ad: "Çarklı Zaman Gardiyanı", unvan: "Dizi 6 Saat Muhafızı", hp: 250, oHp: 100, hasar: 30, img: "assets/boss/boss_dizi_6.webp", mekanik: "Tüm soruların çözüm süresini %25 azaltır." },
+    5: { ad: "Kızıl Terazi Engizitörü", unvan: "Dizi 5 Kanun Denetçisi", hp: 320, oHp: 120, hasar: 35, img: "assets/boss/boss_dizi_5.webp", mekanik: "Üst üste 2 yanlışta çift hasar vurur ve +30 HP yeniler." },
+    4: { ad: "Abis Mühür Ejderhası", unvan: "Dizi 4 Yarı-Aziz Eşiği", hp: 420, oHp: 140, hasar: 40, img: "assets/boss/boss_dizi_4.webp", mekanik: "%30 hasar azaltan mühür kalkanıyla başlar (2 kombo kırar)." },
+    3: { ad: "Yıldız Yutan Kahin", unvan: "Dizi 3 Kadim Geçiş", hp: 540, oHp: 150, hasar: 45, img: "assets/boss/boss_dizi_3.webp", mekanik: "Her 3 soruda bir 1. Aktif Yeteneği 1 tur kilitler." },
+    2: { ad: "Düşmüş Düzen Serafı", unvan: "Dizi 2 Melek Gardiyanı", hp: 680, oHp: 160, hasar: 50, img: "assets/boss/boss_dizi_2.webp", mekanik: "Canı %50 altına inince saldırı gücü %25 artar." },
+    1: { ad: "Antik Şehrin Unutulmuş Hükümdarı", unvan: "Dizi 1 Final Yarı Tanrı Boss", hp: 900, oHp: 200, hasar: 60, img: "assets/boss/boss_dizi_1.webp", mekanik: "Süreyi kısaltır, şıkları karıştırır ve %30 canda +100 kalkan basar." }
+  },
+  yolBilgi: {
+    kahin:   { a1: "🔮 Kader İpucu", a2: "⏳ Kaderi Geri Sar" },
+    seyirci: { a1: "👁️ Gerçeklik Aynası", a2: "💀 Zihin Kontrolü (İnfaz)" },
+    hukum:   { a1: "🛡️ Dokunulmazlık Fermanı", a2: "⚖️ Yüce Yasaklama" },
+    bilge:   { a1: "📜 Hakikat Mührü", a2: "✨ Mutlak Kavrayış" }
+  },
+  durum: null,
+
+  // Mevcut kodunuzdan çağırın: KadimYama.baslat(9, 'kahin')
+  baslat(diziNo = 9, yol = "kahin") {
+    const b = this.bosslar[diziNo] || this.bosslar[9];
+    this.durum = {
+      dizi: diziNo, yol: yol,
+      bMax: b.hp, bHp: b.hp,
+      oMax: b.oHp, oHp: b.oHp,
+      hasar: b.hasar, kombo: 0,
+      kalkan: false, ultiKullanildi: false
+    };
+    document.getElementById("kb-boss-resim").src = b.img;
+    document.getElementById("kb-boss-ad").textContent = b.ad;
+    document.getElementById("kb-boss-unvan").textContent = b.unvan;
+    document.getElementById("kb-mekanik-metin").textContent = "⚠️ Boss Mekaniği: " + b.mekanik;
+    document.getElementById("kb-aktif-1").textContent = this.yolBilgi[yol].a1;
+    const btn2 = document.getElementById("kb-aktif-2");
+    btn2.textContent = diziNo <= 4 ? this.yolBilgi[yol].a2 : "🔒 Dizi 4'te Açılır";
+    btn2.disabled = diziNo > 4;
+    this.ekranGuncelle("Savaş başladı! Hukuk sorularını çözerek mührü kır.");
+    document.getElementById("kadim-boss-modal").style.display = "flex";
+  },
+
+  // Soru cevaplandığında mevcut kodunuzdan çağırın: KadimYama.soruCevaplandi(true)
+  soruCevaplandi(dogruMu) {
+    if (!this.durum) return;
+    const d = this.durum;
+    if (dogruMu) {
+      d.kombo++;
+      const carpan = d.yol === "hukum" ? (d.dizi <= 4 ? 1.5 : 1.2) : 1;
+      const vurus = Math.round((35 + (9 - d.dizi) * 6) * carpan * (1 + d.kombo * 0.08));
+      d.bHp = Math.max(0, d.bHp - vurus);
+      this.ekranGuncelle(d.bHp === 0 ? "🏆 ZAFER! Mühür kırıldı ve Dizi Boss'u yenildi!" : `⚔️ ${vurus} hasar vurdun! (${d.kombo}x Kombo)`);
+    } else {
+      d.kombo = 0;
+      if (d.kalkan) {
+        d.kalkan = false;
+        this.ekranGuncelle("🛡️ Dokunulmazlık Fermanı saldırıyı engelledi!");
+        return;
+      }
+      d.oHp = Math.max(0, d.oHp - d.hasar);
+      this.ekranGuncelle(d.oHp === 0 ? "💀 YENİLGİ! Ruh enerjin tükendi, tekrar dene." : `💥 Boss saldırdı! -${d.hasar} HP`);
+    }
+  },
+
+  aktif1Kullan() {
+    if (!this.durum) return;
+    if (this.durum.yol === "hukum") {
+      this.durum.kalkan = true;
+      this.ekranGuncelle("🛡️ Dokunulmazlık Fermanı aktif! Sonraki hatada hasar almayacaksın.");
+    } else {
+      this.ekranGuncelle(`✨ ${this.yolBilgi[this.durum.yol].a1} kullanıldı! Yanlış bir şık elendi.`);
+    }
+  },
+
+  aktif2Kullan() {
+    const d = this.durum;
+    if (!d || d.dizi > 4 || d.ultiKullanildi) return;
+    if (d.yol === "seyirci") {
+      const esik = d.dizi === 1 ? 0.5 : 0.35;
+      if (d.bHp / d.bMax > esik) {
+        this.ekranGuncelle(`⚠️ Zihin Kontrolü için Boss canı %${esik * 100} altına inmeli!`);
+        return;
+      }
+      d.bHp = 0;
+      this.ekranGuncelle("💀 Zihin Kontrolü! Boss iradene boyun eğdi ve infaz edildi!");
+    } else if (d.yol === "hukum") {
+      const sil = Math.round(d.bHp * (d.dizi === 1 ? 0.55 : 0.35));
+      d.bHp = Math.max(1, d.bHp - sil);
+      this.ekranGuncelle(`⚖️ Yüce Yasaklama! Boss ${sil} HP kaybetti!`);
+    } else {
+      this.ekranGuncelle(`🔥 ${this.yolBilgi[d.yol].a2} aktif edildi!`);
+    }
+    d.ultiKullanildi = true;
+    document.getElementById("kb-aktif-2").disabled = true;
+  },
+
+  ekranGuncelle(mesaj) {
+    const d = this.durum;
+    document.getElementById("kb-boss-hp-yazi").textContent = `${d.bHp}/${d.bMax}`;
+    document.getElementById("kb-boss-hp-bar").style.width = `${(d.bHp / d.bMax) * 100}%`;
+    document.getElementById("kb-oyuncu-hp-yazi").textContent = `${d.oHp}/${d.oMax}`;
+    document.getElementById("kb-oyuncu-hp-bar").style.width = `${(d.oHp / d.oMax) * 100}%`;
+    document.getElementById("kb-savas-log").textContent = mesaj;
+  },
+
+  kapat() {
+    document.getElementById("kadim-boss-modal").style.display = "none";
+  }
+};
 </script>
+
+<script>
+/* Merkezi AI yönlendiricisi: kota farkındalıklı yedek geçiş. Kullanıcı veritabanına dokunmaz. */
+(function () {
+  const PROVIDERS = {
+    gemini:   { name: "Google Gemini", kind: "gemini" },
+    deepseek: { name: "DeepSeek", url: "https://api.deepseek.com/chat/completions", model: "deepseek-chat" },
+    meta:     { name: "Groq / Llama", url: "https://api.groq.com/openai/v1/chat/completions", model: "llama-3.3-70b-versatile" },
+    openai:   { name: "OpenAI", url: "https://api.openai.com/v1/chat/completions", model: "gpt-4o-mini" },
+    claude:   { name: "Anthropic Claude", kind: "claude" },
+    grok:     { name: "xAI Grok", url: "https://api.x.ai/v1/chat/completions", model: "grok-3-mini" },
+    muse:     { name: "OpenRouter", url: "https://openrouter.ai/api/v1/chat/completions", model: "meta-llama/llama-3.3-70b-instruct:free" }
+  };
+  const keyFor = id => id === "gemini"
+    ? (localStorage.getItem("hakimlik_gemini_key") || "").trim()
+    : (localStorage.getItem("hakimlik_key_" + id) || "").trim();
+  const ready = () => Object.keys(PROVIDERS).filter(id => keyFor(id).length > 5);
+  const cooldownKey = id => "hakimlik_ai_cooldown_" + id;
+  const cooldownUntil = id => Number(localStorage.getItem(cooldownKey(id)) || 0);
+  const isCooling = id => cooldownUntil(id) > Date.now();
+
+  function status(message, color) {
+    let el = document.getElementById("canli-ai-izleyici");
+    if (!el) {
+      el = document.createElement("div"); el.id = "canli-ai-izleyici";
+      el.style.cssText = "position:fixed;bottom:12px;right:12px;background:#0f172a;border:1px solid #334155;padding:7px 12px;border-radius:99px;font-size:12px;font-weight:700;z-index:999999;box-shadow:0 4px 12px #0008;max-width:85vw";
+      (document.body || document.documentElement).appendChild(el);
+    }
+    el.textContent = message; el.style.color = color || "#93c5fd"; el.style.borderColor = color || "#334155"; el.style.opacity = "1";
+  }
+  function extractJson(text) {
+    if (typeof text !== "string" || !text.trim()) throw new Error("AI boş yanıt döndürdü.");
+    const s = text.replace(/^\uFEFF/, "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+    for (let start = 0; start < s.length; start++) {
+      const root = s[start];
+      if (root !== "[" && root !== "{") continue;
+      let stack = [], inString = false, escaped = false;
+      for (let i = start; i < s.length; i++) {
+        const c = s[i];
+        if (inString) { if (escaped) escaped = false; else if (c === "\\") escaped = true; else if (c === '"') inString = false; continue; }
+        if (c === '"') { inString = true; continue; }
+        if (c === "{" || c === "[") stack.push(c);
+        else if (c === "}" || c === "]") {
+          const last = stack.pop();
+          if ((c === "}" && last !== "{") || (c === "]" && last !== "[")) break;
+          if (!stack.length) {
+            const candidate = s.slice(start, i + 1);
+            try { JSON.parse(candidate); return candidate; } catch (_) {
+              const repaired = candidate.replace(/,\s*([}\]])/g, "$1");
+              try { JSON.parse(repaired); return repaired; } catch (_) {}
+            }
+            break;
+          }
+        }
+      }
+    }
+    throw new Error("AI yanıtı geçerli JSON değil veya yarıda kesildi; sıradaki sağlayıcı deneniyor.");
+  }
+  async function fetchJson(url, options, providerName) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 55000);
+    try {
+      const response = await fetch(url, { ...options, signal: controller.signal });
+      const raw = await response.text();
+      let data;
+      try { data = raw ? JSON.parse(raw) : {}; } catch (_) { throw new Error(providerName + ": API geçersiz yanıt döndürdü (HTTP " + response.status + ")."); }
+      if (!response.ok) {
+        const detail = data?.error?.message || data?.message || ("HTTP " + response.status);
+        throw new Error(providerName + " hata " + response.status + ": " + detail);
+      }
+      return data;
+    } catch (e) {
+      if (e.name === "AbortError") throw new Error(providerName + ": zaman aşımı (55 sn).");
+      throw e;
+    } finally { clearTimeout(timer); }
+  }
+  async function callGemini(parts, jsonMode, deep) {
+    const key = keyFor("gemini"); if (!key) throw new Error("Gemini API anahtarı yok.");
+    const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+    let last;
+    for (const model of models) {
+      try {
+        const body = { contents: [{ parts }], generationConfig: { temperature: deep ? 0.15 : 0.35, maxOutputTokens: 8192 } };
+        if (jsonMode) body.generationConfig.responseMimeType = "application/json";
+        const data = await fetchJson("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(key), {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+        }, "Gemini " + model);
+        const answer = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
+        if (!answer) throw new Error("Gemini boş yanıt döndürdü.");
+        return answer;
+      } catch (e) {
+        last = e;
+        if (/429|402|quota|resource_exhausted|rate.?limit/i.test(e.message)) throw e;
+        if (!/404|not found|model/i.test(e.message)) throw e;
+      }
+    }
+    throw last || new Error("Gemini modellerinden yanıt alınamadı.");
+  }
+  async function callProvider(id, parts, jsonMode, deep) {
+    if (id === "gemini") return callGemini(parts, jsonMode, deep);
+    const key = keyFor(id); if (!key) throw new Error(id + " API anahtarı yok.");
+    const prompt = (parts || []).map(p => p.text || "").filter(Boolean).join("\n\n");
+    if (!prompt) throw new Error("Bu sağlayıcı yalnızca metin isteklerinde kullanılabilir.");
+    const system = jsonMode
+      ? "Türkiye hakimlik sınavı için uzman soru üreticisisin. Yalnızca geçerli JSON döndür; Markdown, açıklama veya kod bloğu ekleme. JSON özellik adları çift tırnaklı olmalı. İstenen veri diziyse JSON dizisi döndür."
+      : "Türkiye hakimlik sınavı için uzman hukuk eğitmenisin. Türkçe, açık ve dikkatli yanıt ver.";
+    if (id === "claude") {
+      const data = await fetchJson("https://api.anthropic.com/v1/messages", {
+        method: "POST", headers: { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+        body: JSON.stringify({ model: "claude-3-5-haiku-latest", max_tokens: 8192, temperature: deep ? 0.15 : 0.35, system, messages: [{ role: "user", content: prompt }] })
+      }, "Claude");
+      return (data.content || []).map(x => x.text || "").join("");
+    }
+    const p = PROVIDERS[id];
+    const headers = { "Content-Type": "application/json", "Authorization": "Bearer " + key };
+    if (id === "muse") { headers["HTTP-Referer"] = location.origin; headers["X-Title"] = "Hakimlik Sinavi Akilli Takip"; }
+    // response_format zorunlu tutulmaz; bazı sağlayıcılar JSON dizisini object modunda reddeder.
+    const body = { model: p.model, temperature: deep ? 0.15 : 0.35, max_tokens: 8192, messages: [{ role: "system", content: system }, { role: "user", content: prompt }] };
+    const data = await fetchJson(p.url, { method: "POST", headers, body: JSON.stringify(body) }, p.name);
+    const content = data.choices?.[0]?.message?.content;
+    return Array.isArray(content) ? content.map(x => x.text || "").join("") : (content || "");
+  }
+  function markQuotaCooldown(id, error) {
+    const msg = String(error?.message || error || "");
+    if (/\b(429|402)\b|quota|resource_exhausted|rate.?limit|too many requests/i.test(msg)) {
+      // Kota/istek sınırı yaşayan sağlayıcıyı 30 dakika pas geç; anahtarı silmez.
+      localStorage.setItem(cooldownKey(id), String(Date.now() + 30 * 60 * 1000));
+      return true;
+    }
+    return false;
+  }
+  window.geminiCagriYap = async function(parts, jsonModu = true, derinDenetim = false) {
+    const safeParts = Array.isArray(parts) ? parts : [{ text: String(parts || "") }];
+    const hasImage = safeParts.some(p => p && (p.inline_data || p.file_data));
+    const configured = ready();
+    if (!configured.length) {
+      if (typeof bildirim === "function") bildirim("Önce API ayarlarından en az bir sağlayıcı anahtarı kaydedin.");
+      if (typeof yukleModuluAc === "function") yukleModuluAc();
+      throw new Error("Kayıtlı AI API anahtarı bulunamadı.");
+    }
+    if (hasImage && !configured.includes("gemini")) throw new Error("Görsel/OCR işlemleri için Gemini API anahtarı gereklidir.");
+    let order;
+    if (hasImage) order = ["gemini"];
+    else {
+      const selected = localStorage.getItem("hakimlik_aktif_ai_provider") || "gemini";
+      const availableNow = configured.filter(id => !isCooling(id));
+      const pool = availableNow.length ? availableNow : configured.slice().sort((a,b) => cooldownUntil(a)-cooldownUntil(b));
+      const preferred = pool.includes(selected) ? selected : pool[0];
+      order = [preferred, ...pool.filter(id => id !== preferred)];
+      // Son çare: geçici beklemedeki sağlayıcıları da sıraya ekle.
+      order.push(...configured.filter(id => !order.includes(id)));
+    }
+    const errors = [];
+    for (const id of order) {
+      try {
+        status("🤖 " + PROVIDERS[id].name + " deneniyor…", "#93c5fd");
+        const answer = await callProvider(id, safeParts, jsonModu, derinDenetim);
+        const checked = jsonModu ? extractJson(answer) : answer;
+        localStorage.removeItem(cooldownKey(id));
+        localStorage.setItem("hakimlik_son_basarili_ai", id);
+        status("✅ " + PROVIDERS[id].name + " yanıt verdi", "#34d399");
+        return checked;
+      } catch (err) {
+        const quota = markQuotaCooldown(id, err);
+        const msg = err?.message || String(err);
+        errors.push(PROVIDERS[id].name + ": " + msg);
+        console.warn("AI sağlayıcısı başarısız; sıradaki deneniyor:", id, err);
+        status(quota ? "⏳ " + PROVIDERS[id].name + " kotası dolu; diğer AI deneniyor" : "↪ " + PROVIDERS[id].name + " başarısız; yedek AI deneniyor", "#f59e0b");
+      }
+    }
+    status("❌ Tüm kayıtlı AI sağlayıcıları başarısız", "#f87171");
+    throw new Error("Kayıtlı tüm AI sağlayıcıları denendi ancak yanıt alınamadı.\n" + errors.join("\n"));
+  };
+  window.getAktifAiSaglayici = window.getAktifAiSaglayici || function () { return localStorage.getItem("hakimlik_aktif_ai_provider") || "gemini"; };
+  console.info("Merkezi çoklu AI yönlendiricisi etkin; mevcut IndexedDB verilerine dokunulmadı.");
+})();
+</script>
+
 </body>
 </html>
