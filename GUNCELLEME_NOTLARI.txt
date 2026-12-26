@@ -1,0 +1,22 @@
+HAKIMLIK TAKIP - AI BAGLANTI HATASI VE KART ARKA YUZ TASARIMI
+
+Bu pakette:
+- Kartin on yuzu altin/kraliyet mavisi tasariminda kalir.
+- Kart cevrildiginde arka yuz zümrüt/turkuaz renk paletine, daha kalin cift kenarliga ve farkli motiflere gecisir. Metin ve gorsel kart cercevesi de cevrilme durumunu takip eder.
+- AI isteginde tarayicinin verdigi genel "Failed to fetch" hatasi saglayici adiyla aciklanir. Tum saglayicilar basarisizsa CORS/ag sorunu icin ayrica yonlendirme gosterilir.
+- Mevcut coklu AI saglayici sirasi ve kota nedeniyle yedek saglayiciya gecis korunmustur.
+- Service Worker onbellek surumu v12 olarak artirildi; yeni HTML'in cihazlara alinmasi saglanir.
+
+ONEMLI AI NOTU:
+"Failed to fetch" her zaman uygulama kodu hatasi degildir. Tarayici ag kesintisi, CORS veya API saglayicisinin dogrudan tarayici isteklerini engellemesi halinde bu hatayi verir. Salt HTML/JavaScript ile sunucu tarafindaki CORS engeli asilamaz. Bu durumda guvenli bir sunucu tarafli proxy gerekir. Bu paket hatayi daha acik teshis eder; tum API anahtarlari ve barindirma ortamlariyla canli API testi yapildigi iddia edilmez.
+
+VERI KORUMA:
+- IndexedDB veritabani adi/surumu ve objectStore yapisi degistirilmedi.
+- sorular ve kartlar store'lari silinmedi, sifirlanmadi veya yeniden olusturulmadi.
+- Service Worker yalnizca uygulama onbellek surumunu yeniler; IndexedDB/localStorage verilerine dokunmaz.
+- Guncellemeden once yine de uygulama ici yedek alinmasi onerilir.
+
+DOGRULAMA:
+- 42 inline JavaScript blogu node --check ile kontrol edildi.
+- sw.js node --check ile kontrol edildi.
+- manifest.json JSON olarak dogrulandi.
