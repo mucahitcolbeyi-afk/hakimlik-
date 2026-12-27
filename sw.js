@@ -1,5 +1,5 @@
 /* Hakimlik Takip PWA Service Worker — cache refresh only; never touches IndexedDB/localStorage. */
-const CACHE_NAME = 'hakimlik-takip-v13-alt-konu-kalici';
+const CACHE_NAME = 'hakimlik-takip-v14-otomatik-guncelleme';
 const APP_CACHE_PREFIX = 'hakimlik-takip-';
 const STATIC_ASSETS = [
   './',
@@ -14,7 +14,7 @@ const STATIC_ASSETS = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.allSettled(STATIC_ASSETS.map(url => cache.add(url).catch(() => null)));
+    await Promise.allSettled(STATIC_ASSETS.map(url => cache.add(new Request(url, { cache: 'reload' })).catch(() => null)));
     await self.skipWaiting();
   })());
 });
@@ -46,7 +46,8 @@ self.addEventListener('fetch', event => {
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       try {
-        const response = await fetch(request);
+        // Tarayıcının HTTP önbelleğine güvenme: sunucuya her açılışta sor.
+        const response = await fetch(request.url, { cache: 'no-cache' });
         if (response && response.ok) {
           const cache = await caches.open(CACHE_NAME);
           await cache.put('./index.html', response.clone());
@@ -61,6 +62,25 @@ self.addEventListener('fetch', event => {
 
   // Uygulama içi statik dosyalar: cache-first, başarılı ağ yanıtıyla güncelle.
   if (url.origin !== self.location.origin && url.hostname !== 'cdnjs.cloudflare.com') return;
+  // Kendi dosyaların (manifest, ikonlar, varsa js): önce ağ, internet yoksa önbellek.
+  if (url.origin === self.location.origin) {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request, { cache: 'no-cache' });
+        if (response && response.ok) {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(request, response.clone());
+          return response;
+        }
+        return (await caches.match(request)) || response;
+      } catch (_) {
+        return (await caches.match(request)) || Response.error();
+      }
+    })());
+    return;
+  }
+
+  // Sürümü sabit CDN kütüphaneleri: önce önbellek.
   event.respondWith((async () => {
     const cached = await caches.match(request);
     const network = fetch(request).then(async response => {

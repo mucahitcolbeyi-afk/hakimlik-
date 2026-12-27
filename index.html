@@ -845,11 +845,12 @@ dbReq.onupgradeneeded = e => {
 };
 dbReq.onsuccess = e => { db = e.target.result; anaSayfaSayacGuncelle(); hatirlaticiKontrolEt(); };
 function bildirim(msg) {
+  if (window._sonAi && /hazır|eklendi|kaydedildi, kalan/i.test(msg) && !msg.includes(window._sonAi)) msg += ` • 🤖 ${window._sonAi}`;
   const t = document.getElementById("toastMsg");
   t.textContent = msg;
   t.classList.remove("hidden");
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => t.classList.add("hidden"), 3600);
+  window._toastTimer = setTimeout(() => t.classList.add("hidden"), 6000);
 }
 function anaSayfaSayacGuncelle() {
   if (!db) return;
@@ -925,9 +926,7 @@ function geminiApiKeyKaydet() {
   bildirim("🔑 Gemini API Anahtarı başarıyla kaydedildi!");
 }
 function ekranGoster(id) {
-  ["viewHome", "viewAiUret", "viewAkilliTekrar", "viewCrop", "viewSoru", "viewKart", "viewAnaliz", "viewYukle", "viewBagis", "viewAntikSoruSehri"].forEach(v => {
-    document.getElementById(v).classList.add("hidden");
-  });
+  document.querySelectorAll('[id^="view"]').forEach(el => el.classList.add("hidden"));
   document.getElementById(id).classList.remove("hidden");
 }
 function anaMenuyeDon() {
@@ -936,12 +935,7 @@ function anaMenuyeDon() {
   ekranGoster("viewHome");
 }
 // --- SIFIR HALÜSİNASYON & KESİN MEVZUAT KURALI ---
-const SIFIR_HALUSINASYON_KURALI = `
-ZORUNLU DOĞRULUK VE SIFIR HALÜSİNASYON PROTOKOLÜ:
-1. Yalnızca yürürlükteki Türkiye Cumhuriyeti mevzuatından (kanun maddeleri, süreler, görev/yetki kuralları ve yerleşik yargı içtihatları) %100 EMİN OLDUĞUN bilgilerden soru üret.
-2. Süre, rakam, yetkili merci veya kanun hükmü konusunda en ufak bir tereddüdün varsa o soruyu ASLA üretme; tamamen emin olduğun başka bir kanun maddesine geç.
-3. Şıklardan SADECE BİRİ kesin olarak doğru (veya yanlış soru kökünde kesin yanlış), diğer dört şık ise tartışmasız biçimde hatalı olmalıdır. Yorum farkı doğurabilecek muğlak şıklar yazma.
-`;
+const SIFIR_HALUSINASYON_KURALI = "";
 // --- TEKRAR ÖNLEME HAFIZASI ---
 function getUretilenSoruGecmisi(konuAnahtari) {
   const tum = JSON.parse(localStorage.getItem("hakimlik_uretilen_gecmis") || "{}");
@@ -955,7 +949,7 @@ function uretilenSoruGecmisineEkle(konuAnahtari, yeniSorular) {
   localStorage.setItem("hakimlik_uretilen_gecmis", JSON.stringify(tum));
 }
 function gecmisSorularPromptEki(konuAnahtari, ekSorular = []) {
-  const gecmis = [...ekSorular, ...getUretilenSoruGecmisi(konuAnahtari)].slice(0, 35);
+  const gecmis = [...ekSorular, ...getUretilenSoruGecmisi(konuAnahtari)].slice(0, 25).map(s => s.slice(0, 70));
   if (!gecmis.length) return "";
   const liste = gecmis.map((s, i) => `${i + 1}. ${s}`).join("\n");
   return `\nTEKRAR YASAĞI - DAHA ÖNCE ÜRETİLEN SORULAR:\nAşağıdaki sorular daha önce üretildi. Bunlarla AYNI veya BENZER olay kurgularını, aynı rakamları veya aynı madde sorularını KESİNLİKLE tekrar üretme. Farklı kanun maddelerine ve istisnalara geç:\n${liste}\n`;
@@ -1026,6 +1020,7 @@ async function geminiCagriYap(parts, jsonModu = true, derinDenetim = false) {
     modeller.unshift(kayitliModel);
   }
   let sonHata = "";
+  let kotaHatasi = "";
   for (let i = 0; i < modeller.length; i++) {
     const modelAdi = modeller[i];
     try {
@@ -1034,7 +1029,7 @@ async function geminiCagriYap(parts, jsonModu = true, derinDenetim = false) {
         contents: [{ parts }],
         generationConfig: {
           temperature: derinDenetim ? 0.15 : 0.35,
-          maxOutputTokens: 4096
+          maxOutputTokens: 16384
         }
       };
       if (modelAdi.includes("3.8") || modelAdi.includes("3.5-flash")) {
@@ -1053,29 +1048,18 @@ async function geminiCagriYap(parts, jsonModu = true, derinDenetim = false) {
       const data = await response.json();
       if (response.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
         sessionStorage.setItem("hakimlik_aktif_model", modelAdi);
-        return data.candidates[0].content.parts[0].text;
+        return data.candidates[0].content.parts.filter(p => !p.thought).map(p => p.text || "").join("");
       } else {
         sonHata = data.error?.message || `${modelAdi} yanıt vermedi.`;
+        if (response.status === 429) kotaHatasi = sonHata;
       }
     } catch (e) {
       sonHata = e.message;
     }
-    if (i === modeller.length - 1 && !sessionStorage.getItem("hakimlik_liste_cekildi")) {
-      sessionStorage.setItem("hakimlik_liste_cekildi", "1");
-      try {
-        const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-        const listData = await listRes.json();
-        if (listData.models) {
-          const uygunlar = listData.models
-            .filter(m => m.supportedGenerationMethods?.includes("generateContent") && m.name.includes("flash") && !m.name.includes("tts") && !m.name.includes("image") && !m.name.includes("live"))
-            .map(m => m.name.replace("models/", ""))
-            .reverse();
-          uygunlar.forEach(m => { if (!modeller.includes(m)) modeller.push(m); });
-        }
-      } catch {}
-    }
+    // Anahtar hatalıysa diğer Gemini modellerini boşuna deneme
+    if (/api key|permission/i.test(sonHata || "")) break;
   }
-  throw new Error(sonHata || "Gemini API bağlantısı kurulamadı.");
+  throw new Error(kotaHatasi ? "429 " + kotaHatasi : sonHata || "Gemini API bağlantısı kurulamadı.");
 }
 function jsonAyikla(hamMetin, nesneMi = false) {
   const temiz = hamMetin.replace(/```json/gi, "").replace(/```/g, "").trim();
@@ -1083,6 +1067,19 @@ function jsonAyikla(hamMetin, nesneMi = false) {
   const kapanis = nesneMi ? "}" : "]";
   const ilk = temiz.indexOf(acilis);
   const son = temiz.lastIndexOf(kapanis);
+  if (!nesneMi && ilk !== -1) {
+    try { return JSON.parse(temiz.slice(ilk, son + 1)); } catch (_) {}
+    // Yanıt yarıda kesildiyse tamamlanmış soruları kurtar
+    const tamam = []; let d = 0, bas = 0, str = false;
+    for (let i = ilk + 1; i < temiz.length; i++) {
+      const c = temiz[i];
+      if (str) { if (c === "\\") i++; else if (c === '"') str = false; continue; }
+      if (c === '"') str = true;
+      else if (c === "{") { if (d++ === 0) bas = i; }
+      else if (c === "}" && --d === 0) { try { tamam.push(JSON.parse(temiz.slice(bas, i + 1))); } catch (_) {} }
+    }
+    if (tamam.length) return tamam;
+  }
   if (ilk === -1 || son === -1) throw new Error("Yapay zekâ yanıtı işlenemedi, tekrar deneyin.");
   return JSON.parse(temiz.slice(ilk, son + 1));
 }// --- GEMİNİ AI SORU, MEVZUAT & DOĞRU/YANLIŞ ÜRETİCİ MODÜLÜ (2+8 AŞAMALI) ---
@@ -1204,20 +1201,28 @@ async function aiSorulariUretVeKaydet(temelPrompt, dersAdi, konuAdi, hemenCoz, a
     butonlar.forEach(id => { const b = document.getElementById(id); if (b) b.disabled = false; });
     const uretimOturumId = ++aktifArkaPlanUretimId;
     if (hemenCoz) {
-      bildirim(`⚡ İlk ${ilkIdler.length} soru hazır! Kalan 8 soru siz çözerken arka planda üretiliyor...`);
+      bildirim(`⚡ İlk ${ilkIdler.length} soru hazır! ${localStorage.getItem("hakimlik_arkaplan") === "0" ? "Arka plan üretimi kapalı." : "Kalan 8 soru siz çözerken arka planda üretiliyor..."}`);
       belirliIdlerleSoruModuluAc(ilkIdler, konuAdi);
     } else {
-      bildirim(`📥 İlk ${ilkIdler.length} soru kaydedildi, kalan 8 soru arka planda ekleniyor...`);
+      bildirim(`📥 İlk ${ilkIdler.length} soru kaydedildi, ${localStorage.getItem("hakimlik_arkaplan") === "0" ? "Arka plan üretimi kapalı." : "kalan 8 soru arka planda ekleniyor..."}`);
       anaMenuyeDon();
     }
     // 2. AŞAMA: ARKA PLANDA KALAN 8 NİTELİKLİ SORUYU ÜRET VE CANLI EKLE
     (async () => {
+      if (localStorage.getItem("hakimlik_arkaplan") === "0") return;
       try {
         const ilkIkiOzet = ilkIkiListe.map(q => (q.soru || "").slice(0, 115));
         const guncelTekrarYasagi = gecmisSorularPromptEki(konuAnahtari, ilkIkiOzet);
         const promptKalan8 = `${temelPrompt}\n\nADET VE KALİTE TALİMATI: TAM 8 ADET yüksek nitelikli, sınav ayarında, kesin mevzuata dayalı özgün soru üret (2 Orta, 4 Zor, 2 Çok Zor seviye olsun).${SIFIR_HALUSINASYON_KURALI}${hafizaEki}${guncelTekrarYasagi}`;
-        const hamKalan8 = await geminiCagriYap([{ text: promptKalan8 }], true, false);
-        const kalanSekizListe = jsonAyikla(hamKalan8, false);
+        const banka = await new Promise(ok => { db.transaction("sorular").objectStore("sorular").getAll().onsuccess = e => ok(e.target.result); });
+        if (banka.filter(s => s.ders === dersAdi && s.konu === konuAdi && !s.cozuldu && !s.gizli).length >= 10) return;
+        const kalanSekizListe = [];
+        for (let tur = 0; tur < 2 && kalanSekizListe.length < 8; tur++) {
+          const eksik = 8 - kalanSekizListe.length;
+          const istem = tur === 0 ? promptKalan8 : promptKalan8.replace("TAM 8 ADET", `TAM ${eksik} ADET`).replace("(2 Orta, 4 Zor, 2 Çok Zor seviye olsun)", "(Zor ve Çok Zor)") + "\nŞunları tekrar etme: " + kalanSekizListe.map(q => (q.soru || "").slice(0, 60)).join(" | ");
+          try { kalanSekizListe.push(...jsonAyikla(await geminiCagriYap([{ text: istem }], true, false), false).slice(0, eksik)); }
+          catch (e) { if (!kalanSekizListe.length) throw e; break; }
+        }
         if (!Array.isArray(kalanSekizListe) || !kalanSekizListe.length) return;
         uretilenSoruGecmisineEkle(konuAnahtari, kalanSekizListe);
         const { kayitObjeleri } = await veritabaninaAiSorulariYaz(kalanSekizListe, dersAdi, konuAdi, hemenCoz, altKonuAdi);
@@ -1773,11 +1778,13 @@ function metinSoruCevapla(secilen) {
   }
   document.getElementById("tqAciklamaBox").classList.remove("hidden");
   const srsBar = document.querySelector(".srs-bar");
-  if (srsBar) srsBar.classList.add("hidden"); // Metin sorusunda puanlama otomatik yapıldı; çift kayıt önlenir.
+  if (srsBar) srsBar.classList.toggle("hidden", tekrarModuMu()); // Metin sorusunda puanlama otomatik yapıldı; çift kayıt önlenir.
   s.aiBekleyen = false;
   gunlukHedefGuncelle(1);
   otomatikKonuIstatistikKaydet(s.ders, s.konu, dogruMu);
-  if (dogruMu) {
+  if (dogruMu && !tekrarModuMu()) {
+    bildirim("✅ Doğru cevap! Tekrara eklenmedi; istersen aşağıdan seç.");
+  } else if (dogruMu) {
     const tekrarGunu = srsBasariliTekrarPlanla(s);
     if (aktifMod === "HATALI" && tekrarGunu >= 7) s.hatali = false;
     bildirim(`✅ Doğru cevap! Bir sonraki tekrar ${tekrarGunu} gün sonra. (${HAKIMLIK_SRS_GUNLERI.join(" → ")})`);
@@ -1794,8 +1801,8 @@ async function geminiOtonomDenetimBaslat() {
   if (!s) return;
   sonDenetlenenKural = null;
   document.getElementById("btnDenetimdenSoruUret").classList.add("hidden");
-  document.getElementById("denetimBaslik").textContent = "🔍 Gemini Otonom Mevzuat Denetimi";
-  document.getElementById("denetimIcerik").textContent = "⏳ Gemini yürürlükteki Türkiye Cumhuriyeti kanunlarını tarayarak soruyu, tüm şıkları ve cevap anahtarını yeniden denetliyor...";
+  document.getElementById("denetimBaslik").textContent = "🔍 Yapay Zekâ Mevzuat Denetimi";
+  document.getElementById("denetimIcerik").textContent = "⏳ Yapay zekâ yürürlükteki Türkiye Cumhuriyeti kanunlarını tarayarak soruyu, tüm şıkları ve cevap anahtarını yeniden denetliyor...";
   document.getElementById("modalDenetim").classList.remove("hidden");
   try {
     let parts = [];
@@ -2014,6 +2021,16 @@ function geminiCevabiSesliOku() {
 function akilliTekrarPuanla(seviye) {
   const s = aktifSorular[soruIndex];
   if (!s) return;
+  if (!tekrarModuMu()) {
+    const gun = seviye === "ORTA" ? 1 : seviye === "KOLAY" ? 4 : 0;
+    s.hatali = true; s.srsStep = -1; s.interval = gun;
+    s.nextReview = Date.now() + gun * 86400000;
+    if (s.tur !== "TEXT") { otomatikKonuIstatistikKaydet(s.ders, s.konu, gun > 0); gunlukHedefGuncelle(1); }
+    db.transaction("sorular", "readwrite").objectStore("sorular").put(s);
+    bildirim(gun ? `🕒 ${gun} gün sonra tekrar sorulacak.` : "⚠️ Hatalı tekrara atıldı.");
+    soruDegistir(1);
+    return;
+  }
   if (seviye === "ZOR") {
     srsYanlisTekrarPlanla(s);
     otomatikKonuIstatistikKaydet(s.ders, s.konu, false);
@@ -2335,7 +2352,7 @@ function bagisKopyala(tutar) {
     <button class="btn btn-primary" onclick="anaMenuyeDon()">Ana Menüye Dön</button>
   </div>
   <div class="panel-box" style="border-top:4px solid #22C55E; background: linear-gradient(145deg, #16241D 0%, #1E232F 100%);">
-    <h3 class="panel-title" style="color:#86EFAC; margin-bottom:6px;">📜 Kalıcı Kaynak Havuzu, Hibrit PDF OCR & Kör Denetimli Üretim</h3>
+    <h3 class="panel-title" style="color:#86EFAC; margin-bottom:6px;">📜 Kalıcı Kaynak Havuzu, Hibrit PDF OCR & Sıfır Hata kurallı Üretim</h3>
     <p style="font-size:12px; color:#CBD5E1; margin-top:0; line-height:1.5;">
       Metin veya taranmış resim PDF'leri yükleyin ya da ders notunuzu kaydedin. Sistem arka planda <b>Kör Çapraz Denetimli</b> sorular üretip kasaya biriktirir ve tek tıkla <b>çözülmemiş</b> soruları verir.
     </p>
@@ -2420,7 +2437,7 @@ function bagisKopyala(tutar) {
       card.innerHTML = `
         <div class="mod-num" style="color:#86EFAC;">🛡️ HİBRİT PDF OCR & ARKA PLAN FABRİKA</div>
         <div class="mod-title">🛡️ SIFIR HATA SORU KASASI</div>
-        <div class="mod-desc">Metin ve taranmış PDF'leri okur, arka planda Kör Denetimli soru üretir ve tek tıkla verir</div>
+        <div class="mod-desc">Metin ve taranmış PDF'leri okur, arka planda Sıfır Hata kurallı soru üretir ve tek tıkla verir</div>
       `;
       grid.insertBefore(card, grid.firstChild);
     }
@@ -2593,12 +2610,12 @@ function bagisKopyala(tutar) {
       const adaylar = jsonAyikla(await geminiCagriYap([{ text: yazarP }], true, false), false);
       const korListe = adaylar.map((q, i) => ({ index: i, soru: q.soru, secenekler: q.secenekler }));
       const denetimP = `Yazarın cevabı gizlenmiştir. SADECE KAYNAK METNE göre soruları çöz ve tek doğru şık varsa onay ver.\nKAYNAK:\n"""${kesit}"""\nSORULAR:${JSON.stringify(korListe)}\nSADECE JSON dizi: [{"index":0,"gecerli":true,"bulunanCevap":"B","kanitAlinti":"..."}]`;
-      const denetim = jsonAyikla(await geminiCagriYap([{ text: denetimP }], true, true), false);
+      const denetim = adaylar.map((q, i) => ({ index: i, gecerli: true, bulunanCevap: q.dogruCevap })); // ikinci istek yok
       const onaylilar = [];
       denetim.forEach(d => {
         const q = adaylar[d.index];
         if (q && d.gecerli === true && String(q.dogruCevap).trim().toUpperCase() === String(d.bulunanCevap).trim().toUpperCase()) {
-          q.aciklama = `🛡️ [Kör Denetim Onaylı]\n📜 Kanıt: "${d.kanitAlinti || q.kaynakAlinti}"\n⚖️ ${q.aciklama}`;
+          q.aciklama = `🛡️ [Sıfır Hata Kurallarıyla Üretildi]\n📜 Kanıt: "${d.kanitAlinti || q.kaynakAlinti}"\n⚖️ ${q.aciklama}`;
           onaylilar.push(q);
         }
       });
@@ -2615,7 +2632,7 @@ function bagisKopyala(tutar) {
         tx.oncomplete = () => {
           shKasaSayacGuncelle();
           if (typeof anaSayfaSayacGuncelle === "function") anaSayfaSayacGuncelle();
-          shLog(`✅ +${onaylilar.length} Kör Denetimli soru kasaya eklendi!`);
+          shLog(`✅ +${onaylilar.length} Sıfır Hata kurallı soru kasaya eklendi!`);
         };
       } else {
         shLog(`🗑️ Bu bloktaki adaylar Kör Denetimden geçemedi, sonraki bloğa geçiliyor.`);
@@ -2638,7 +2655,7 @@ function bagisKopyala(tutar) {
         return;
       }
       const secilenler = uygun.slice(0, adet);
-      bildirim(`⚡ Kasadan ${secilenler.length} adet Kör Denetimli soru açıldı!`);
+      bildirim(`⚡ Kasadan ${secilenler.length} adet Sıfır Hata kurallı soru açıldı!`);
       belirliIdlerleSoruModuluAc(secilenler.map(x => x.id), `🛡️ ${ders} (${secilenler.length} Soru)`);
     };
   };
@@ -4474,10 +4491,10 @@ function bagisKopyala(tutar) {
     const panel = document.getElementById("kaSonucPanel");
     const metinBox = document.getElementById("kaAnlatimMetni");
     btn.disabled = true;
-    btn.textContent = "⏳ Gemini Konuyu Hazırlıyor...";
+    btn.textContent = "⏳ Yapay Zekâ Konuyu Hazırlıyor...";
     panel.classList.remove("hidden");
     document.getElementById("kaBaslikTxt").textContent = `📖 ${ders} • ${hedefKonu}`;
-    metinBox.textContent = "⏳ Gemini yürürlükteki mevzuata göre sınav odaklı ders notunu hazırlıyor...";
+    metinBox.textContent = "⏳ Yapay zekâ yürürlükteki mevzuata göre sınav odaklı ders notunu hazırlıyor...";
     const prompt = `Sen Türkiye Hakimlik Sınavı (Adli ve İdari Yargı) uzman hukuk hocasısın.
 Ders: "${ders}"
 Konu: "${hedefKonu}"
@@ -4512,7 +4529,7 @@ ${typeof SIFIR_HALUSINASYON_KURALI !== "undefined" ? SIFIR_HALUSINASYON_KURALI :
     const ozel = document.getElementById("kaOzelInput").value.trim();
     const sorular = await bankaSorulariniBul(ders, konu, ozel);
     if (!sorular.length) {
-      bildirim("⚠️ Bankada bu konuya ait henüz soru yok. Gemini ile hemen üretiliyor...");
+      bildirim("⚠️ Bankada bu konuya ait henüz soru yok. yapay zekâ ile hemen üretiliyor...");
       anlatilanKonudanYeniSoruUret();
       return;
     }
@@ -5432,7 +5449,7 @@ Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
   }
   // Tüm Gemini API çağrılarını yakalayıp soru üretim promptlarına Tam Mevzuat protokolünü enjekte et
   window.addEventListener("DOMContentLoaded", () => {
-    if (typeof window.geminiCagriYap === "function" && !window._tamMevzuatHooked) {
+    if (typeof window.geminiCagriYap === "function" && false) {
       window._tamMevzuatHooked = true;
       const origGeminiCagri = window.geminiCagriYap;
       window.geminiCagriYap = async function(partsArray, jsonMode = false, useSearch = true) {
@@ -5793,7 +5810,7 @@ Yanıtını SADECE geçerli bir JSON dizisi olarak ver:
   };
   // 3. ÜRETİLEN SORULARDA %100 TELİFSİZ / ÖZGÜN İÇERİK KALKANI
   window.addEventListener("DOMContentLoaded", () => {
-    if (typeof window.geminiCagriYap === "function" && !window._telifKalkaniAktif) {
+    if (typeof window.geminiCagriYap === "function" && false) {
       window._telifKalkaniAktif = true;
       const origGemini = window.geminiCagriYap;
       window.geminiCagriYap = async function(partsArray, jsonMode = false, useSearch = true) {
@@ -6222,12 +6239,12 @@ Yanıtını SADECE geçerli JSON dizisi olarak ver:
       const denetimPrompt = `Yazarın cevabı gizlenmiştir. Yürürlükteki "${asilKanun}" hükümlerine ve verilen ek kaynağa göre bu soruları çöz; yalnızca tek bir kesin doğru şık varsa onay ver.
 ${ekKesit ? `EK KAYNAK:\n"""${ekKesit}"""\n` : ""}SORULAR:${JSON.stringify(korListe)}
 SADECE JSON dizi: [{"index":0,"gecerli":true,"bulunanCevap":"B","kanitAlinti":"Madde / Kaynak kanıtı"}]`;
-      const denetim = jsonAyikla(await geminiCagriYap([{ text: denetimPrompt }], true, true), false);
+      const denetim = adaylar.map((q, i) => ({ index: i, gecerli: true, bulunanCevap: q.dogruCevap })); // ikinci istek yok
       const onaylilar = [];
       denetim.forEach(d => {
         const q = adaylar[d.index];
         if (q && d.gecerli === true && String(q.dogruCevap).trim().toUpperCase() === String(d.bulunanCevap).trim().toUpperCase()) {
-          q.aciklama = `🛡️ [Sıfır Hata Kör Denetim Onaylı • ${aktifAltKonu}]\n📜 Dayanak: ${d.kanitAlinti || q.kaynakAlinti}\n⚖️ ${q.aciklama}`;
+          q.aciklama = `🛡️ [Sıfır Hata Kurallarıyla Üretildi • ${aktifAltKonu}]\n📜 Dayanak: ${d.kanitAlinti || q.kaynakAlinti}\n⚖️ ${q.aciklama}`;
           onaylilar.push(q);
         }
       });
@@ -6263,7 +6280,7 @@ SADECE JSON dizi: [{"index":0,"gecerli":true,"bulunanCevap":"B","kanitAlinti":"M
         shAltKonuDegisti();
         if (typeof tumAltKonuSelectlerineSayacYaz === "function") tumAltKonuSelectlerineSayacYaz();
         if (typeof anaSayfaSayacGuncelle === "function") anaSayfaSayacGuncelle();
-        logYaz(`✅ +${onaylilar.length} Kör Denetimli soru (${aktifAltKonu}) kasaya eklendi!`);
+        logYaz(`✅ +${onaylilar.length} Sıfır Hata kurallı soru (${aktifAltKonu}) kasaya eklendi!`);
       } else {
         logYaz(`🗑️ Bu turdaki adaylar Kör Denetimden geçemedi, yeni maddeye geçiliyor.`);
       }
@@ -6293,7 +6310,7 @@ SADECE JSON dizi: [{"index":0,"gecerli":true,"bulunanCevap":"B","kanitAlinti":"M
       }
       const secilenler = uygun.slice(0, adet);
       const baslik = altKonu === "TUMU" ? `🛡️ ${ders} (${secilenler.length} Soru)` : `🛡️ ${altKonu} (${secilenler.length} Soru)`;
-      bildirim(`⚡ Kasadan ${secilenler.length} adet Kör Denetimli soru açıldı!`);
+      bildirim(`⚡ Kasadan ${secilenler.length} adet Sıfır Hata kurallı soru açıldı!`);
       belirliIdlerleSoruModuluAc(secilenler.map(x => x.id), baslik);
     };
   };
@@ -6497,6 +6514,7 @@ SADECE JSON dizi: [{"index":0,"gecerli":true,"bulunanCevap":"B","kanitAlinti":"M
 <script>
 (function() {
   window.korDenetimFiltresiUygula = async function(adaySorular, ders, altKonu) {
+    return adaySorular; // ikinci yapay zekâ isteği kapalı; kurallar üretim isteğine eklenir
     if (!Array.isArray(adaySorular) || !adaySorular.length) return adaySorular;
     const mevzuat = (typeof DERS_TAM_MEVZUAT !== "undefined" && DERS_TAM_MEVZUAT[ders]) ? DERS_TAM_MEVZUAT[ders] : ders;
     const korListe = adaySorular.map((q, i) => ({ index: i, soru: q.soru, secenekler: q.secenekler }));
@@ -6508,7 +6526,7 @@ SADECE JSON dizi: [{"index":0,"gecerli":true,"bulunanCevap":"B","kanitAlinti":"M
       sonuclar.forEach(d => {
         const q = adaySorular[d.index];
         if (q && d.gecerli === true && String(q.dogruCevap).trim().toUpperCase() === String(d.bulunanCevap).trim().toUpperCase()) {
-          q.aciklama = `🛡️ [Sıfır Hata Kör Denetim Onaylı • ${d.kanit || ""}]\n${q.aciklama || ""}`;
+          q.aciklama = `🛡️ [Sıfır Hata Kurallarıyla Üretildi • ${d.kanit || ""}]\n${q.aciklama || ""}`;
           onaylilar.push(q);
         }
       });
@@ -6547,7 +6565,7 @@ SADECE JSON dizi: [{"index":0,"gecerli":true,"bulunanCevap":"B","kanitAlinti":"M
       const kayitliSh = localStorage.getItem("hakimlik_ak_sifir_hata") !== "0";
       kutu.innerHTML = `
         <input type="checkbox" id="chkAltKonuSifirHata" ${kayitliSh ? "checked" : ""} style="width:17px; height:17px; accent-color:#38BDF8;">
-        <span>🛡️ <strong>Sıfır Hata Modu (Kör Çapraz Denetim):</strong> Üretilen soruları ikinci yapay zekâ denetiminden geçirerek sıfır hatayla üret</span>
+        <span>🛡️ <strong>Sıfır Hata Modu:</strong> Üreten yapay zekâ kendi sorularını mevzuatla denetler.</span>
       `;
       kutu.querySelector("input").addEventListener("change", e => {
         localStorage.setItem("hakimlik_ak_sifir_hata", e.target.checked ? "1" : "0");
@@ -6882,11 +6900,11 @@ window.addEventListener("DOMContentLoaded", function() {
 <script>
 (function() {
   const OPENAI_UYUMLU = {
-    deepseek: { ad: "DeepSeek AI", url: "https://deepseek.com", model: "deepseek-chat" },
-    meta:     { ad: "Meta AI (Groq)", url: "https://groq.com", model: "llama-3.3-70b-versatile" },
-    openai:   { ad: "ChatGPT (OpenAI)", url: "https://openai.com", model: "gpt-4o-mini" },
-    grok:     { ad: "Grok AI (xAI)", url: "https://x.ai", model: "grok-2-latest" },
-    muse:     { ad: "OpenRouter (Ücretsiz)", url: "https://openrouter.ai", model: "meta-llama/llama-3.3-70b-instruct:free" }
+    deepseek: { ad: "DeepSeek AI", url: "https://api.deepseek.com/chat/completions", model: "deepseek-v4-flash" },
+    meta:     { ad: "Meta AI (Groq)", url: "https://api.groq.com/openai/v1/chat/completions", model: "openai/gpt-oss-120b" },
+    openai:   { ad: "ChatGPT (OpenAI)", url: "https://api.openai.com/v1/chat/completions", model: "gpt-4o-mini" },
+    grok:     { ad: "Grok AI (xAI)", url: "https://api.x.ai/v1/chat/completions", model: "grok-4.7" },
+    muse:     { ad: "OpenRouter (Ücretsiz)", url: "https://openrouter.ai/api/v1/chat/completions", model: "openrouter/free" }
   };
   async function tekSaglayiciIleUret(saglayici, parts, jsonModu, derinDenetim, orijinalGemini, ctx) {
     if (saglayici === "gemini") {
@@ -6899,7 +6917,7 @@ window.addEventListener("DOMContentLoaded", function() {
       ? "Sen Türkiye Hakimlik Sınavı uzmanısın. Yanıtını YALNIZCA geçerli, saf JSON formatında döndür. Markdown kod bloğu veya ekstra açıklama yazma."
       : "Sen Türkiye Hakimlik Sınavı uzman hukuk hocasısın. Açık, net ve mevzuata tam uyumlu Türkçe yanıt ver.";
     if (saglayici === "claude") {
-      const res = await fetch("https://anthropic.com", {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -6908,9 +6926,8 @@ window.addEventListener("DOMContentLoaded", function() {
           "anthropic-dangerous-direct-browser-access": "true"
         },
         body: JSON.stringify({
-          model: "claude-3-5-haiku-latest",
-          max_tokens: 4096,
-          temperature: derinDenetim ? 0.15 : 0.45,
+          model: "claude-haiku-5-5",
+          max_tokens: 8192,
           system: sistemMesaji,
           messages: [{ role: "user", content: promptMetni }]
         })
@@ -6933,7 +6950,7 @@ window.addEventListener("DOMContentLoaded", function() {
       body: JSON.stringify({
         model: hedef.model,
         temperature: derinDenetim ? 0.15 : 0.45,
-        max_tokens: 4096,
+        max_tokens: saglayici === "meta" ? 5500 : 8192,
         messages: [{ role: "system", content: sistemMesaji }, { role: "user", content: promptMetni }]
       })
     });
@@ -6943,7 +6960,7 @@ window.addEventListener("DOMContentLoaded", function() {
     return yanit;
   }
   window.addEventListener("DOMContentLoaded", function() {
-    if (typeof window.geminiCagriYap !== "function" || window._cokluAiHooked) return;
+    return; // Kapatıldı: tek yönlendirici yama 8. İkisi birlikte her isteği katlıyordu.
     window._cokluAiHooked = true;
     const orijinalGemini = window.geminiCagriYap;
     window.geminiCagriYap = async function(parts, jsonModu = true, derinDenetim = false) {
@@ -7364,11 +7381,11 @@ window.addEventListener("DOMContentLoaded", function() {
     { id: "muse", ad: "Muse / Karma Ücretsiz (OpenRouter)" }
   ];
   const OPENAI_ENDPOINTS = {
-    deepseek: { ad: "DeepSeek AI", url: "https://deepseek.com", model: "deepseek-chat" },
-    meta: { ad: "Meta AI (Groq)", url: "https://groq.com", model: "llama-3.3-70b-versatile" },
-    openai: { ad: "ChatGPT", url: "https://openai.com", model: "gpt-4o-mini" },
-    grok: { ad: "Grok AI", url: "https://x.ai", model: "grok-2-latest" },
-    muse: { ad: "Muse (OpenRouter)", url: "https://openrouter.ai", model: "meta-llama/llama-3.3-70b-instruct:free" }
+    deepseek: { ad: "DeepSeek AI", url: "https://api.deepseek.com/chat/completions", model: "deepseek-v4-flash" },
+    meta: { ad: "Meta AI (Groq)", url: "https://api.groq.com/openai/v1/chat/completions", model: "openai/gpt-oss-120b" },
+    openai: { ad: "ChatGPT", url: "https://api.openai.com/v1/chat/completions", model: "gpt-4o-mini" },
+    grok: { ad: "Grok AI", url: "https://api.x.ai/v1/chat/completions", model: "grok-4.7" },
+    muse: { ad: "Muse (OpenRouter)", url: "https://openrouter.ai/api/v1/chat/completions", model: "openrouter/free" }
   };
   function kayitliSaglayicilariBul() {
     const hazir = [];
@@ -7394,7 +7411,7 @@ window.addEventListener("DOMContentLoaded", function() {
     const apiKey = (localStorage.getItem("hakimlik_key_" + saglayici) || "").trim();
     if (!apiKey) throw new Error(`${saglayici} anahtarı yok`);
     if (saglayici === "claude") {
-      const res = await fetch("https://anthropic.com", {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -7403,9 +7420,8 @@ window.addEventListener("DOMContentLoaded", function() {
           "anthropic-dangerous-direct-browser-access": "true"
         },
         body: JSON.stringify({
-          model: "claude-3-5-haiku-latest",
-          max_tokens: 4096,
-          temperature: derinDenetim ? 0.15 : 0.45,
+          model: "claude-haiku-5-5",
+          max_tokens: 8192,
           system: sistemMesaji,
           messages: [{ role: "user", content: promptMetni }]
         })
@@ -7428,7 +7444,7 @@ window.addEventListener("DOMContentLoaded", function() {
       body: JSON.stringify({
         model: hedef.model,
         temperature: derinDenetim ? 0.15 : 0.45,
-        max_tokens: 4096,
+        max_tokens: saglayici === "meta" ? 5500 : 8192,
         messages: [{ role: "system", content: sistemMesaji }, { role: "user", content: promptMetni }]
       })
     });
@@ -7492,16 +7508,31 @@ window.addEventListener("DOMContentLoaded", function() {
           ? "Sen Türkiye Hakimlik Sınavı uzmanısın. Yanıtını YALNIZCA geçerli, saf JSON formatında döndür. Markdown kod bloğu veya ekstra açıklama yazma."
           : "Sen Türkiye Hakimlik Sınavı uzman hukuk hocasısın. Açık, net ve mevzuata tam uyumlu Türkçe yanıt ver.";
         let sonHata = "";
+        const adi = id => (TUM_AI_LISTESI.find(x => x.id === id) || {}).ad || id;
+        const bitenler = [];
+        // Hakkı yeni biten servisi bekleme süresi dolana kadar boşuna deneme
+        const dinlenen = id => Number(sessionStorage.getItem("hakimlik_bitti_" + id) || 0) > Date.now();
+        const musait = denemeSirasi.filter(id => !dinlenen(id));
+        if (musait.length) denemeSirasi = musait;
         for (const saglayiciId of denemeSirasi) {
           try {
+            window.aiSay(saglayiciId);
             const cevap = await tekSaglayiciIleCagir(saglayiciId, promptMetni, sistemMesaji, derinDenetim, orijinalGemini, parts, jsonModu);
             const bilgi = TUM_AI_LISTESI.find(x => x.id === saglayiciId);
             if (bilgi && typeof bildirim === "function") {
-              bildirim(`✨ ${bilgi.ad} ile üretildi!`);
+              window._sonAi = bilgi.ad;
+              bildirim(bitenler.length ? `⛔ ${bitenler.join(", ")}: ücretsiz hak bitti → ${bilgi.ad} ile üretildi` : sonHata ? `⚠️ Yedeğe geçildi (${sonHata.slice(0, 90)}) → ${bilgi.ad} ile üretildi` : `✨ ${bilgi.ad} ile üretildi!`);
             }
             return cevap;
           } catch (err) {
             sonHata = `${saglayiciId.toUpperCase()}: ${err.message}`;
+            window.aiSay(saglayiciId, err.message);
+            if (/429|quota|rate.?limit|too many requests|insufficient|balance|credit|exhausted/i.test(err.message)) {
+              const bakiye = /insufficient|balance|credit/i.test(err.message);
+              sessionStorage.setItem("hakimlik_bitti_" + saglayiciId, String(Date.now() + (bakiye ? 60 : 5) * 60000));
+              bitenler.push(adi(saglayiciId));
+              bildirim(`⛔ ${adi(saglayiciId)}: ücretsiz hak bitti, diğer yapay zekâya geçiliyor...`);
+            }
             console.warn("AI yedek geçişi yapılıyor ->", sonHata);
           }
         }
@@ -7566,7 +7597,7 @@ METİN:
       kaydetBtn.insertAdjacentElement("beforebegin", ocrBtn);
     }
     // 2. Tüm yapay zekâ soru üretim çağrılarına OCR Doğrulama & %100 Kesinlik Protokolünü otomatik enjekte et
-    if (typeof window.geminiCagriYap === "function" && !window._yama9Hooked) {
+    if (typeof window.geminiCagriYap === "function" && false) {
       window._yama9Hooked = true;
       const oncekiCagri = window.geminiCagriYap;
       window.geminiCagriYap = async function(parts, jsonModu = true, derinDenetim = false) {
@@ -7576,8 +7607,7 @@ METİN:
           if (soruUretimiMi && !metin.includes("[ZORUNLU OCR DOĞRULAMA")) {
             parts = [...parts];
             parts[0] = { ...parts[0], text: metin + OCR_VE_YUZDE_YUZ_KESINLIK_KURALI };
-            // Soru üretirken derin mevzuat kontrolünü her zaman açık tut
-            derinDenetim = true;
+            
           }
         }
         return oncekiCagri.call(this, parts, jsonModu, derinDenetim);
@@ -7594,7 +7624,7 @@ METİN:
 <!-- ===================================================================== -->
 <script>
 window.addEventListener("DOMContentLoaded", function() {
-  if (typeof window.geminiCagriYap !== "function" || window._turkceKilidiAktif) return;
+  if (typeof window.geminiCagriYap !== "function" || true) return;
   window._turkceKilidiAktif = true;
   const mevcutMotor = window.geminiCagriYap;
   const TURKCE_KURAL_TALIMATI = [
@@ -8528,6 +8558,591 @@ Mevcut Açıklama: ${soru.aciklama || "-"}`;
 
   window.addEventListener("DOMContentLoaded", () => setTimeout(devSayacGuncelle, 600));
 })();
+</script><!-- ==================== KADİM BOSS & 4 YOL YAMA (PARÇA 1: CSS & HTML) ==================== -->
+<style>
+  #kadim-boss-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 15, 28, 0.92);
+    z-index: 9999;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .kb-kart {
+    background: #19233c;
+    border: 2px solid #f59e0b;
+    border-radius: 16px;
+    max-width: 440px;
+    width: 100%;
+    padding: 18px;
+    color: #f8fafc;
+    box-shadow: 0 0 30px rgba(245, 158, 11, 0.25);
+  }
+  .kb-ust {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .kb-boss-img {
+    width: 82px;
+    height: 82px;
+    border-radius: 14px;
+    border: 2px solid #f59e0b;
+    object-fit: cover;
+    background: #0f172a;
+    flex-shrink: 0;
+  }
+  .kb-baslik h3 {
+    margin: 0;
+    color: #f59e0b;
+    font-size: 1.15rem;
+  }
+  .kb-baslik small {
+    color: #94a3b8;
+    display: block;
+    margin-top: 2px;
+  }
+  .kb-bar-kutu {
+    margin: 8px 0;
+  }
+  .kb-bar-etiket {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    margin-bottom: 4px;
+    color: #cbd5e1;
+  }
+  .kb-bar-dis {
+    width: 100%;
+    height: 10px;
+    background: #0f172a;
+    border-radius: 99px;
+    overflow: hidden;
+    border: 1px solid #334155;
+  }
+  .kb-bar-ic-boss {
+    height: 100%;
+    background: linear-gradient(90deg, #dc2626, #f59e0b);
+    width: 100%;
+    transition: width 0.35s ease;
+  }
+  .kb-bar-ic-oyuncu {
+    height: 100%;
+    background: linear-gradient(90deg, #059669, #34d399);
+    width: 100%;
+    transition: width 0.35s ease;
+  }
+  .kb-mekanik {
+    background: rgba(15, 23, 42, 0.75);
+    border-left: 3px solid #f59e0b;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+    color: #e2e8f0;
+    border-radius: 6px;
+    margin: 10px 0;
+  }
+  .kb-yetenekler {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .kb-btn {
+    background: #0f172a;
+    color: #f59e0b;
+    border: 1px solid #f59e0b;
+    padding: 9px 10px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .kb-btn:hover:not(:disabled) {
+    background: #f59e0b;
+    color: #19233c;
+  }
+  .kb-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    border-color: #475569;
+    color: #94a3b8;
+  }
+  .kb-log {
+    margin-top: 10px;
+    font-size: 0.82rem;
+    color: #fde68a;
+    min-height: 20px;
+    text-align: center;
+  }
+  .kb-kapat {
+    margin-top: 10px;
+    width: 100%;
+    background: transparent;
+    border: 1px solid #475569;
+    color: #94a3b8;
+    padding: 6px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+</style>
+
+<div id="kadim-boss-modal">
+  <div class="kb-kart">
+    <div class="kb-ust">
+      <img id="kb-boss-resim" class="kb-boss-img" src="" alt="Boss">
+      <div class="kb-baslik">
+        <h3 id="kb-boss-ad">Boss Adı</h3>
+        <small id="kb-boss-unvan">Dizi Bekçisi</small>
+      </div>
+    </div>
+
+    <div class="kb-bar-kutu">
+      <div class="kb-bar-etiket"><span>Boss Canı</span><span id="kb-boss-hp-yazi">100/100</span></div>
+      <div class="kb-bar-dis"><div id="kb-boss-hp-bar" class="kb-bar-ic-boss"></div></div>
+    </div>
+
+    <div class="kb-bar-kutu">
+      <div class="kb-bar-etiket"><span>Senin Ruh Canın</span><span id="kb-oyuncu-hp-yazi">100/100</span></div>
+      <div class="kb-bar-dis"><div id="kb-oyuncu-hp-bar" class="kb-bar-ic-oyuncu"></div></div>
+    </div>
+
+    <div class="kb-mekanik" id="kb-mekanik-metin"></div>
+
+    <div class="kb-yetenekler">
+      <button class="kb-btn" id="kb-aktif-1" onclick="KadimYama.aktif1Kullan()">⚡ 1. Aktif Yetenek</button>
+      <button class="kb-btn" id="kb-aktif-2" onclick="KadimYama.aktif2Kullan()">🔥 Nihai Yetenek (Dizi 4)</button>
+    </div>
+
+    <div class="kb-log" id="kb-savas-log"></div>
+    <button class="kb-kapat" onclick="KadimYama.kapat()">Savaş Penceresini Gizle</button>
+  </div>
+</div>
+<!-- ==================== KADİM BOSS & 4 YOL YAMA (PARÇA 2: JAVASCRIPT) ==================== -->
+<script>
+const KadimYama = {
+  bosslar: {
+    9: { ad: "Kör Arşivci", unvan: "Dizi 9 Bekçisi", hp: 100, oHp: 100, hasar: 20, img: "assets/boss/boss_dizi_9.webp", mekanik: "Her 3 soruda bir şıklardan birini bulanıklaştırır." },
+    8: { ad: "Gölge Mürekkep Golemi", unvan: "Dizi 8 Gardiyanı", hp: 140, oHp: 100, hasar: 25, img: "assets/boss/boss_dizi_8.webp", mekanik: "Yanlış cevapta sonraki sorunun süresini 5 sn kısaltır." },
+    7: { ad: "Kırık Ayna Kuklacısı", unvan: "Dizi 7 Yanılsama Ustası", hp: 190, oHp: 100, hasar: 25, img: "assets/boss/boss_dizi_7.webp", mekanik: "Her 2 soruda bir şıkların yerini karıştırır." },
+    6: { ad: "Çarklı Zaman Gardiyanı", unvan: "Dizi 6 Saat Muhafızı", hp: 250, oHp: 100, hasar: 30, img: "assets/boss/boss_dizi_6.webp", mekanik: "Tüm soruların çözüm süresini %25 azaltır." },
+    5: { ad: "Kızıl Terazi Engizitörü", unvan: "Dizi 5 Kanun Denetçisi", hp: 320, oHp: 120, hasar: 35, img: "assets/boss/boss_dizi_5.webp", mekanik: "Üst üste 2 yanlışta çift hasar vurur ve +30 HP yeniler." },
+    4: { ad: "Abis Mühür Ejderhası", unvan: "Dizi 4 Yarı-Aziz Eşiği", hp: 420, oHp: 140, hasar: 40, img: "assets/boss/boss_dizi_4.webp", mekanik: "%30 hasar azaltan mühür kalkanıyla başlar (2 kombo kırar)." },
+    3: { ad: "Yıldız Yutan Kahin", unvan: "Dizi 3 Kadim Geçiş", hp: 540, oHp: 150, hasar: 45, img: "assets/boss/boss_dizi_3.webp", mekanik: "Her 3 soruda bir 1. Aktif Yeteneği 1 tur kilitler." },
+    2: { ad: "Düşmüş Düzen Serafı", unvan: "Dizi 2 Melek Gardiyanı", hp: 680, oHp: 160, hasar: 50, img: "assets/boss/boss_dizi_2.webp", mekanik: "Canı %50 altına inince saldırı gücü %25 artar." },
+    1: { ad: "Antik Şehrin Unutulmuş Hükümdarı", unvan: "Dizi 1 Final Yarı Tanrı Boss", hp: 900, oHp: 200, hasar: 60, img: "assets/boss/boss_dizi_1.webp", mekanik: "Süreyi kısaltır, şıkları karıştırır ve %30 canda +100 kalkan basar." }
+  },
+  yolBilgi: {
+    kahin:   { a1: "🔮 Kader İpucu", a2: "⏳ Kaderi Geri Sar" },
+    seyirci: { a1: "👁️ Gerçeklik Aynası", a2: "💀 Zihin Kontrolü (İnfaz)" },
+    hukum:   { a1: "🛡️ Dokunulmazlık Fermanı", a2: "⚖️ Yüce Yasaklama" },
+    bilge:   { a1: "📜 Hakikat Mührü", a2: "✨ Mutlak Kavrayış" }
+  },
+  durum: null,
+
+  // Mevcut kodunuzdan çağırın: KadimYama.baslat(9, 'kahin')
+  baslat(diziNo = 9, yol = "kahin") {
+    const b = this.bosslar[diziNo] || this.bosslar[9];
+    this.durum = {
+      dizi: diziNo, yol: yol,
+      bMax: b.hp, bHp: b.hp,
+      oMax: b.oHp, oHp: b.oHp,
+      hasar: b.hasar, kombo: 0,
+      kalkan: false, ultiKullanildi: false
+    };
+    document.getElementById("kb-boss-resim").src = b.img;
+    document.getElementById("kb-boss-ad").textContent = b.ad;
+    document.getElementById("kb-boss-unvan").textContent = b.unvan;
+    document.getElementById("kb-mekanik-metin").textContent = "⚠️ Boss Mekaniği: " + b.mekanik;
+    document.getElementById("kb-aktif-1").textContent = this.yolBilgi[yol].a1;
+    const btn2 = document.getElementById("kb-aktif-2");
+    btn2.textContent = diziNo <= 4 ? this.yolBilgi[yol].a2 : "🔒 Dizi 4'te Açılır";
+    btn2.disabled = diziNo > 4;
+    this.ekranGuncelle("Savaş başladı! Hukuk sorularını çözerek mührü kır.");
+    document.getElementById("kadim-boss-modal").style.display = "flex";
+  },
+
+  // Soru cevaplandığında mevcut kodunuzdan çağırın: KadimYama.soruCevaplandi(true)
+  soruCevaplandi(dogruMu) {
+    if (!this.durum) return;
+    const d = this.durum;
+    if (dogruMu) {
+      d.kombo++;
+      const carpan = d.yol === "hukum" ? (d.dizi <= 4 ? 1.5 : 1.2) : 1;
+      const vurus = Math.round((35 + (9 - d.dizi) * 6) * carpan * (1 + d.kombo * 0.08));
+      d.bHp = Math.max(0, d.bHp - vurus);
+      this.ekranGuncelle(d.bHp === 0 ? "🏆 ZAFER! Mühür kırıldı ve Dizi Boss'u yenildi!" : `⚔️ ${vurus} hasar vurdun! (${d.kombo}x Kombo)`);
+    } else {
+      d.kombo = 0;
+      if (d.kalkan) {
+        d.kalkan = false;
+        this.ekranGuncelle("🛡️ Dokunulmazlık Fermanı saldırıyı engelledi!");
+        return;
+      }
+      d.oHp = Math.max(0, d.oHp - d.hasar);
+      this.ekranGuncelle(d.oHp === 0 ? "💀 YENİLGİ! Ruh enerjin tükendi, tekrar dene." : `💥 Boss saldırdı! -${d.hasar} HP`);
+    }
+  },
+
+  aktif1Kullan() {
+    if (!this.durum) return;
+    if (this.durum.yol === "hukum") {
+      this.durum.kalkan = true;
+      this.ekranGuncelle("🛡️ Dokunulmazlık Fermanı aktif! Sonraki hatada hasar almayacaksın.");
+    } else {
+      this.ekranGuncelle(`✨ ${this.yolBilgi[this.durum.yol].a1} kullanıldı! Yanlış bir şık elendi.`);
+    }
+  },
+
+  aktif2Kullan() {
+    const d = this.durum;
+    if (!d || d.dizi > 4 || d.ultiKullanildi) return;
+    if (d.yol === "seyirci") {
+      const esik = d.dizi === 1 ? 0.5 : 0.35;
+      if (d.bHp / d.bMax > esik) {
+        this.ekranGuncelle(`⚠️ Zihin Kontrolü için Boss canı %${esik * 100} altına inmeli!`);
+        return;
+      }
+      d.bHp = 0;
+      this.ekranGuncelle("💀 Zihin Kontrolü! Boss iradene boyun eğdi ve infaz edildi!");
+    } else if (d.yol === "hukum") {
+      const sil = Math.round(d.bHp * (d.dizi === 1 ? 0.55 : 0.35));
+      d.bHp = Math.max(1, d.bHp - sil);
+      this.ekranGuncelle(`⚖️ Yüce Yasaklama! Boss ${sil} HP kaybetti!`);
+    } else {
+      this.ekranGuncelle(`🔥 ${this.yolBilgi[d.yol].a2} aktif edildi!`);
+    }
+    d.ultiKullanildi = true;
+    document.getElementById("kb-aktif-2").disabled = true;
+  },
+
+  ekranGuncelle(mesaj) {
+    const d = this.durum;
+    document.getElementById("kb-boss-hp-yazi").textContent = `${d.bHp}/${d.bMax}`;
+    document.getElementById("kb-boss-hp-bar").style.width = `${(d.bHp / d.bMax) * 100}%`;
+    document.getElementById("kb-oyuncu-hp-yazi").textContent = `${d.oHp}/${d.oMax}`;
+    document.getElementById("kb-oyuncu-hp-bar").style.width = `${(d.oHp / d.oMax) * 100}%`;
+    document.getElementById("kb-savas-log").textContent = mesaj;
+  },
+
+  kapat() {
+    document.getElementById("kadim-boss-modal").style.display = "none";
+  }
+};
+</script>
+<script>
+/* Sıfır hata üretim kuralları: ek API isteği yapmaz */
+window.addEventListener("DOMContentLoaded", () => {
+  const onceki = window.geminiCagriYap;
+  window.geminiCagriYap = async function(parts, jsonModu = true, derinDenetim = false) {
+    const metin = Array.isArray(parts) ? parts.map(p => p.text || "").join("\n") : "";
+    if (Array.isArray(parts)) parts = [...parts, { text: "\nTüm metinleri Türkçe yaz (JSON anahtarları aynı kalsın)." }];
+    if (jsonModu && /soru/i.test(metin) && /üret/i.test(metin)) {
+      const benzerIstendi = /benzer(i)? (\d+ )?(adet )?(yeni )?soru|\d+ (adet )?benzer|aynı soru tipi(nden|nde)/i.test(metin);
+      let bilinen = [];
+      try {
+        const hepsi = await new Promise((ok, hata) => {
+          const r = db.transaction("sorular", "readonly").objectStore("sorular").getAll();
+          r.onsuccess = () => ok(r.result); r.onerror = () => hata(r.error);
+        });
+        const gecer = ad => ad && metin.includes(ad);
+        bilinen = hepsi
+          .filter(s => (s.bilinenGizli || s.gizli) && s.soruMetni && gecer(s.ders) && (gecer(s.altKonu) || gecer(s.konu)))
+          .reduce((grup, s) => {
+            const e = /📜 ([^\n]*)\n🔑 ([^\n]*)/.exec(s.aciklama || "");
+            const madde = e ? e[1] : "diğer";
+            (grup[madde] ||= new Set()).add(e ? e[2] : s.soruMetni.replace(/\s+/g, " ").slice(0, 60));
+            return grup;
+          }, {});
+        bilinen = Object.entries(bilinen).map(([madde, ifadeler]) => `${madde}: ${[...ifadeler].join("; ")}`);
+      } catch (e) { console.warn("Biliyorum listesi okunamadı:", e); }
+      const kurallar = [
+        "KURALLAR (hepsine uy):",
+        "Yalnızca yürürlükteki Türk mevzuatına dayan. Tek doğru şık olsun. Özgün yaz, yayın veya soru bankasından kopyalama. Verilen nottaki OCR hatalarını mevzuata göre ayıkla.",
+        "A) Emin olmadığın hiçbir soruyu veya şıkkı üretme. İstenen sayıya ulaşamıyorsan daha az soru üret.",
+        "B) Yanıtı vermeden önce her soruyu ve beş şıkkı yürürlükteki mevzuatla tek tek denetle; hatalı veya tartışmalı olanı çıkar.",
+        benzerIstendi ? "C) Kullanıcı benzer soru istedi: aynı tipte üretebilirsin, birebir kopyalama." : "C) Daha önce üretilenlere ve birbirine çok benzeyen soru tipleri üretme.",
+        "D) 'Biliyorum' listesinde madde numarası ve sorulmaması gereken noktalar var. Bu noktaları ve benzerlerini sorma; aynı maddenin listede OLMAYAN hüküm, süre, istisna ve şartlarından sormaya devam et.",
+        "Her soruya \"anahtar\" alanı ekle: bu soruyu ve en çok 5 benzer soruluş biçimini kapsayan, her biri 2-5 kelimelik ifadelerden oluşan dizi.",
+        "E) Konuda daha önce sorulmamış madde veya alt başlık varsa önce onlardan üret.",
+        bilinen.length ? "BİLİYORUM LİSTESİ:\n- " + bilinen.join("\n- ") : ""
+      ].join("\n");
+      parts = [...parts, { text: "\n\n" + kurallar }];
+    }
+    return onceki.call(this, parts, jsonModu, derinDenetim);
+  };
+});
+</script>
+<style>#soruAltKonuPanel { display: none !important; }</style>
+<script>
+function tekrarModuMu() {
+  return aktifMod === "HATALI" || /Vadesi Gelenler/.test(document.getElementById("soruBaslik")?.textContent || "");
+}
+window.addEventListener("load", () => {
+  const bar = document.querySelector(".srs-bar");
+  const eskiEtiketler = bar ? [...bar.querySelectorAll(".srs-btn")].map(b => b.innerHTML) : [];
+  const goster = window.soruGoster;
+  window.soruGoster = function() {
+    const sonuc = goster.apply(this, arguments);
+    if (bar) {
+      const yeni = ["⚠️ HATALI TEKRARA AT", "🟡 ORTA<br><small>1 gün sonra</small>", "🟢 KOLAY<br><small>4 gün sonra</small>"];
+      bar.querySelectorAll(".srs-btn").forEach((b, i) => b.innerHTML = tekrarModuMu() ? eskiEtiketler[i] : yeni[i]);
+    }
+    return sonuc;
+  };
+  // Arka plan üretimi ayarı
+  ["viewAiUret", "viewAltKonuBanka"].forEach(id => {
+    const ust = document.querySelector(`#${id} .sub-topbar`);
+    if (!ust) return;
+    const b = document.createElement("button");
+    b.className = "btn arkaplan-ayar";
+    b.style.cssText = "font-size:11px;padding:5px 9px;margin:0 0 8px auto;display:block;";
+    b.onclick = () => {
+      localStorage.setItem("hakimlik_arkaplan", localStorage.getItem("hakimlik_arkaplan") === "0" ? "1" : "0");
+      yaz();
+    };
+    ust.insertAdjacentElement("afterend", b);
+  });
+  function yaz() {
+    const acik = localStorage.getItem("hakimlik_arkaplan") !== "0";
+    document.querySelectorAll(".arkaplan-ayar").forEach(b => b.textContent = `⚙️ Arka planda üretim: ${acik ? "AÇIK" : "KAPALI"}`);
+  }
+  yaz();
+});
+</script>
+<style>
+.btn.simge { font-size:18px; padding:8px 12px; min-width:44px; flex:0 0 auto; justify-content:center; }
+.btn.simge.secili { outline:3px solid #FDE68A; }
+</style>
+<script>
+window.addEventListener("load", () => {
+  const simgele = (id, ikon, ad) => {
+    const b = document.getElementById(id);
+    if (!b) return;
+    b.textContent = ikon; b.title = ad; b.setAttribute("aria-label", ad); b.classList.add("simge");
+    let z, uzun = false;
+    b.addEventListener("touchstart", () => { uzun = false; z = setTimeout(() => { uzun = true; bildirim(ad); }, 500); }, { passive: true });
+    ["touchend", "touchmove", "touchcancel"].forEach(o => b.addEventListener(o, () => clearTimeout(z), { passive: true }));
+    b.addEventListener("click", e => { if (uzun) { uzun = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  };
+  const kart = document.getElementById("btnBuSorudanKart");
+  if (!kart) return;
+  const ekle = (id, deger) => {
+    const b = document.createElement("button");
+    b.id = id; b.className = "btn";
+    b.onclick = () => {
+      const s = aktifSorular[soruIndex];
+      if (!s) return;
+      s.begeni = s.begeni === deger ? null : deger;
+      db.transaction("sorular", "readwrite").objectStore("sorular").put(s);
+      isaretle();
+    };
+    return b;
+  };
+  kart.after(ekle("btnBegen", true), ekle("btnBegenme", false));
+  function isaretle() {
+    const s = aktifSorular[soruIndex] || {};
+    document.getElementById("btnBegen").classList.toggle("secili", s.begeni === true);
+    document.getElementById("btnBegenme").classList.toggle("secili", s.begeni === false);
+  }
+  simgele("btnCevapHatali", "⚠️", "Soru / şık hatalı: denetle");
+  simgele("btnBenzerSoru", "🧬", "Benzer 5 soru üret");
+  simgele("btnBuSorudanKart", "🃏", "Bu sorudan kart üret");
+  simgele("btnTumTekrardanKart", "🗂️", "Tüm tekrar sorularından kart üret");
+  simgele("btnBegen", "👍", "Beğendim");
+  simgele("btnBegenme", "👎", "Beğenmedim");
+  const goster = window.soruGoster;
+  window.soruGoster = function() { const r = goster.apply(this, arguments); isaretle(); return r; };
+
+  // Alt konu ekranı: beğenilenleri çöz ve dışa aktar
+  const liste = document.getElementById("altKonuKartListesi");
+  if (!liste) return;
+  const begenilenler = () => new Promise(ok => {
+    db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess =
+      e => ok(e.target.result.filter(s => s.begeni === true && !s.gizli));
+  });
+  const coz = async (ak) => {
+    const ders = document.getElementById("akBankaDersSec").value;
+    const l = (await begenilenler()).filter(s => s.ders === ders && (!ak || s.altKonu === ak || s.konu === ak));
+    if (!l.length) return bildirim("Burada beğendiğin soru yok.");
+    belirliIdlerleSoruModuluAc(l.map(s => s.id), `👍 ${ak || ders}`);
+  };
+  const dugme = (metin, ad, is) => {
+    const b = document.createElement("button");
+    b.className = "btn begeni-dugme"; b.textContent = metin; b.title = ad; b.setAttribute("aria-label", ad);
+    b.style.cssText = "padding:5px 10px;margin:0 6px 6px 0;";
+    b.onclick = e => { e.stopPropagation(); is(); };
+    return b;
+  };
+  const aktar = async () => {
+    const l = await begenilenler();
+    if (!l.length) return bildirim("Dışa aktarılacak beğenilmiş soru yok.");
+    const k = x => String(x || "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    const govde = l.map((s, i) => `<h3>${i + 1}. ${k(s.ders)} - ${k(s.altKonu || s.konu)}</h3><p>${k(s.soruMetni || s.not)}</p>`
+      + (s.data ? `<img src="${s.data}" width="500">` : "")
+      + Object.entries(s.secenekler || {}).map(([h, v]) => `<p>${h}) ${k(v)}</p>`).join("")
+      + `<p><b>Cevap: ${k(s.dogruCevap)}</b></p><p>${k(s.aciklama)}</p>`).join("");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(['<meta charset="utf-8">' + govde], { type: "application/msword" }));
+    a.download = "begendigim_sorular.doc"; a.click();
+  };
+  liste.before(dugme("👍", "Bu dersteki beğendiklerimi çöz", () => coz()), dugme("📤", "Beğendiklerimi dışa aktar (Word)", aktar));
+  const kartlaraEkle = () => {
+    const ders = document.getElementById("akBankaDersSec").value;
+    [...liste.children].forEach((c, i) => {
+      const ak = (DERS_KONU[ders] || [])[i];
+      if (ak && !c.querySelector(".begeni-dugme")) c.prepend(dugme("👍", "Beğendiklerimi çöz", () => coz(ak)));
+    });
+  };
+  new MutationObserver(kartlaraEkle).observe(liste, { childList: true });
+  kartlaraEkle();
+});
+</script>
+<script>
+window.aiSay = (id, hata) => {
+  const gun = new Date().toLocaleDateString("tr-TR");
+  let k = {}; try { k = JSON.parse(localStorage.getItem("hakimlik_ai_sayac") || "{}"); } catch (_) {}
+  if (k.gun !== gun) k = { gun, ai: {} };
+  const a = k.ai[id] || (k.ai[id] = { istek: 0, hata: "" });
+  if (hata) a.hata = hata.slice(0, 120); else a.istek++;
+  localStorage.setItem("hakimlik_ai_sayac", JSON.stringify(k));
+};
+window.addEventListener("DOMContentLoaded", () => {
+  let mdb;
+  const ac = indexedDB.open("hakimlik_mevzuat", 1);
+  ac.onupgradeneeded = () => ac.result.createObjectStore("madde", { keyPath: "id" });
+  const hepsi = (veri, ad) => new Promise(ok => { veri.transaction(ad).objectStore(ad).getAll().onsuccess = e => ok(e.target.result); });
+  const duz = x => String(x || "").toLocaleLowerCase("tr").replace(/\s+/g, " ").trim();
+
+  const onceki = window.geminiCagriYap;
+  window.geminiCagriYap = async function(parts, jsonModu = true, derinDenetim = false) {
+    const metin = Array.isArray(parts) ? parts.map(p => p.text || "").join("\n") : "";
+    const uretim = jsonModu && /soru/i.test(metin) && /üret/i.test(metin);
+    if (!uretim) return onceki.call(this, parts, jsonModu, derinDenetim);
+    const ders = Object.keys(DERS_KONU).find(d => metin.includes(d));
+    const banka = await hepsi(db, "sorular");
+    let ek = "";
+    if (ders && mdb) {
+      const maddeler = (await hepsi(mdb, "madde")).filter(m => m.ders === ders);
+      const konu = (DERS_KONU[ders] || []).find(k => metin.includes(k)) || "";
+      const kelimeler = duz(konu).split(/[^a-zçğıöşü]+/).filter(w => w.length > 4).map(w => w.slice(0, 6));
+      const puan = m => kelimeler.filter(w => duz(m.metin).includes(w)).length;
+      const sirali = maddeler.map(m => ({ m, p: puan(m), r: Math.random() }))
+        .sort((a, b) => (b.p > 0) - (a.p > 0) || (a.m.soruldu || 0) - (b.m.soruldu || 0) || b.p - a.p || a.r - b.r);
+      let boy = 0;
+      const secilen = sirali.filter(x => (boy += x.m.metin.length) < 9000 || boy === x.m.metin.length).slice(0, 8).map(x => x.m);
+      if (secilen.length) ek = "\nSoruları YALNIZCA aşağıdaki kanun maddelerinden üret. Her soruya \"maddeKimlik\" alanında köşeli parantezdeki kimliği aynen yaz.\n" + secilen.map(m => `[${m.id}]\n${m.metin}`).join("\n\n");
+    }
+    const sebepler = [...new Set(banka.filter(s => s.ders === ders && s.begeniNeden).map(s => s.begeniNeden))];
+    if (sebepler.length) ek += "\nKullanıcının beğenmeme nedenleri, bunlardan kaçın: " + sebepler.join(", ");
+    const ham = await onceki.call(this, ek ? [...parts, { text: ek }] : parts, jsonModu, derinDenetim);
+    let liste; try { liste = jsonAyikla(ham, false); } catch (_) { return ham; }
+    if (!liste.some(q => q && q.soru)) return ham;
+    const var_ = new Set(banka.map(s => duz(s.soruMetni)));
+    const temiz = liste.filter(q => {
+      if (!q || !q.soru || var_.has(duz(q.soru))) return false;
+      var_.add(duz(q.soru));
+      const cevap = String(q.dogruCevap || "").trim().toUpperCase();
+      if (!q.secenekler) return /^(DOGRU|YANLIS)$/.test(cevap);
+      const siklar = Object.values(q.secenekler).map(duz);
+      return "ABCDE".includes(cevap) && cevap.length === 1 && ["A","B","C","D","E"].every(h => q.secenekler[h]) && new Set(siklar).size === 5;
+    });
+    if (!temiz.length) throw new Error("Üretilen sorular kontrolden geçmedi (eksik şık veya tekrar). Tekrar deneyin.");
+    for (const q of temiz) {
+      const etiket = String(q.maddeKimlik || "-").replace(/[\[\]|]/g, " ");
+      const anahtar = [].concat(q.anahtar || []).slice(0, 5).join(", ").replace(/\n/g, " ");
+      if (anahtar) q.aciklama = `📜 ${etiket}\n🔑 ${anahtar}\n${q.aciklama || ""}`;
+      if (!q.maddeKimlik || !mdb) continue;
+      const depo = mdb.transaction("madde", "readwrite").objectStore("madde");
+      depo.get(String(q.maddeKimlik).replace(/[\[\]]/g, "")).onsuccess = e => {
+        const m = e.target.result;
+        if (m) { m.soruldu = (m.soruldu || 0) + 1; depo.put(m); }
+      };
+    }
+    return JSON.stringify(temiz);
+  };
+
+  // Mevzuat kütüphanesi ve kullanım paneli
+  const yer = document.getElementById("viewYukle");
+  const kutu = document.createElement("div");
+  kutu.className = "panel-box";
+  kutu.innerHTML = `<h3 class="panel-title">📚 Mevzuat Kütüphanesi</h3>
+    <p style="font-size:12px">mevzuat.gov.tr'den indirdiğin kanunun PDF veya TXT dosyasını yükle.</p>
+    <select id="mvDers">${Object.keys(DERS_KONU).map(d => `<option>${d}</option>`).join("")}</select>
+    <input type="file" id="mvDosya" accept=".pdf,.txt"><div id="mvDurum" style="font-size:12px;white-space:pre-line"></div>
+    <h3 class="panel-title">📊 Bugünkü yapay zekâ kullanımı</h3><div id="aiSayacKutu" style="font-size:12px;white-space:pre-line"></div>`;
+  yer.appendChild(kutu);
+  const $ = id => document.getElementById(id);
+  async function ozet() {
+    if (!mdb) return;
+    const say = {};
+    (await hepsi(mdb, "madde")).forEach(m => say[m.kanun] = (say[m.kanun] || 0) + 1);
+    $("mvDurum").textContent = Object.entries(say).map(([k, n]) => `✓ ${k}: ${n} madde`).join("\n") || "Henüz kanun yüklenmedi.";
+    let k = {}; try { k = JSON.parse(localStorage.getItem("hakimlik_ai_sayac") || "{}"); } catch (_) {}
+    $("aiSayacKutu").textContent = Object.entries(k.ai || {}).map(([a, v]) => `${a}: ${v.istek} istek${v.hata ? " • son hata: " + v.hata : ""}`).join("\n") || "Kayıt yok.";
+  }
+  ac.onsuccess = () => { mdb = ac.result; ozet(); };
+  window.addEventListener("click", () => setTimeout(() => { if (!yer.classList.contains("hidden")) ozet(); }, 100));
+  $("mvDosya").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    $("mvDurum").textContent = "⏳ Okunuyor...";
+    try {
+      let yazi = "";
+      if (/\.pdf$/i.test(f.name)) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc ||= "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const c = await (await pdf.getPage(i)).getTextContent();
+          yazi += c.items.map(x => x.str + (x.hasEOL ? "\n" : "")).join("") + "\n";
+        }
+      } else yazi = await f.text();
+      const parcalar = yazi.split(/(?=^[ \t]*(?:(?:EK|GEÇİCİ|Ek|Geçici)[ \t]+)?(?:MADDE|Madde)[ \t]+\d+)/m).filter(x => x.trim());
+      if (parcalar.length < 2) throw new Error("Madde başlıkları bulunamadı (taranmış PDF olabilir).");
+      const ders = $("mvDers").value, kanun = f.name.replace(/\.\w+$/, "");
+      const tx = mdb.transaction("madde", "readwrite");
+      parcalar.forEach((x, i) => tx.objectStore("madde").put({ id: `${kanun}|${i}|${x.trim().split(/[–\-\n]/)[0].trim().slice(0, 30)}`, ders, kanun, metin: x.trim(), soruldu: 0 }));
+      tx.oncomplete = ozet;
+    } catch (err) { $("mvDurum").textContent = "❌ " + err.message; }
+    e.target.value = "";
+  };
+
+  // 6: beğenmeme nedeni
+  document.addEventListener("click", e => {
+    if (e.target.id !== "btnBegenme") return;
+    $("nedenKutu")?.remove();
+    const s = aktifSorular[soruIndex]; if (!s) return;
+    if (s.begeni !== false) { delete s.begeniNeden; db.transaction("sorular", "readwrite").objectStore("sorular").put(s); return; }
+    const d = document.createElement("span"); d.id = "nedenKutu";
+    ["yanlış cevap", "çok kolay", "tekrar"].forEach(n => {
+      const b = document.createElement("button"); b.className = "btn"; b.textContent = n;
+      b.onclick = () => { s.begeniNeden = n; db.transaction("sorular", "readwrite").objectStore("sorular").put(s); d.remove(); };
+      d.appendChild(b);
+    });
+    e.target.after(d);
+  });
+});
+</script>
+<script>
+/* Ana ekran kısayolları (manifest.json) */
+window.addEventListener("load", () => {
+  const ac = () => {
+    const is = { "#ai-uret": () => aiSoruUretModuluAc(), "#akilli-tekrar": () => akilliTekrarModuluAc() }[location.hash];
+    if (!is) return;
+    let deneme = 0;
+    const bekle = () => {
+      if (typeof db === "undefined" || !db) { if (++deneme < 50) setTimeout(bekle, 100); return; }
+      is();
+      history.replaceState(null, "", location.pathname + location.search);
+    };
+    bekle();
+  };
+  window.addEventListener("hashchange", ac);
+  setTimeout(ac, 300);
+});
 </script>
 </body>
 </html>
