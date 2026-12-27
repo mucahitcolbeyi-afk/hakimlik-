@@ -9083,7 +9083,7 @@ window.addEventListener("DOMContentLoaded", () => {
   };
 });
 </script>
-<style>#soruAltKonuPanel { display: none !important; }</style>
+
 <script>
 function tekrarModuMu() {
   return aktifMod === "HATALI" || /Vadesi Gelenler/.test(document.getElementById("soruBaslik")?.textContent || "");
@@ -9595,3 +9595,145 @@ window.addEventListener("load", () => setTimeout(() => {
   .header-left { gap:9px !important; }
 }
 </style>
+
+<style id="hakimlik-v3-ui-fixes">
+:root { --choice-blue:#2563eb; --choice-blue-soft:rgba(37,99,235,.13); --choice-blue-border:#60a5fa; }
+/* Soru başlığındaki ders/konu etiketleri istenmediği için soru gövdesi sade. */
+#textQuestionBox .q-meta, #textQuestionBox #tqDersTag, #textQuestionBox #tqAltKonuTag { display:none !important; }
+#textQuestionBox .q-stem { margin-top:2px; }
+#ozetSayacBanner { color:#fbbf24 !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:11px !important; }
+.ai-program-stats,.ai-program-status-row { display:flex !important; flex-wrap:nowrap !important; align-items:center; gap:6px; white-space:nowrap; color:#fbbf24 !important; }
+.ai-program-stats > *, .ai-program-status-row > * { flex:0 1 auto; min-width:0; }
+.ai-program-stats { font-size:11px; }
+.multi-ai-bar, [id^=yama8Bar_] { display:none !important; }
+/* Eski mavi A-B-C-D-E görünümü; doğru/yanlış durum renkleri korunur. */
+#tqSecenekAlani .opt-btn:not(.correct):not(.wrong) { background:linear-gradient(135deg,#102344,#172f55) !important; border:1.5px solid var(--accent,#60a5fa) !important; color:#eaf2ff !important; box-shadow:inset 0 0 0 1px rgba(147,197,253,.08); }
+body:not([data-path]) #tqSecenekAlani .opt-btn:not(.correct):not(.wrong) { border-color:#60a5fa !important; }
+#tqSecenekAlani .opt-btn:not(.correct):not(.wrong):hover { background:#1d4ed8 !important; border-color:#93c5fd !important; }
+#tqSecenekAlani .opt-letter { color:#071426 !important; background:var(--accent,#3b82f6) !important; border:1px solid var(--accent,#93c5fd) !important; border-radius:7px !important; min-width:30px; height:30px; }
+body:not([data-path]) #tqSecenekAlani .opt-letter { color:#dbeafe !important; background:#1d4ed8 !important; border-color:#93c5fd !important; }
+/* Beğeni renkleri ve seçimleri */
+#btnBegen { background:#15803d !important; border-color:#4ade80 !important; color:white !important; }
+#btnBegenme { background:#b91c1c !important; border-color:#f87171 !important; color:white !important; }
+#btnBegen.secili { background:#16a34a !important; box-shadow:0 0 0 3px rgba(74,222,128,.28) !important; }
+#btnBegenme.secili { background:#dc2626 !important; box-shadow:0 0 0 3px rgba(248,113,113,.28) !important; }
+#soruAltKonuPanel { display:flex !important; flex-wrap:wrap; }
+#nedenKutu { display:inline-flex; flex-wrap:wrap; gap:6px; margin:6px 0 6px 8px; padding:7px; border:1px solid #ef4444; border-radius:10px; background:#240f18; z-index:30; }
+#nedenKutu button { min-height:34px; background:#7f1d1d; border:1px solid #f87171; color:#fff; }
+#nedenKutu button.neden-kapat { background:#334155; border-color:#64748b; }
+/* Dokunmatik kullanımda açıklama balonu */
+#hakimlik-yardim-balonu { position:fixed; z-index:100600; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 18px); transform:translateX(-50%); max-width:min(90vw,420px); padding:10px 14px; border-radius:10px; background:#0b1730; color:#eff6ff; border:1px solid #60a5fa; box-shadow:0 8px 28px #0009; font-size:13px; text-align:center; pointer-events:none; }
+/* Profil görseli büyütme penceresi */
+#profilBuyukPerde { position:fixed; inset:0; z-index:100700; display:none; align-items:center; justify-content:center; padding:22px; background:rgba(3,7,18,.96); color:#fff; }
+#profilBuyukPerde.acik { display:flex; }
+#profilBuyukKart { width:min(92vw,520px); text-align:center; padding:18px; border:1px solid var(--accent,#fbbf24); border-radius:18px; background:linear-gradient(160deg,#17243b,#080d19); box-shadow:0 0 36px var(--yol-isik,rgba(96,165,250,.25)); }
+#profilBuyukKart img { width:min(70vw,330px); height:min(70vw,330px); max-height:42vh; object-fit:cover; border-radius:18px; border:2px solid var(--accent,#fbbf24); }
+#profilBuyukSoz { margin:14px auto; font-size:clamp(16px,4vw,21px); line-height:1.5; color:#fef3c7; font-family:Georgia,serif; }
+#profilBuyukKapat { margin-top:8px; }
+/* Modül kartları mobilde de rahat dokunulabilir boyutta */
+#viewHome .mod-card { min-height:132px; padding:14px !important; }
+#viewHome .mod-title { font-size:14px !important; line-height:1.3; }
+#viewHome .mod-desc { font-size:11px !important; }
+#viewHome .mod-card.nested-repeat { min-height:0; padding:9px 11px !important; margin-top:10px; border:1px solid #a78bfa; border-left:4px solid #a78bfa; background:rgba(76,29,149,.18); }
+#viewHome .mod-card.nested-repeat .mod-desc { display:none; }
+#destekMagazaAlt { display:flex; justify-content:center; margin:14px 0 26px; }
+#destekMagazaAlt button { width:min(100%,520px); }
+@media(max-width:600px) { #viewHome .mod-card { min-height:124px; } #profilBuyukKart { padding:14px; } }
+/* İlk açılış karakter sunumu */
+.boss-perde { background:#070b16 !important; }
+.boss-perde .oyuncu-kart { width:min(92vw,650px); }
+.boss-perde .oyuncu-kart img { width:min(74vw,360px) !important; max-height:48vh; object-fit:contain; }
+.boss-perde .player-dialogue-box { font-size:clamp(17px,4vw,23px); padding:16px 18px; }
+</style>
+<script id="hakimlik-v3-functional-fixes">
+(() => {
+  const $ = id => document.getElementById(id);
+  const ready = fn => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn, {once:true}) : fn();
+  ready(() => {
+    // 1) Beğenmeme nedeni: dışarı tıklama, seçim ve ESC ile kapanır; neden kaydı güvenli.
+    const kapatNeden = () => $('nedenKutu')?.remove();
+    document.addEventListener('click', ev => {
+      const box = $('nedenKutu');
+      if (box && !box.contains(ev.target) && ev.target.id !== 'btnBegenme') kapatNeden();
+    });
+    document.addEventListener('keydown', ev => { if (ev.key === 'Escape') kapatNeden(); });
+    const eskiNedenListener = document.querySelector('#btnBegenme');
+    if (eskiNedenListener) eskiNedenListener.addEventListener('click', () => setTimeout(() => {
+      const box = $('nedenKutu'); if (!box) return;
+      if (!box.querySelector('.neden-kapat')) {
+        const close = document.createElement('button'); close.className='btn neden-kapat'; close.textContent='Kapat'; close.onclick=()=>box.remove(); box.appendChild(close);
+      }
+    }, 0));
+    // 2) Soru ekranında üretilmiş/kişisel alt konuların listede görünmesi.
+    const doldurAltKonu = () => {
+      const inp=$('soruAltKonuInput'), dl=$('soruAltKonuListesi');
+      if (!inp || !dl) return;
+      const ders=$('soruDersFiltre')?.value;
+      const s=window.aktifSorular?.[window.soruIndex];
+      const aday=new Set();
+      try { (window.DERS_KONU?.[ders] || []).forEach(x=>aday.add(x)); } catch(_) {}
+      try {
+        Object.keys(localStorage).filter(k=>k.startsWith('hakimlik_alt_konular_v1:')).forEach(k=>{
+          const a=JSON.parse(localStorage.getItem(k)||'[]'); if(Array.isArray(a)) a.forEach(x=>aday.add(x));
+        });
+      } catch(_) {}
+      if (s?.altKonu) aday.add(s.altKonu);
+      dl.innerHTML=[...aday].filter(Boolean).sort((a,b)=>String(a).localeCompare(String(b),'tr')).map(x=>{const o=document.createElement('option');o.value=x;return o.outerHTML;}).join('');
+    };
+    document.addEventListener('click', ev => { if (ev.target.closest('#viewSoru')) setTimeout(doldurAltKonu,80); });
+    const origSave=window.aktifSorununAltKonusunuKaydet;
+    if (typeof origSave==='function') window.aktifSorununAltKonusunuKaydet=function(){ const r=origSave.apply(this,arguments); setTimeout(doldurAltKonu,120); return r; };
+    // 3) Profil portresi: büyütme + seçilen yol/persona için söz.
+    const portrait=$('diziChibiAvatar')?.closest('.dizi-chibi-box');
+    if (portrait) {
+      const modal=document.createElement('div'); modal.id='profilBuyukPerde';
+      modal.innerHTML='<div id="profilBuyukKart"><img id="profilBuyukResim" alt="Profil karakteri"><div id="profilBuyukSoz"></div><button id="profilBuyukKapat" class="btn btn-primary">Kapat</button></div>';
+      document.body.appendChild(modal);
+      const sozler={SEYIRCI:'“Her ayrıntıyı görürüm; hiçbir gerçek gözümden kaçmaz.”',HATIP:'“Adalet, kararlılıkla taşınan bir emanettir.”',KAHIN:'“Geleceği beklemem; onu bilgiyle şekillendiririm.”',SAVASCI:'“Zorluklar beni durdurmaz, irademi keskinleştirir.”',NONE:'“Her büyük yolculuk, kararlı bir adımla başlar.”'};
+      portrait.style.cursor='zoom-in'; portrait.setAttribute('role','button'); portrait.setAttribute('tabindex','0'); portrait.setAttribute('aria-label','Profil karakterini büyüt');
+      const ac=()=>{const im=portrait.querySelector('img')||portrait.querySelector('svg');const out=$('profilBuyukResim');if(im?.tagName==='IMG'){out.src=im.src;out.style.display='block';}else{out.style.display='none';}let yol='NONE';try{yol=JSON.parse(localStorage.getItem('hakimlik_kadim_dizi_v1')||'{}').yol||'NONE';}catch(_){} if(im?.tagName==='svg'){out.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(im.outerHTML);out.style.display='block';} $('profilBuyukSoz').textContent=sozler[yol]||sozler.NONE;modal.classList.add('acik');};
+      portrait.addEventListener('click',ac); portrait.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();ac();}});
+      $('profilBuyukKapat').onclick=()=>modal.classList.remove('acik'); modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('acik');});
+    }
+    // 4) Ana menüde Kamera ve API yalnızca buton; tekrar modülü 03 Kartlar altında alt modül.
+    const grid=document.querySelector('#viewHome .grid-menu');
+    if(grid){
+      const cards=[...grid.querySelectorAll(':scope > .mod-card')];
+      const camera=cards.find(c=>c.querySelector('.mod-title')?.textContent.includes('KAMERAYLA ÇEK'));
+      const api=cards.find(c=>c.querySelector('.mod-title')?.textContent.includes('YÜKLE, GEMİNİ HAFIZA'));
+      const donate=cards.find(c=>c.classList.contains('donate'));
+      const repeat=cards.find(c=>c.querySelector('.mod-title')?.textContent.trim()==='TEKRAR ET');
+      const flash=cards.find(c=>c.querySelector('.mod-title')?.textContent.includes('ÜRETTİĞİM KARTLARI ÇÖZ'));
+      camera?.remove(); api?.remove();
+      if(flash && repeat){repeat.classList.add('nested-repeat');repeat.querySelector('.mod-num').textContent='ALT MODÜL • TEKRAR HAVUZU';repeat.removeAttribute('onclick');repeat.onclick=(e)=>{e.stopPropagation();if(typeof window.soruModuluAc==='function')window.soruModuluAc('TEKRAR');};flash.appendChild(repeat);}
+      if(donate){donate.remove();let foot=$('destekMagazaAlt');if(!foot){foot=document.createElement('div');foot.id='destekMagazaAlt';grid.insertAdjacentElement('afterend',foot);}foot.appendChild(donate);donate.style.width='100%';donate.querySelector('.mod-desc').textContent='Destek ve mağaza';}
+    }
+    // 5) Açıklama: masaüstünde hover, telefonda 1 sn basılı tutma.
+    let timer=null, tip=null, longDone=false;
+    const temizTip=()=>{clearTimeout(timer);tip?.remove();tip=null;};
+    document.addEventListener('pointerdown',e=>{const b=e.target.closest('button,.mod-card');if(!b)return;const txt=b.getAttribute('aria-label')||b.title||b.querySelector('.mod-title')?.textContent||b.textContent.trim();if(!txt)return;longDone=false;timer=setTimeout(()=>{longDone=true;temizTip();tip=document.createElement('div');tip.id='hakimlik-yardim-balonu';tip.textContent=txt.length>180?txt.slice(0,177)+'…':txt;document.body.appendChild(tip);},1000);},{passive:true});
+    ['pointerup','pointercancel','pointermove'].forEach(n=>document.addEventListener(n,()=>{if(timer)clearTimeout(timer);if(n!=='pointermove')setTimeout(temizTip,2400);},{passive:true}));
+    // 6) Geliştirici ayarlarına modül rengi özelleştirme.
+    const menu=$('ayarMenu'); if(menu){const addColors=()=>{
+      // Aktif üretici / AI motoru ayar simgesinin içine alınır.
+      if(!menu.querySelector('#aktifMotorAyar')){const src=document.querySelector('.aktif-ai-select');if(src){const sec=document.createElement('section');sec.id='aktifMotorAyar';sec.style.cssText='border-top:1px solid #475569;margin-top:12px;padding-top:8px';const h=document.createElement('strong');h.textContent='🤖 Aktif üretici / AI motoru';h.style.display='block';h.style.marginBottom='6px';const sel=src.cloneNode(true);sel.id='ayarAktifAiMotor';sel.style.width='100%';sel.onchange=()=>{if(typeof window.setAktifAiSaglayici==='function')window.setAktifAiSaglayici(sel.value);document.querySelectorAll('.aktif-ai-select').forEach(x=>x.value=sel.value);};sec.append(h,sel);const api=document.createElement('button');api.className='btn btn-orange';api.textContent='🔑 API ve hafıza ayarları';api.style.marginTop='7px';api.onclick=()=>{menu.hidden=true;if(typeof window.yukleModuluAc==='function')window.yukleModuluAc();};sec.append(api);menu.append(sec);}}
+      if(menu.querySelector('#modulRenkAyar'))return;const wrap=document.createElement('section');wrap.id='modulRenkAyar';wrap.style.cssText='border-top:1px solid #475569;margin-top:12px;padding-top:8px';wrap.innerHTML='<strong style="display:block;margin-bottom:6px">🎨 Modül renkleri</strong>';const renkler=[['Ana vurgu','--accent','#fbbf24'],['Mavi modül','--module-blue','#3b82f6'],['Yeşil modül','--module-green','#16a34a'],['Kırmızı modül','--module-red','#dc2626'],['Mor modül','--module-purple','#9333ea']];renkler.forEach(([ad,key,def])=>{const row=document.createElement('label');row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0';const lab=document.createElement('span');lab.textContent=ad;const c=document.createElement('input');c.type='color';c.value=localStorage.getItem('hakimlik_renk_'+key)||def;c.oninput=()=>{document.documentElement.style.setProperty(key,c.value);localStorage.setItem('hakimlik_renk_'+key,c.value);};row.append(lab,c);wrap.append(row);document.documentElement.style.setProperty(key,c.value);});const reset=document.createElement('button');reset.className='btn';reset.textContent='Varsayılan renklere dön';reset.onclick=()=>{renkler.forEach(([a,k])=>localStorage.removeItem('hakimlik_renk_'+k));location.reload();};wrap.append(reset);menu.append(wrap);};new MutationObserver(addColors).observe(menu,{childList:true});new MutationObserver(()=>{if(!menu.hidden)addColors();}).observe(document.body,{childList:true,subtree:true});}
+    // 7) Modül rengi saklanan ayarlarını her açılışta uygula.
+    ['--accent','--module-blue','--module-green','--module-red','--module-purple'].forEach(k=>{const v=localStorage.getItem('hakimlik_renk_'+k);if(v)document.documentElement.style.setProperty(k,v);});
+    // 8) Sekmeye dönüşte donan ekranı canlandır; veritabanı/localStorage silinmez.
+    const resume=()=>{if(document.visibilityState==='visible'){try{if(window.db && db.close && db.objectStoreNames?.length===0){} }catch(_){};window.dispatchEvent(new Event('resize'));if(typeof window.soruGoster==='function'&&document.getElementById('viewSoru')&&!document.getElementById('viewSoru').classList.contains('hidden')){try{window.soruGoster();}catch(_){}}}};
+    document.addEventListener('visibilitychange',resume); window.addEventListener('pageshow',resume); window.addEventListener('focus',resume);
+    // 9) Diyalog ve konuşma metinleri daktilo efektiyle yazılır.
+    const yazilanlar=new WeakSet();
+    const daktilo=(el)=>{if(!el||yazilanlar.has(el)||el.dataset.typewriterDone==='1')return;const full=el.textContent||'';if(full.length<2)return;yazilanlar.add(el);el.dataset.typewriterDone='1';el.textContent='';let i=0;const hiz=full.length>220?12:22;const tick=()=>{if(!el.isConnected)return;el.textContent=full.slice(0,++i);if(i<full.length)setTimeout(tick,hiz);};tick();};
+    const diyalogObserver=new MutationObserver(()=>{document.querySelectorAll('.player-dialogue-box,.boss-taunt-box,.boss-taunt').forEach(daktilo);});
+    diyalogObserver.observe(document.body,{childList:true,subtree:true});
+    document.querySelectorAll('.player-dialogue-box,.boss-taunt-box,.boss-taunt').forEach(daktilo);
+    // 10) Uygulama arka plandan dönerken IndexedDB bağlantısı kapanmışsa aynı DB'yi tekrar aç.
+    const dbYenile=()=>{try{if(typeof db!=='undefined'&&db){db.transaction('sorular','readonly').objectStore('sorular').count();return;}}catch(_){}try{const req=indexedDB.open('HakimlikAkilliDB',2);req.onsuccess=e=>{db=e.target.result;try{anaSayfaSayacGuncelle();}catch(_){}};}catch(_){}};
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(dbYenile,120);});
+    // 9) Tekrarlanan soru ekranı üst etiketleri gizlenmiş durumda; başlık sade kalır.
+  });
+})();
+</script>
+
