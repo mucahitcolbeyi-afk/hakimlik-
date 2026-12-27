@@ -1,12 +1,12 @@
 /* Hakimlik Takip PWA Service Worker — cache refresh only; never touches IndexedDB/localStorage. */
-const CACHE_NAME = 'hakimlik-takip-v15-yollar-boss-tema';
+const CACHE_NAME = 'hakimlik-takip-v16-yeni-logo';
 const APP_CACHE_PREFIX = 'hakimlik-takip-';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon-192.png',
-  './icon-512.png',
+  './logo-v2-192.png',
+  './logo-v2-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
 ];
