@@ -1,5 +1,5 @@
 /* Hakimlik Takip PWA Service Worker — cache refresh only; never touches IndexedDB/localStorage. */
-const CACHE_NAME = 'hakimlik-takip-v17-ui-stability';
+const CACHE_NAME = 'hakimlik-takip-v18-mobile-stability';
 const APP_CACHE_PREFIX = 'hakimlik-takip-';
 const STATIC_ASSETS = [
   './',
@@ -21,10 +21,8 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    const keys = await caches.keys();
-    // Yalnızca bu uygulamanın eski cache sürümlerini temizle. IndexedDB/localStorage etkilenmez.
-    await Promise.all(keys.filter(key => key.startsWith(APP_CACHE_PREFIX) && key !== CACHE_NAME)
-      .map(key => caches.delete(key)));
+    // Eski uygulama önbelleklerini ve kullanıcı verilerini otomatik silme.
+    // Yeni sürüm kendi ayrı cache alanını kullanır; eski cache'ler geri dönüş için korunur.
     await self.clients.claim();
   })());
 });
