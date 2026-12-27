@@ -13,8 +13,8 @@
     "minimal-ui"
   ],
   "orientation": "portrait-primary",
-  "background_color": "#12151C",
-  "theme_color": "#12151C",
+  "background_color": "#060a14",
+  "theme_color": "#060a14",
   "categories": [
     "education",
     "books",
