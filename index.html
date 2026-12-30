@@ -13,7 +13,7 @@
     window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
   }
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" async onload="pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'"></script>
 <script>
   window.addEventListener('DOMContentLoaded', () => {
     if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -252,12 +252,26 @@ html body #splashScreen .ac h1{font-family:Georgia,serif!important}
 .ac p{color:#a99a7c;font-size:13px;letter-spacing:.35em;animation:ac-gel 1s 3.7s both}@keyframes ac-gel{from{opacity:0}}
 .ac-f{position:fixed;inset:0;background:radial-gradient(circle,#fff3d0,#e89a3577 20%,transparent 55%);opacity:0;animation:ac-flas 1s 2.6s ease-out;pointer-events:none}@keyframes ac-flas{25%{opacity:1}}
 </style>
+<style id="hizli-acilis">
+#splashScreen .ac,#splashScreen .ac *{animation:none!important;filter:none!important;text-shadow:none!important}
+#splashScreen .ac svg *{stroke-dashoffset:0!important}
+#splashScreen .ac{animation:h-gel .5s ease-out both!important}
+#splashScreen .ac i{animation:ac-topla .9s ease-in both!important}
+#splashScreen .ac svg{animation:h-pat .8s .2s cubic-bezier(.2,1.6,.4,1) both!important}
+#splashScreen .ac h1{animation:h-yuksel .6s .5s ease-out both!important}
+#splashScreen .ac p{animation:h-yuksel .6s .8s ease-out both!important}
+#splashScreen .ac-f{animation:h-flas .9s .7s ease-out both!important}
+@keyframes h-gel{from{opacity:0}}
+@keyframes h-pat{from{opacity:0;transform:scale(.5)}}
+@keyframes h-yuksel{from{opacity:0;transform:translateY(18px)}}
+@keyframes h-flas{0%,100%{opacity:0}30%{opacity:.8}}
+</style>
 </head>
 <body>
 <div id="splashScreen"><div class="ac"><i style="--x:-308px;--y:95px;animation-delay:0.69s"></i><i style="--x:57px;--y:-289px;animation-delay:0.41s"></i><i style="--x:-193px;--y:-118px;animation-delay:0.64s"></i><i style="--x:-333px;--y:51px;animation-delay:0.63s"></i><i style="--x:213px;--y:143px;animation-delay:0.11s"></i><i style="--x:-395px;--y:-97px;animation-delay:0.55s"></i><i style="--x:271px;--y:73px;animation-delay:0.77s"></i><i style="--x:-191px;--y:-277px;animation-delay:0.52s"></i><i style="--x:-280px;--y:-273px;animation-delay:0.42s"></i><i style="--x:212px;--y:83px;animation-delay:0.70s"></i><i style="--x:-307px;--y:-222px;animation-delay:0.37s"></i><i style="--x:-367px;--y:144px;animation-delay:0.16s"></i><i style="--x:26px;--y:253px;animation-delay:0.40s"></i><i style="--x:-155px;--y:-253px;animation-delay:0.52s"></i><i style="--x:-267px;--y:177px;animation-delay:0.80s"></i><i style="--x:193px;--y:-304px;animation-delay:0.20s"></i><i style="--x:15px;--y:-310px;animation-delay:0.23s"></i><i style="--x:339px;--y:160px;animation-delay:0.09s"></i><i style="--x:197px;--y:159px;animation-delay:0.31s"></i><i style="--x:382px;--y:-103px;animation-delay:0.55s"></i><i style="--x:94px;--y:406px;animation-delay:0.73s"></i><i style="--x:-354px;--y:67px;animation-delay:0.32s"></i><i style="--x:305px;--y:151px;animation-delay:0.16s"></i><i style="--x:-120px;--y:-236px;animation-delay:0.07s"></i><i style="--x:-140px;--y:246px;animation-delay:0.61s"></i><i style="--x:179px;--y:164px;animation-delay:0.57s"></i><i style="--x:298px;--y:20px;animation-delay:0.64s"></i><i style="--x:141px;--y:290px;animation-delay:0.15s"></i><i style="--x:-366px;--y:-20px;animation-delay:0.62s"></i><i style="--x:-242px;--y:135px;animation-delay:0.09s"></i><i style="--x:-205px;--y:111px;animation-delay:0.00s"></i><i style="--x:253px;--y:-289px;animation-delay:0.47s"></i><i style="--x:184px;--y:-2px;animation-delay:0.17s"></i><i style="--x:-313px;--y:245px;animation-delay:0.48s"></i><i style="--x:-168px;--y:-88px;animation-delay:0.79s"></i><i style="--x:56px;--y:239px;animation-delay:0.01s"></i><i style="--x:-301px;--y:-250px;animation-delay:0.24s"></i><i style="--x:181px;--y:90px;animation-delay:0.17s"></i><i style="--x:-119px;--y:-138px;animation-delay:0.48s"></i><i style="--x:-204px;--y:213px;animation-delay:0.10s"></i><i style="--x:-335px;--y:-204px;animation-delay:0.46s"></i><i style="--x:151px;--y:-168px;animation-delay:0.50s"></i><i style="--x:-88px;--y:220px;animation-delay:0.65s"></i><i style="--x:0px;--y:227px;animation-delay:0.13s"></i><i style="--x:-221px;--y:-232px;animation-delay:0.16s"></i><i style="--x:385px;--y:-124px;animation-delay:0.39s"></i><i style="--x:169px;--y:90px;animation-delay:0.08s"></i><i style="--x:237px;--y:58px;animation-delay:0.19s"></i><i style="--x:-69px;--y:-235px;animation-delay:0.34s"></i><i style="--x:252px;--y:-171px;animation-delay:0.23s"></i><i style="--x:164px;--y:324px;animation-delay:0.78s"></i><i style="--x:211px;--y:215px;animation-delay:0.45s"></i><i style="--x:202px;--y:-269px;animation-delay:0.06s"></i><i style="--x:96px;--y:402px;animation-delay:0.16s"></i><i style="--x:246px;--y:25px;animation-delay:0.33s"></i><i style="--x:1px;--y:190px;animation-delay:0.14s"></i><i style="--x:-221px;--y:239px;animation-delay:0.78s"></i><i style="--x:179px;--y:117px;animation-delay:0.71s"></i><i style="--x:345px;--y:-42px;animation-delay:0.59s"></i><i style="--x:-212px;--y:-29px;animation-delay:0.47s"></i><svg viewBox="0 0 96 96"><circle pathLength="1" cx="48" cy="48" r="46"/><path pathLength="1" d="M48 22v50M32 74h32"/><path pathLength="1" d="M22 32q13 3 26-3q13 6 26 3"/><path pathLength="1" d="M22 32l-9 22q9 11 18 0zM74 32l-9 22q9 11 18 0z"/></svg><h1>HAKİMLİK<br>TAKİP</h1><p>ADALET YOLU</p></div><div class="ac-f"></div>
 </div>
 <div id="toastMsg" class="toast hidden"></div>
-<input type="file" id="kameraInput" accept="image/*" capture="environment" class="hidden" onchange="kameraFotografGeldi(event)">
+<input type="file" id="kameraInput" accept="image/*" class="hidden" onchange="kameraFotografGeldi(event)">
 <!-- GEMİNİ OTONOM MEVZUAT DENETİM MODALI -->
 <div id="modalDenetim" class="modal-backdrop hidden">
   <div class="modal-card">
@@ -284,8 +298,8 @@ html body #splashScreen .ac h1{font-family:Georgia,serif!important}
       </div>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="btn btn-purple" style="padding:10px 14px; font-size:13px;" onclick="kamerayiAc()">📷 KAMERAYLA ÇEK / KART ÜRET</button>
-      <button class="btn btn-gemini" style="padding:10px 14px; font-size:13px;" onclick="yukleModuluAc()">🔑 GEMİNİ API & HAFIZA</button>
+      <button class="btn btn-purple" style="padding:5px 9px; font-size:11px;" onclick="kamerayiAc()">📷 Kart Üret</button>
+      <button class="btn btn-gemini" style="padding:5px 9px; font-size:11px;" onclick="yukleModuluAc()">🔑 Gemini</button>
     </div>
   </div>
   <!-- AKILLI TEKRAR HATIRLATMA UYARISI -->
@@ -318,11 +332,6 @@ html body #splashScreen .ac h1{font-family:Georgia,serif!important}
       <div class="mod-num">🔔 UNUTMA EĞRİSİ • HATIRLATICI</div>
       <div class="mod-title">⏰ HATALI SORU AKILLI TEKRAR</div>
       <div class="mod-desc">Hatalı yaptığın soruları aralıklı tekrar (SM-2) planıyla çöz ve günlük bildirim hatırlatıcısı kur</div>
-    </div>
-    <div class="mod-card camera-card" onclick="kamerayiAc()">
-      <div class="mod-num">HIZLI EKLE • KAMERA & AI KART</div>
-      <div class="mod-title">📷 KAMERAYLA ÇEK & KART ÜRET</div>
-      <div class="mod-desc">Soruyu çekip havuza at veya kitap sayfasının resmini çekip o konudan otomatik soru kartları üret</div>
     </div>
     <div class="mod-card" onclick="soruModuluAc('NORMAL')">
       <div class="mod-num">01 • ZOOM OCR & 5 ŞIK TAMAMLA</div>
@@ -1585,6 +1594,7 @@ canvasBoxEl.addEventListener("touchmove", e => {
   }
 }, { passive: true });
 canvasBoxEl.addEventListener("touchend", () => { isPanning = false; });
+function soruPuani(s) { return s.begeni === true ? 3 : s.begeni === false ? -1 : 1; }
 function soruModuluAc(mod) {
   aktifMod = mod;
   db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = req => {
@@ -1602,7 +1612,7 @@ function soruModuluAc(mod) {
     else if (mod === "AI_BEKLEYEN") liste = liste.filter(x => x.aiBekleyen);
     else liste = liste.filter(x => x.normal);
     if (!liste.length) return bildirim("Bu havuzda henüz aktif soru yok.");
-    liste.sort((a, b) => (a.nextReview || 0) - (b.nextReview || 0));
+    liste.sort((a, b) => soruPuani(b) - soruPuani(a) || (a.nextReview || 0) - (b.nextReview || 0));
     tumHavuzSorular = liste;
     document.getElementById("soruDersFiltre").value = "TUMU";
     aktifSorular = [...tumHavuzSorular];
@@ -1626,6 +1636,7 @@ function belirliIdlerleSoruModuluAc(idListesi, ozelBaslik = "Özel Soru Seti") {
     const idSet = new Set(idListesi);
     const liste = e.target.result.filter(x => !x.gizli && idSet.has(x.id));
     if (!liste.length) return bildirim("Sorular yüklenemedi.");
+    liste.sort((a, b) => soruPuani(b) - soruPuani(a));
     aktifMod = "OZEL";
     tumHavuzSorular = liste;
     aktifSorular = [...liste];
@@ -3969,7 +3980,7 @@ function bagisKopyala(tutar) {
     const gerekenXp = 1705 + st.seviye * 135;
     const xpYuzde = st.seviye >= 99 ? 100 : Math.min(100, Math.round((st.xp / gerekenXp) * 100));
     const bossBilgi = BOSS_LISTESI.find(b => b.seviye === st.seviye);
-    const antikButton = diziNo <= 4 ? `<button class="btn btn-purple" style="padding:8px 12px;margin-top:8px;" onclick="antikSehirAc()">🏛️ DİZİ 4 • ANTİK SORU ŞEHRİ</button>` : "";
+    const antikButton = "";
     const ustHtml = `
       <div class="dizi-top">
         <div>
@@ -4011,12 +4022,9 @@ function bagisKopyala(tutar) {
       }
       const cdHazir = window.devMod || st.yetenekCd <= 0;
       soruEl.innerHTML = ustHtml + bossKart() + (bossSavasi.aktif && st.yol ? oyuncuKutu(st, "bossEncounter") : "") + bossHtml + `
-        <div style="margin-top:9px; padding-top:9px; border-top:1px solid rgba(168,85,247,0.28); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-purple" style="padding:7px 12px; font-size:12px;" ${!cdHazir ? "disabled" : ""} onclick="diziOzelYetenekKullan()">
-            ${yolObj.yetenekAd} ${!cdHazir ? `(⏳ Bekleme: ${st.yetenekCd} Soru)` : "• HAZIR!"}
-          </button>
-          <button class="btn btn-orange" style="padding:7px 12px; font-size:12px;" ${!window.devMod && diziNoHesapla(st.seviye) > 4 ? "disabled" : ""} onclick="diziNihaiKullan()">${!window.devMod && diziNoHesapla(st.seviye) > 4 ? "🔒 Dizi 4'te açılır" : yolObj.nihai}</button>
-          <span style="font-size:11px; color:#C4B5FD;">${yolObj.aciklama}</span>
+        <div class="mini-yetenek">
+          <button class="btn btn-purple mini-btn" ${!cdHazir ? "disabled" : ""} title="${yolObj.yetenekAd}" aria-label="${yolObj.yetenekAd}" onclick="diziOzelYetenekKullan()">${yolObj.yetenekAd.split(" ")[0]}${!cdHazir ? `<small>${st.yetenekCd}</small>` : ""}</button>
+          <button class="btn btn-orange mini-btn" ${!window.devMod && diziNoHesapla(st.seviye) > 4 ? "disabled" : ""} title="${yolObj.nihai}" aria-label="${yolObj.nihai}" onclick="diziNihaiKullan()">${!window.devMod && diziNoHesapla(st.seviye) > 4 ? "🔒" : yolObj.nihai.split(" ")[0]}</button>
         </div>
       `;
     }
@@ -7807,7 +7815,7 @@ try { localStorage.removeItem("hakimlik_hafiza_askilari"); } catch (e) {}
   window.antikSehirAc=function(){
     const st=JSON.parse(localStorage.getItem("hakimlik_kadim_dizi_v1")||"{}");
     const level=Number(st.seviye)||1, dizi=level>=90?1:Math.max(1,9-Math.floor(level/10));
-    if(!window.devMod&&(!st.yol||dizi>4)){bildirim("🏛️ Antik Soru Şehri, Dizi 4 aşamasında açılır.");return;}
+    if(!window.devMod&&(!st.yol||dizi>5)){bildirim("🏛️ Antik Soru Şehri, Dizi 5 aşamasında açılır.");return;}
     if(typeof ekranGoster==="function")ekranGoster("viewAntikSoruSehri");
     showPanel("antikIntro");
   };
@@ -8739,17 +8747,19 @@ window.addEventListener("load", () => {
     };
     return b;
   };
-  kart.after(ekle("btnBegen", true), ekle("btnBegenme", false));
+  kart.after(ekle("btnBegen", true), ekle("btnNotr", "notr"), ekle("btnBegenme", false));
   function isaretle() {
     const s = aktifSorular[soruIndex] || {};
     document.getElementById("btnBegen").classList.toggle("secili", s.begeni === true);
     document.getElementById("btnBegenme").classList.toggle("secili", s.begeni === false);
+    document.getElementById("btnNotr").classList.toggle("secili", s.begeni === "notr");
   }
   simgele("btnCevapHatali", "⚠️", "Soru / şık hatalı: denetle");
   simgele("btnBenzerSoru", "🧬", "Benzer 5 soru üret");
   simgele("btnBuSorudanKart", "🃏", "Bu sorudan kart üret");
   simgele("btnTumTekrardanKart", "🗂️", "Tüm tekrar sorularından kart üret");
   simgele("btnBegen", "👍", "Beğendim");
+  simgele("btnNotr", "😐", "Nötr");
   simgele("btnBegenme", "👎", "Beğenmedim");
   simgele("btnSoruyuGizle", "🚫", "Biliyorum (Geç)");
   simgele("btnMetneCevir", "📝", "Metni çıkar ve 5 şıklı çöz");
@@ -8790,7 +8800,7 @@ window.addEventListener("load", () => {
     a.href = URL.createObjectURL(new Blob(['<meta charset="utf-8">' + govde], { type: "application/msword" }));
     a.download = "begendigim_sorular.doc"; a.click();
   };
-  liste.before(dugme("👍", "Bu dersteki beğendiklerimi çöz", () => coz()), dugme("📤", "Beğendiklerimi dışa aktar (Word)", aktar));
+  window.begenilenAktar = aktar;
 
 });
 </script>
@@ -9010,6 +9020,19 @@ window.addEventListener("load", () => setTimeout(() => {
       i.oninput = () => { if (i.value === "23313") devAyarla(true); };
       b.replaceWith(i); i.focus();
     };
+    baslik("⭐ Puanlı sorular");
+    const ayarDugme = (m, is) => { const x = document.createElement("button"); x.className = "btn"; x.textContent = m; x.style.margin = "2px"; x.onclick = is; menu.appendChild(x); };
+    ayarDugme("📤 Beğendiklerimi dışa aktar", () => window.begenilenAktar());
+    ayarDugme("🗑️ Beğenmediklerimi sil", () => {
+      db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = e => {
+        const l = e.target.result.filter(q => q.begeni === false);
+        if (!l.length) return bildirim("Beğenmediğin soru yok.");
+        if (!confirm(l.length + " soru kalıcı olarak silinsin mi?")) return;
+        const t = db.transaction("sorular", "readwrite");
+        l.forEach(q => t.objectStore("sorular").delete(q.id));
+        t.oncomplete = () => location.reload();
+      };
+    });
     baslik("Soru üretimi (tikli = aktif)");
     Object.keys(URETIM).forEach(ad => tik(ad, "hakimlik_kapali_uretim"));
     baslik("Modüller (tikli = açık)");
@@ -9254,7 +9277,7 @@ window.addEventListener("load",()=>setTimeout(()=>{
   const gizle=()=>splash.classList.add("hidden");
   addEventListener("DOMContentLoaded",()=>{
     let sure;
-    sure=4800;
+    sure=1800;
     splash.onclick=gizle;
     setTimeout(gizle,sure);
     const b=document.getElementById("ozetSayacBanner"),h=document.querySelector("#viewHome .app-header");
@@ -9276,7 +9299,7 @@ window.addEventListener("load",()=>setTimeout(()=>{
   // Arka plandan dönüşte veritabanı bağlantısı koptuysa sayfayı yenile
   document.addEventListener("visibilitychange",()=>{
     if(document.visibilityState!=="visible"||typeof db==="undefined"||!db) return;
-    try{db.transaction("sorular")}catch(e){location.reload()}
+    try{db.transaction("sorular")}catch(e){const r=indexedDB.open("HakimlikAkilliDB",2);r.onsuccess=()=>{db=r.result;};}
   });
 })();
 </script>
@@ -11017,7 +11040,7 @@ td { border-bottom: 1px solid rgba(191, 155, 92, 0.14) !important; }
   var rafId = 0;
   function zamanla() {
     if (rafId) return;
-    rafId = window.requestAnimationFrame(function () {
+    rafId = window.setTimeout(function () {
       rafId = 0;
       if (obs) obs.disconnect();
       patchDiziYollariObj();
@@ -11026,7 +11049,7 @@ td { border-bottom: 1px solid rgba(191, 155, 92, 0.14) !important; }
       if (obs && document.body) {
         obs.observe(document.body, { childList: true, subtree: true, characterData: true });
       }
-    });
+    }, 250);
   }
 
   function baslat() {
@@ -11054,6 +11077,224 @@ td { border-bottom: 1px solid rgba(191, 155, 92, 0.14) !important; }
   }
 })();
 </script>
+<style id="simetrik-menu">.grid-menu{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:1fr;gap:10px!important}.grid-menu>*{order:99}.grid-menu .mod-card{padding:12px 10px;overflow-wrap:anywhere}.grid-menu .mod-title{font-size:13px}.grid-menu .mod-num{font-size:10px}.grid-menu .mod-desc{font-size:11px}
+.grid-menu>.mod-card[onclick="soruModuluAc('NORMAL')"]{order:1;display:block!important;border-top-color:#bf9b5c!important;background:linear-gradient(145deg,#1E232F 0%,color-mix(in srgb,#bf9b5c 20%,#1E232F) 100%)!important;box-shadow:0 6px 20px color-mix(in srgb,#bf9b5c 18%,transparent)}.grid-menu>.mod-card[onclick="soruModuluAc('NORMAL')"] .mod-num{color:color-mix(in srgb,#bf9b5c 60%,#fff)!important}
+.grid-menu>.mod-card[onclick="soruModuluAc('AI_BEKLEYEN')"]{order:2;display:block!important;border-top-color:#bf9b5c!important;background:linear-gradient(145deg,#1E232F 0%,color-mix(in srgb,#bf9b5c 20%,#1E232F) 100%)!important;box-shadow:0 6px 20px color-mix(in srgb,#bf9b5c 18%,transparent)}.grid-menu>.mod-card[onclick="soruModuluAc('AI_BEKLEYEN')"] .mod-num{color:color-mix(in srgb,#bf9b5c 60%,#fff)!important}
+.grid-menu>.mod-card[onclick="akilliTekrarModuluAc()"]{order:3;display:block!important;border-top-color:#EF4444!important;background:linear-gradient(145deg,#1E232F 0%,color-mix(in srgb,#EF4444 20%,#1E232F) 100%)!important;box-shadow:0 6px 20px color-mix(in srgb,#EF4444 18%,transparent)}.grid-menu>.mod-card[onclick="akilliTekrarModuluAc()"] .mod-num{color:color-mix(in srgb,#EF4444 60%,#fff)!important}
+.grid-menu>.mod-card[onclick="soruModuluAc('HATALI')"]{order:4;display:block!important;border-top-color:#EF4444!important;background:linear-gradient(145deg,#1E232F 0%,color-mix(in srgb,#EF4444 20%,#1E232F) 100%)!important;box-shadow:0 6px 20px color-mix(in srgb,#EF4444 18%,transparent)}.grid-menu>.mod-card[onclick="soruModuluAc('HATALI')"] .mod-num{color:color-mix(in srgb,#EF4444 60%,#fff)!important}
+.grid-menu>.mod-card[onclick="soruModuluAc('TEKRAR')"]{order:5;display:block!important;border-top-color:#14B8A6!important;background:linear-gradient(145deg,#1E232F 0%,color-mix(in srgb,#14B8A6 20%,#1E232F) 100%)!important;box-shadow:0 6px 20px color-mix(in srgb,#14B8A6 18%,transparent)}.grid-menu>.mod-card[onclick="soruModuluAc('TEKRAR')"] .mod-num{color:color-mix(in srgb,#14B8A6 60%,#fff)!important}
+.grid-menu>.mod-card[onclick="kartModuluAc()"]{order:6;display:block!important;border-top-color:#14B8A6!important;background:linear-gradient(145deg,#1E232F 0%,color-mix(in srgb,#14B8A6 20%,#1E232F) 100%)!important;box-shadow:0 6px 20px color-mix(in srgb,#14B8A6 18%,transparent)}.grid-menu>.mod-card[onclick="kartModuluAc()"] .mod-num{color:color-mix(in srgb,#14B8A6 60%,#fff)!important}
+.grid-menu>.mod-card[onclick="analizModuluAc(1)"]{order:7;display:block!important;border-top-color:#60A5FA!important;background:linear-gradient(145deg,#1E232F 0%,color-mix(in srgb,#60A5FA 20%,#1E232F) 100%)!important;box-shadow:0 6px 20px color-mix(in srgb,#60A5FA 18%,transparent)}.grid-menu>.mod-card[onclick="analizModuluAc(1)"] .mod-num{color:color-mix(in srgb,#60A5FA 60%,#fff)!important}
+.grid-menu>.mod-card[onclick="analizModuluAc(2)"]{order:8;display:block!important;border-top-color:#60A5FA!important;background:linear-gradient(145deg,#1E232F 0%,color-mix(in srgb,#60A5FA 20%,#1E232F) 100%)!important;box-shadow:0 6px 20px color-mix(in srgb,#60A5FA 18%,transparent)}.grid-menu>.mod-card[onclick="analizModuluAc(2)"] .mod-num{color:color-mix(in srgb,#60A5FA 60%,#fff)!important}
+.grid-menu>.mod-card[onclick="aiSoruUretModuluAc(1)"]{order:9;display:block!important;border-top-color:#A855F7!important;background:linear-gradient(145deg,#1E232F 0%,color-mix(in srgb,#A855F7 20%,#1E232F) 100%)!important;box-shadow:0 6px 20px color-mix(in srgb,#A855F7 18%,transparent)}.grid-menu>.mod-card[onclick="aiSoruUretModuluAc(1)"] .mod-num{color:color-mix(in srgb,#A855F7 60%,#fff)!important}
+.grid-menu>.mod-card[onclick="bagisModuluAc()"]{order:10;display:block!important;border-top-color:#A855F7!important;background:linear-gradient(145deg,#1E232F 0%,color-mix(in srgb,#A855F7 20%,#1E232F) 100%)!important;box-shadow:0 6px 20px color-mix(in srgb,#A855F7 18%,transparent)}.grid-menu>.mod-card[onclick="bagisModuluAc()"] .mod-num{color:color-mix(in srgb,#A855F7 60%,#fff)!important}
+.grid-menu>#cardAltKonuBanka{order:-2;border-top-color:#22C55E!important;background:linear-gradient(145deg,#1E232F 0%,color-mix(in srgb,#22C55E 20%,#1E232F) 100%)!important;box-shadow:0 6px 20px color-mix(in srgb,#22C55E 18%,transparent)}.grid-menu>#cardAltKonuBanka .mod-num{color:#86EFAC!important}
+.grid-menu>#cardKonuAnlatBanka{order:-1;border-top-color:#22C55E!important;background:linear-gradient(145deg,#1E232F 0%,color-mix(in srgb,#22C55E 20%,#1E232F) 100%)!important;box-shadow:0 6px 20px color-mix(in srgb,#22C55E 18%,transparent)}.grid-menu>#cardKonuAnlatBanka .mod-num{color:#86EFAC!important}
+</style>
+<style id="akicilik">
+html body #viewHome#viewHome *,html body #viewHome#viewHome *::before,html body #viewHome#viewHome *::after{animation:none!important}
+html body #viewHome#viewHome .grid-menu .mod-card{transition:transform .12s}
+html body #viewHome#viewHome .grid-menu .mod-card:active{transform:scale(.96)}
+#h-gok{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:50}
+#h-gok i{position:absolute;left:0;top:0;pointer-events:none;opacity:0}
+#h-gok .yk{height:2px;border-radius:4px;background:linear-gradient(90deg,transparent,#fff3d0)}
+#h-gok .mt{height:6px;border-radius:6px;background:linear-gradient(90deg,transparent,#ff7a1a80,#ffe2a0);box-shadow:4px 0 14px #ff9a2e}
+#h-gok .fl{width:60px;height:60px;border-radius:50%;background:radial-gradient(#fff,#ffb547 35%,transparent 70%)}
+#h-gok .hl{width:60px;height:60px;border-radius:50%;border:2px solid #ffd88a}
+#h-gok .kv{width:5px;height:5px;border-radius:50%;background:#ffc36b}
+</style>
+<script>
+(()=>{
+const h=document.getElementById("viewHome");
+if(!h||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+const g=document.createElement("div");g.id="h-gok";g.setAttribute("aria-hidden","true");h.appendChild(g);
+const r=(a,b)=>a+Math.random()*(b-a);
+const gorunur=()=>!document.hidden&&g.getClientRects().length>0;
+function ciz(cls,kare,sure,ayar={}){
+  const e=document.createElement("i");e.className=cls;Object.assign(e.style,ayar);g.appendChild(e);
+  const a=e.animate(kare,{duration:sure,easing:ayar.ease||"linear"});a.onfinish=()=>e.remove();return a;
+}
+function yildiz(){
+  if(gorunur()){
+    const x=r(-60,innerWidth*.8),y=r(0,innerHeight*.75),aci=r(15,50),yol=r(160,380),rad=aci*Math.PI/180;
+    const t=(d)=>`translate(${x+Math.cos(rad)*d}px,${y+Math.sin(rad)*d}px) rotate(${aci}deg)`;
+    ciz("yk",[{opacity:0,transform:t(0)},{opacity:r(.6,1),transform:t(yol*.3),offset:.3},{opacity:0,transform:t(yol)}],Math.random()<.4?r(2500,4500):r(600,1400),{width:r(45,110)+"px"});
+  }
+  setTimeout(yildiz,r(300,2200));
+}
+function carp(x,y,kart){
+  const n=`translate(${x-30}px,${y-30}px)`;
+  ciz("fl",[{opacity:1,transform:n+" scale(.3)"},{opacity:0,transform:n+" scale(2.2)"}],400);
+  ciz("hl",[{opacity:.9,transform:n+" scale(.2)"},{opacity:0,transform:n+" scale(2.8)"}],600);
+  for(let i=0;i<10;i++){
+    const a=r(0,6.28),d=r(30,90);
+    ciz("kv",[{opacity:1,transform:`translate(${x}px,${y}px)`},{opacity:0,transform:`translate(${x+Math.cos(a)*d}px,${y+Math.sin(a)*d+25}px) scale(.3)`}],r(400,750));
+  }
+  kart.animate([{transform:"none"},{transform:"translate(4px,5px) scale(.95)"},{transform:"translate(-4px,-2px)"},{transform:"translate(2px,1px)"},{transform:"none"}],350);
+  if(navigator.vibrate&&navigator.userActivation?.hasBeenActive)navigator.vibrate(15);
+}
+function meteor(){
+  if(gorunur()){
+    const kartlar=[...h.querySelectorAll(".grid-menu .mod-card")].filter(c=>{const b=c.getBoundingClientRect();return b.height&&b.top>0&&b.bottom<innerHeight;});
+    if(kartlar.length){
+      const kart=kartlar[Math.floor(r(0,kartlar.length))],b=kart.getBoundingClientRect();
+      const x=b.left+b.width*r(.25,.75),y=b.top+b.height*r(.25,.75),aci=r(30,70)*Math.PI/180,yon=Math.random()<.5?1:-1;
+      const dx=Math.cos(aci)*yon,dy=Math.sin(aci),boy=r(120,200),yol=Math.max(innerWidth,y+120);
+      const derece=Math.atan2(dy,dx)*180/Math.PI;
+      const t=(d)=>`translate(${x-dx*d-dx*boy/2-boy/2}px,${y-dy*d-dy*boy/2-3}px) rotate(${derece}deg)`;
+      ciz("mt",[{opacity:0,transform:t(yol)},{opacity:1,transform:t(yol*.75),offset:.2},{opacity:1,transform:t(0)}],r(750,1100),{width:boy+"px",ease:"ease-in"})
+        .addEventListener("finish",()=>gorunur()&&carp(x,y,kart));
+    }
+  }
+  setTimeout(meteor,r(6000,14000));
+}
+
+})();
+</script>
+<style id="saat-temasi">
+html.saat-gunduz body #viewSoru#viewSoru{background:#F5F1E8!important;color:#2B2B2B!important;border-radius:14px}
+html.saat-gunduz body #viewSoru#viewSoru .sub-topbar,html.saat-gunduz body #viewSoru#viewSoru .text-question-box{background:#FCFAF5!important;border-color:#ddd6c6!important;color:#2B2B2B!important}
+html.saat-gunduz body #viewSoru#viewSoru .q-stem,html.saat-gunduz body #viewSoru#viewSoru label,html.saat-gunduz body #viewSoru#viewSoru .sub-topbar strong,html.saat-gunduz body #viewSoru#viewSoru .sub-topbar span{color:#2B2B2B!important;text-shadow:none!important}
+html.saat-gunduz body #viewSoru#viewSoru .q-stem{font-size:18px!important;line-height:1.6!important}
+html.saat-gunduz body #viewSoru#viewSoru .q-tag{background:transparent!important;color:#655f55!important;border-color:#ddd6c6!important}
+html.saat-gunduz body #viewSoru#viewSoru .opt-btn,html.saat-gunduz body #viewSoru#viewSoru .tf-btn,html.saat-gunduz body #viewSoru#viewSoru select,html.saat-gunduz body #viewSoru#viewSoru input:not([type=checkbox]){background:#FCFAF5!important;color:#2B2B2B!important;border-color:#ddd6c6!important;box-shadow:none!important;text-shadow:none!important}
+html.saat-gunduz body #viewSoru#viewSoru .opt-btn{font-size:18px!important;min-height:54px}
+html.saat-gunduz body #viewSoru#viewSoru .opt-letter{background:#ddd6c6!important;color:#2B2B2B!important;border-color:#ddd6c6!important}
+html.saat-gunduz body #viewSoru#viewSoru .opt-btn.secili{border-color:#2F5F9E!important;box-shadow:0 0 0 1px #2F5F9E!important}
+html.saat-gunduz body #viewSoru#viewSoru .opt-btn.secili .opt-letter{background:#2F5F9E!important;color:#ffffff!important}
+html.saat-gunduz body #viewSoru#viewSoru .opt-btn.correct{background:#e0efe2!important;border-color:#2E7D4F!important}
+html.saat-gunduz body #viewSoru#viewSoru .opt-btn.wrong{background:#f7e3d8!important;border-color:#B4532A!important}
+html.saat-gunduz body #viewSoru#viewSoru .opt-btn.correct .opt-letter{background:#2E7D4F!important;color:#ffffff!important}
+html.saat-gunduz body #viewSoru#viewSoru .opt-btn.wrong .opt-letter{background:#B4532A!important;color:#ffffff!important}
+html.saat-gunduz body #viewSoru#viewSoru .opt-btn.correct::after{color:#2E7D4F!important}
+html.saat-gunduz body #viewSoru#viewSoru .opt-btn.wrong::after{color:#B4532A!important}
+html.saat-gece body #viewSoru#viewSoru{background:#14171F!important;color:#E4E6EB!important;border-radius:14px}
+html.saat-gece body #viewSoru#viewSoru .sub-topbar,html.saat-gece body #viewSoru#viewSoru .text-question-box{background:#1D222D!important;border-color:#2e3545!important;color:#E4E6EB!important}
+html.saat-gece body #viewSoru#viewSoru .q-stem,html.saat-gece body #viewSoru#viewSoru label,html.saat-gece body #viewSoru#viewSoru .sub-topbar strong,html.saat-gece body #viewSoru#viewSoru .sub-topbar span{color:#E4E6EB!important;text-shadow:none!important}
+html.saat-gece body #viewSoru#viewSoru .q-stem{font-size:18px!important;line-height:1.6!important}
+html.saat-gece body #viewSoru#viewSoru .q-tag{background:transparent!important;color:#9aa3b5!important;border-color:#2e3545!important}
+html.saat-gece body #viewSoru#viewSoru .opt-btn,html.saat-gece body #viewSoru#viewSoru .tf-btn,html.saat-gece body #viewSoru#viewSoru select,html.saat-gece body #viewSoru#viewSoru input:not([type=checkbox]){background:#1D222D!important;color:#E4E6EB!important;border-color:#2e3545!important;box-shadow:none!important;text-shadow:none!important}
+html.saat-gece body #viewSoru#viewSoru .opt-btn{font-size:18px!important;min-height:54px}
+html.saat-gece body #viewSoru#viewSoru .opt-letter{background:#2e3545!important;color:#E4E6EB!important;border-color:#2e3545!important}
+html.saat-gece body #viewSoru#viewSoru .opt-btn.secili{border-color:#8FB4FF!important;box-shadow:0 0 0 1px #8FB4FF!important}
+html.saat-gece body #viewSoru#viewSoru .opt-btn.secili .opt-letter{background:#8FB4FF!important;color:#10131a!important}
+html.saat-gece body #viewSoru#viewSoru .opt-btn.correct{background:#1c3a2c!important;border-color:#6FCF97!important}
+html.saat-gece body #viewSoru#viewSoru .opt-btn.wrong{background:#40291f!important;border-color:#FFAB73!important}
+html.saat-gece body #viewSoru#viewSoru .opt-btn.correct .opt-letter{background:#6FCF97!important;color:#10131a!important}
+html.saat-gece body #viewSoru#viewSoru .opt-btn.wrong .opt-letter{background:#FFAB73!important;color:#10131a!important}
+html.saat-gece body #viewSoru#viewSoru .opt-btn.correct::after{color:#6FCF97!important}
+html.saat-gece body #viewSoru#viewSoru .opt-btn.wrong::after{color:#FFAB73!important}
+</style>
+<script>
+(()=>{
+const GUNDUZ_BASLA=7,GECE_BASLA=19;
+const uygula=()=>{const s=new Date().getHours(),g=s>=GUNDUZ_BASLA&&s<GECE_BASLA,c=document.documentElement.classList;c.toggle("saat-gunduz",g);c.toggle("saat-gece",!g);};
+uygula();setInterval(uygula,60000);document.addEventListener("visibilitychange",uygula);
+})();
+</script>
+<style id="soru-1b">
+#viewSoru#viewSoru #btnBegen,#viewSoru#viewSoru #btnBegenme,#viewSoru#viewSoru #btnHavuz1,#viewSoru#viewSoru #btnBuSorudanKart,#viewSoru#viewSoru #btnSoruyuGizle,#viewSoru#viewSoru [onclick^="soruDegistir"]{display:none!important}
+#viewSoru#viewSoru{padding-bottom:90px}
+.yon-satir{display:flex;align-items:center;gap:8px}
+.yon-satir>.q-stem{flex:1;min-width:0}
+.yon-tus{flex:none;width:40px;height:80px;padding:0;border:1px solid #ddd6c6;border-radius:12px;background:#FCFAF5;color:#2F5F9E;font:700 28px system-ui}
+#canvasBox>.yon-tus{position:absolute;top:50%;margin-top:-40px;z-index:20;opacity:.85}
+#canvasBox>.yon-tus.sol{left:4px}#canvasBox>.yon-tus.sag{right:4px}
+#alt-cubuk{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:#F5F1E8;border-top:1px solid #ddd6c6}
+#alt-cubuk[hidden]{display:none}
+#alt-cubuk button{flex:1;height:56px;border:1px solid #ddd6c6;border-radius:12px;background:#FCFAF5;color:#2B2B2B;display:flex;align-items:center;justify-content:center}
+#alt-cubuk button.secili{border:3px solid #2F5F9E}
+#alt-cubuk button.gec{background:#2F5F9E;border-color:#2F5F9E;color:#fff}
+html.saat-gece #alt-cubuk{background:#14171F;border-color:#2e3545}
+html.saat-gece #alt-cubuk button,html.saat-gece .yon-tus{background:#1D222D;border-color:#2e3545;color:#E4E6EB}
+html.saat-gece #alt-cubuk button.secili{border-color:#8FB4FF}
+html.saat-gece #alt-cubuk button.gec{background:#8FB4FF;color:#10131a}
+#alt-cubuk button{flex-direction:column;gap:2px;font:600 11px system-ui;transition:transform .1s}
+#alt-cubuk#alt-cubuk button{height:60px}
+#alt-cubuk button:active{transform:scale(.92)}
+#alt-cubuk svg{fill:currentColor;fill-opacity:.2}
+#alt-cubuk button:nth-child(1) svg{color:#2E7D4F}#alt-cubuk button:nth-child(2) svg{color:#B4532A}
+#alt-cubuk button:nth-child(3) svg{color:#C98A00}#alt-cubuk button:nth-child(4) svg{color:#7A4FBF}
+#alt-cubuk button.secili svg{fill-opacity:.55}
+html.saat-gece #alt-cubuk button:nth-child(1) svg{color:#6FCF97}html.saat-gece #alt-cubuk button:nth-child(2) svg{color:#FFAB73}
+html.saat-gece #alt-cubuk button:nth-child(3) svg{color:#FFD166}html.saat-gece #alt-cubuk button:nth-child(4) svg{color:#C3A6FF}
+</style>
+<script>
+addEventListener("load",()=>{
+  const view=document.getElementById("viewSoru"),stem=document.getElementById("tqSoruMetni"),box=document.getElementById("canvasBox");
+  if(!view||!stem||!box)return;
+  const ok=(sinif,yazi,ad,yon)=>{const b=document.createElement("button");b.type="button";b.className="yon-tus "+sinif;b.textContent=yazi;b.setAttribute("aria-label",ad);
+    ["pointerdown","touchstart","mousedown"].forEach(e=>b.addEventListener(e,x=>x.stopPropagation(),{passive:true}));
+    b.onclick=x=>{x.stopPropagation();soruDegistir(yon);};return b;};
+  const satir=document.createElement("div");satir.className="yon-satir";stem.before(satir);
+  satir.append(ok("sol","‹","Önceki soru",-1),stem,ok("sag","›","Sonraki soru",1));
+  if(getComputedStyle(box).position==="static")box.style.position="relative";
+  box.append(ok("sol","‹","Önceki soru",-1),ok("sag","›","Sonraki soru",1));
+  const el='<path d="M2 10h4v11H2z"/><path d="M6 11l4.5-8c1.8 0 3 1.4 2.6 3.2L12.4 9H19a2.2 2.2 0 0 1 2.1 2.8l-2 7.400A2.400 2.400 0 0 1 16.800 21H6z"/>';
+  const liste=[["btnBegen","Beğendim",el,"Beğen"],["btnNotr","Nötr",'<circle cx="12" cy="12" r="9"/><path d="M8 15h8M9 9h.01M15 9h.01"/>',"Nötr"],["btnBegenme","Beğenmedim",'<g transform="rotate(180 12 12)">'+el+'</g>',"Beğenme"],
+    ["btnHavuz1","Hatalı",'<path d="M10.3 4.2a2 2 0 0 1 3.4 0l8 13.6a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3z"/><path d="M12 9v5M12 17.3v.2"/>',"Hatalı"],
+    ["btnBuSorudanKart","Bu sorudan kart üret",'<rect x="8" y="7" width="12" height="15" rx="2" transform="rotate(8 14 14)"/><path d="M5 18L3 5.5A2 2 0 0 1 4.7 3.2L13 2"/>',"Kart üret"],
+    ["btnSoruyuGizle","Biliyorum, geç",'<path d="M4 5l8 7-8 7zM13 5l8 7-8 7z"/>',"Biliyorum"]];
+  const cubuk=document.createElement("div");cubuk.id="alt-cubuk";document.body.appendChild(cubuk);
+  liste.forEach(([id,ad,yol,yazi])=>{
+    const asil=document.getElementById(id);if(!asil)return;
+    const b=document.createElement("button");b.type="button";b.setAttribute("aria-label",ad);b.title=ad;if(id==="btnSoruyuGizle")b.className="gec";
+    b.innerHTML='<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+yol+'</svg><span>'+yazi+'</span>';
+    b.onclick=()=>asil.click();cubuk.appendChild(b);
+    new MutationObserver(()=>b.classList.toggle("secili",asil.classList.contains("secili"))).observe(asil,{attributes:true,attributeFilter:["class"]});
+  });
+  const goster=()=>{cubuk.hidden=view.classList.contains("hidden");};
+  new MutationObserver(goster).observe(view,{attributes:true,attributeFilter:["class"]});goster();
+});
+</script>
+<style>
+.mini-yetenek{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+.mini-yetenek .mini-btn{position:relative!important;width:34px!important;height:34px!important;min-width:0!important;min-height:0!important;flex:0 0 34px!important;padding:0!important;margin:0!important;border-radius:50%!important;font-size:16px!important;line-height:1!important;display:inline-flex!important;align-items:center;justify-content:center}
+.mini-yetenek small{position:absolute;right:-2px;bottom:-2px;font-size:9px;background:#000;color:#fff;border-radius:8px;padding:1px 4px}
+</style>
+<style>
+#viewHome .header-info{min-width:0;flex:1}
+#viewHome .header-info #diziHomeHud{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:4px 0 0!important;font-size:11px}
+#viewHome .header-info #diziHomeHud *{font-size:10.5px!important}
+#viewHome .header-info #diziHomeHud .dizi-top{gap:4px;margin:0}
+#viewHome .header-info #diziHomeHud .dizi-xp-bar{width:70px;min-width:70px}
+#viewHome .header-info #diziHomeHud .btn{padding:3px 7px!important}
+#viewHome .header-info #diziHomeHud .dizi20kBadge{display:none}
+.tema-ik{width:18px;height:18px;vertical-align:-4px;margin-right:5px;fill:none;stroke:#e8c078;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.grid-menu>#cardAntik{order:8}
+#cardAntik.kilitli{opacity:.5}
+</style>
+<script>
+addEventListener("load",()=>setTimeout(()=>{
+  const grid=document.querySelector("#viewHome .grid-menu");
+  const c=document.createElement("div");c.id="cardAntik";c.className="mod-card";
+  c.innerHTML='<div class="mod-num"></div><div class="mod-title">ANTİK SORU ŞEHRİ</div>';
+  c.setAttribute("onclick","antikSehirAc()");
+  grid.appendChild(c);
+  const kilit=()=>{const st=JSON.parse(localStorage.getItem("hakimlik_kadim_dizi_v1")||"{}");
+    const l=Number(st.seviye)||1,d=l>=90?1:Math.max(1,9-Math.floor(l/10)),k=!window.devMod&&(!st.yol||d>5);
+    c.classList.toggle("kilitli",k);c.firstChild.textContent=k?"🔒 DİZİ 5’TE AÇILIR":"DİZİ 5 • AÇIK";};
+  const tasi=()=>{const h=document.getElementById("diziHomeHud"),i=document.querySelector("#viewHome .header-info");
+    if(h&&i&&h.parentElement!==i){i.appendChild(h);new MutationObserver(kilit).observe(h,{childList:true});}};
+  const I={terazi:'M12 3v18M7 21h10M4 7h16M4 7l-2 6h6zM20 7l-2 6h6z',parsomen:'M6 4h13v14a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3h10M6 4v10M10 9h5M10 13h5',kum:'M6 3h12M6 21h12M7 3c0 6 10 12 10 18M17 3c0 6-10 12-10 18',kitap:'M12 6C9 4 5 4 3 5v14c2-1 6-1 9 1 3-2 7-2 9-1V5c-2-1-6-1-9 1v14',goz:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 .1 0',tapinak:'M3 9l9-6 9 6zM5 10v9M10 10v9M14 10v9M19 10v9M3 21h18',yildiz:'M12 3l2.5 6.5L21 12l-6.500 2.500L12 21l-2.500-6.500L3 12l6.500-2.500z'};
+  const sec=a=>/Antik/.test(a)?"tapinak":/HATALI/.test(a)?"terazi":/Tekrar|TEKRAR/.test(a)?"kum":/AI_|kart/.test(a)?"parsomen":/analiz/.test(a)?"goz":/NORMAL|Konu|AltKonu/.test(a)?"kitap":"yildiz";
+  const simge=()=>grid.querySelectorAll(".mod-title").forEach(t=>{
+    if(t.querySelector(".tema-ik"))return;
+    const k=t.closest(".mod-card");
+    const m=t.textContent.match(/^\s*[^\p{L}\p{N}]+/u);
+    if(m){const g=document.createElement("span");g.hidden=true;g.textContent=m[0];t.textContent=t.textContent.slice(m[0].length);t.prepend(g);}
+    t.insertAdjacentHTML("afterbegin",'<svg class="tema-ik" viewBox="0 0 24 24" aria-hidden="true"><path d="'+I[sec((k.getAttribute("onclick")||"")+k.id)]+'"/></svg>');});
+  tasi();kilit();simge();
+  new MutationObserver(simge).observe(grid,{childList:true,subtree:true});
+},2600));
+</script>
+<style id="akicilik">
+#yildiz,#kivilcim{display:none!important}
+*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.mod-card,.mod-card::before,.mod-card::after,.btn{filter:none!important;transition:transform .08s!important}
+.mod-card::before{display:none!important}
+#viewHome .grid-menu .mod-card{content-visibility:auto;contain-intrinsic-size:auto 148px}
+</style>
 </body>
 </html>
 
