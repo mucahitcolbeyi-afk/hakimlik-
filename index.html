@@ -298,8 +298,8 @@ html body #splashScreen .ac h1{font-family:Georgia,serif!important}
       </div>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="btn btn-purple" style="padding:5px 9px; font-size:11px;" onclick="kamerayiAc()">📷 Kart Üret</button>
-      <button class="btn btn-gemini" style="padding:5px 9px; font-size:11px;" onclick="yukleModuluAc()">🔑 Gemini</button>
+      <button class="btn btn-purple" style="padding:10px 14px; font-size:13px;" onclick="kamerayiAc()">📷 KAMERAYLA ÇEK / KART ÜRET</button>
+      <button class="btn btn-gemini" style="padding:10px 14px; font-size:13px;" onclick="yukleModuluAc()">🔑 GEMİNİ API & HAFIZA</button>
     </div>
   </div>
   <!-- AKILLI TEKRAR HATIRLATMA UYARISI -->
@@ -332,6 +332,11 @@ html body #splashScreen .ac h1{font-family:Georgia,serif!important}
       <div class="mod-num">🔔 UNUTMA EĞRİSİ • HATIRLATICI</div>
       <div class="mod-title">⏰ HATALI SORU AKILLI TEKRAR</div>
       <div class="mod-desc">Hatalı yaptığın soruları aralıklı tekrar (SM-2) planıyla çöz ve günlük bildirim hatırlatıcısı kur</div>
+    </div>
+    <div class="mod-card camera-card" onclick="kamerayiAc()">
+      <div class="mod-num">HIZLI EKLE • KAMERA & AI KART</div>
+      <div class="mod-title">📷 KAMERAYLA ÇEK & KART ÜRET</div>
+      <div class="mod-desc">Soruyu çekip havuza at veya kitap sayfasının resmini çekip o konudan otomatik soru kartları üret</div>
     </div>
     <div class="mod-card" onclick="soruModuluAc('NORMAL')">
       <div class="mod-num">01 • ZOOM OCR & 5 ŞIK TAMAMLA</div>
@@ -1594,7 +1599,6 @@ canvasBoxEl.addEventListener("touchmove", e => {
   }
 }, { passive: true });
 canvasBoxEl.addEventListener("touchend", () => { isPanning = false; });
-function soruPuani(s) { return s.begeni === true ? 3 : s.begeni === false ? -1 : 1; }
 function soruModuluAc(mod) {
   aktifMod = mod;
   db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = req => {
@@ -1612,7 +1616,7 @@ function soruModuluAc(mod) {
     else if (mod === "AI_BEKLEYEN") liste = liste.filter(x => x.aiBekleyen);
     else liste = liste.filter(x => x.normal);
     if (!liste.length) return bildirim("Bu havuzda henüz aktif soru yok.");
-    liste.sort((a, b) => soruPuani(b) - soruPuani(a) || (a.nextReview || 0) - (b.nextReview || 0));
+    liste.sort((a, b) => (a.nextReview || 0) - (b.nextReview || 0));
     tumHavuzSorular = liste;
     document.getElementById("soruDersFiltre").value = "TUMU";
     aktifSorular = [...tumHavuzSorular];
@@ -1636,7 +1640,6 @@ function belirliIdlerleSoruModuluAc(idListesi, ozelBaslik = "Özel Soru Seti") {
     const idSet = new Set(idListesi);
     const liste = e.target.result.filter(x => !x.gizli && idSet.has(x.id));
     if (!liste.length) return bildirim("Sorular yüklenemedi.");
-    liste.sort((a, b) => soruPuani(b) - soruPuani(a));
     aktifMod = "OZEL";
     tumHavuzSorular = liste;
     aktifSorular = [...liste];
@@ -3980,7 +3983,7 @@ function bagisKopyala(tutar) {
     const gerekenXp = 1705 + st.seviye * 135;
     const xpYuzde = st.seviye >= 99 ? 100 : Math.min(100, Math.round((st.xp / gerekenXp) * 100));
     const bossBilgi = BOSS_LISTESI.find(b => b.seviye === st.seviye);
-    const antikButton = "";
+    const antikButton = diziNo <= 4 ? `<button class="btn btn-purple" style="padding:8px 12px;margin-top:8px;" onclick="antikSehirAc()">🏛️ DİZİ 4 • ANTİK SORU ŞEHRİ</button>` : "";
     const ustHtml = `
       <div class="dizi-top">
         <div>
@@ -4022,9 +4025,12 @@ function bagisKopyala(tutar) {
       }
       const cdHazir = window.devMod || st.yetenekCd <= 0;
       soruEl.innerHTML = ustHtml + bossKart() + (bossSavasi.aktif && st.yol ? oyuncuKutu(st, "bossEncounter") : "") + bossHtml + `
-        <div class="mini-yetenek">
-          <button class="btn btn-purple mini-btn" ${!cdHazir ? "disabled" : ""} title="${yolObj.yetenekAd}" aria-label="${yolObj.yetenekAd}" onclick="diziOzelYetenekKullan()">${yolObj.yetenekAd.split(" ")[0]}${!cdHazir ? `<small>${st.yetenekCd}</small>` : ""}</button>
-          <button class="btn btn-orange mini-btn" ${!window.devMod && diziNoHesapla(st.seviye) > 4 ? "disabled" : ""} title="${yolObj.nihai}" aria-label="${yolObj.nihai}" onclick="diziNihaiKullan()">${!window.devMod && diziNoHesapla(st.seviye) > 4 ? "🔒" : yolObj.nihai.split(" ")[0]}</button>
+        <div style="margin-top:9px; padding-top:9px; border-top:1px solid rgba(168,85,247,0.28); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-purple" style="padding:7px 12px; font-size:12px;" ${!cdHazir ? "disabled" : ""} onclick="diziOzelYetenekKullan()">
+            ${yolObj.yetenekAd} ${!cdHazir ? `(⏳ Bekleme: ${st.yetenekCd} Soru)` : "• HAZIR!"}
+          </button>
+          <button class="btn btn-orange" style="padding:7px 12px; font-size:12px;" ${!window.devMod && diziNoHesapla(st.seviye) > 4 ? "disabled" : ""} onclick="diziNihaiKullan()">${!window.devMod && diziNoHesapla(st.seviye) > 4 ? "🔒 Dizi 4'te açılır" : yolObj.nihai}</button>
+          <span style="font-size:11px; color:#C4B5FD;">${yolObj.aciklama}</span>
         </div>
       `;
     }
@@ -7815,7 +7821,7 @@ try { localStorage.removeItem("hakimlik_hafiza_askilari"); } catch (e) {}
   window.antikSehirAc=function(){
     const st=JSON.parse(localStorage.getItem("hakimlik_kadim_dizi_v1")||"{}");
     const level=Number(st.seviye)||1, dizi=level>=90?1:Math.max(1,9-Math.floor(level/10));
-    if(!window.devMod&&(!st.yol||dizi>5)){bildirim("🏛️ Antik Soru Şehri, Dizi 5 aşamasında açılır.");return;}
+    if(!window.devMod&&(!st.yol||dizi>4)){bildirim("🏛️ Antik Soru Şehri, Dizi 4 aşamasında açılır.");return;}
     if(typeof ekranGoster==="function")ekranGoster("viewAntikSoruSehri");
     showPanel("antikIntro");
   };
@@ -8747,19 +8753,17 @@ window.addEventListener("load", () => {
     };
     return b;
   };
-  kart.after(ekle("btnBegen", true), ekle("btnNotr", "notr"), ekle("btnBegenme", false));
+  kart.after(ekle("btnBegen", true), ekle("btnBegenme", false));
   function isaretle() {
     const s = aktifSorular[soruIndex] || {};
     document.getElementById("btnBegen").classList.toggle("secili", s.begeni === true);
     document.getElementById("btnBegenme").classList.toggle("secili", s.begeni === false);
-    document.getElementById("btnNotr").classList.toggle("secili", s.begeni === "notr");
   }
   simgele("btnCevapHatali", "⚠️", "Soru / şık hatalı: denetle");
   simgele("btnBenzerSoru", "🧬", "Benzer 5 soru üret");
   simgele("btnBuSorudanKart", "🃏", "Bu sorudan kart üret");
   simgele("btnTumTekrardanKart", "🗂️", "Tüm tekrar sorularından kart üret");
   simgele("btnBegen", "👍", "Beğendim");
-  simgele("btnNotr", "😐", "Nötr");
   simgele("btnBegenme", "👎", "Beğenmedim");
   simgele("btnSoruyuGizle", "🚫", "Biliyorum (Geç)");
   simgele("btnMetneCevir", "📝", "Metni çıkar ve 5 şıklı çöz");
@@ -8800,7 +8804,7 @@ window.addEventListener("load", () => {
     a.href = URL.createObjectURL(new Blob(['<meta charset="utf-8">' + govde], { type: "application/msword" }));
     a.download = "begendigim_sorular.doc"; a.click();
   };
-  window.begenilenAktar = aktar;
+  liste.before(dugme("👍", "Bu dersteki beğendiklerimi çöz", () => coz()), dugme("📤", "Beğendiklerimi dışa aktar (Word)", aktar));
 
 });
 </script>
@@ -9020,19 +9024,6 @@ window.addEventListener("load", () => setTimeout(() => {
       i.oninput = () => { if (i.value === "23313") devAyarla(true); };
       b.replaceWith(i); i.focus();
     };
-    baslik("⭐ Puanlı sorular");
-    const ayarDugme = (m, is) => { const x = document.createElement("button"); x.className = "btn"; x.textContent = m; x.style.margin = "2px"; x.onclick = is; menu.appendChild(x); };
-    ayarDugme("📤 Beğendiklerimi dışa aktar", () => window.begenilenAktar());
-    ayarDugme("🗑️ Beğenmediklerimi sil", () => {
-      db.transaction("sorular", "readonly").objectStore("sorular").getAll().onsuccess = e => {
-        const l = e.target.result.filter(q => q.begeni === false);
-        if (!l.length) return bildirim("Beğenmediğin soru yok.");
-        if (!confirm(l.length + " soru kalıcı olarak silinsin mi?")) return;
-        const t = db.transaction("sorular", "readwrite");
-        l.forEach(q => t.objectStore("sorular").delete(q.id));
-        t.oncomplete = () => location.reload();
-      };
-    });
     baslik("Soru üretimi (tikli = aktif)");
     Object.keys(URETIM).forEach(ad => tik(ad, "hakimlik_kapali_uretim"));
     baslik("Modüller (tikli = açık)");
@@ -11148,7 +11139,7 @@ function meteor(){
   }
   setTimeout(meteor,r(6000,14000));
 }
-
+setTimeout(yildiz,2500);setTimeout(meteor,4500);
 })();
 </script>
 <style id="saat-temasi">
@@ -11231,7 +11222,7 @@ addEventListener("load",()=>{
   if(getComputedStyle(box).position==="static")box.style.position="relative";
   box.append(ok("sol","‹","Önceki soru",-1),ok("sag","›","Sonraki soru",1));
   const el='<path d="M2 10h4v11H2z"/><path d="M6 11l4.5-8c1.8 0 3 1.4 2.6 3.2L12.4 9H19a2.2 2.2 0 0 1 2.1 2.8l-2 7.400A2.400 2.400 0 0 1 16.800 21H6z"/>';
-  const liste=[["btnBegen","Beğendim",el,"Beğen"],["btnNotr","Nötr",'<circle cx="12" cy="12" r="9"/><path d="M8 15h8M9 9h.01M15 9h.01"/>',"Nötr"],["btnBegenme","Beğenmedim",'<g transform="rotate(180 12 12)">'+el+'</g>',"Beğenme"],
+  const liste=[["btnBegen","Beğendim",el,"Beğen"],["btnBegenme","Beğenmedim",'<g transform="rotate(180 12 12)">'+el+'</g>',"Beğenme"],
     ["btnHavuz1","Hatalı",'<path d="M10.3 4.2a2 2 0 0 1 3.4 0l8 13.6a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3z"/><path d="M12 9v5M12 17.3v.2"/>',"Hatalı"],
     ["btnBuSorudanKart","Bu sorudan kart üret",'<rect x="8" y="7" width="12" height="15" rx="2" transform="rotate(8 14 14)"/><path d="M5 18L3 5.5A2 2 0 0 1 4.7 3.2L13 2"/>',"Kart üret"],
     ["btnSoruyuGizle","Biliyorum, geç",'<path d="M4 5l8 7-8 7zM13 5l8 7-8 7z"/>',"Biliyorum"]];
@@ -11247,54 +11238,6 @@ addEventListener("load",()=>{
   new MutationObserver(goster).observe(view,{attributes:true,attributeFilter:["class"]});goster();
 });
 </script>
-<style>
-.mini-yetenek{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
-.mini-yetenek .mini-btn{position:relative!important;width:34px!important;height:34px!important;min-width:0!important;min-height:0!important;flex:0 0 34px!important;padding:0!important;margin:0!important;border-radius:50%!important;font-size:16px!important;line-height:1!important;display:inline-flex!important;align-items:center;justify-content:center}
-.mini-yetenek small{position:absolute;right:-2px;bottom:-2px;font-size:9px;background:#000;color:#fff;border-radius:8px;padding:1px 4px}
-</style>
-<style>
-#viewHome .header-info{min-width:0;flex:1}
-#viewHome .header-info #diziHomeHud{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:4px 0 0!important;font-size:11px}
-#viewHome .header-info #diziHomeHud *{font-size:10.5px!important}
-#viewHome .header-info #diziHomeHud .dizi-top{gap:4px;margin:0}
-#viewHome .header-info #diziHomeHud .dizi-xp-bar{width:70px;min-width:70px}
-#viewHome .header-info #diziHomeHud .btn{padding:3px 7px!important}
-#viewHome .header-info #diziHomeHud .dizi20kBadge{display:none}
-.tema-ik{width:18px;height:18px;vertical-align:-4px;margin-right:5px;fill:none;stroke:#e8c078;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.grid-menu>#cardAntik{order:8}
-#cardAntik.kilitli{opacity:.5}
-</style>
-<script>
-addEventListener("load",()=>setTimeout(()=>{
-  const grid=document.querySelector("#viewHome .grid-menu");
-  const c=document.createElement("div");c.id="cardAntik";c.className="mod-card";
-  c.innerHTML='<div class="mod-num"></div><div class="mod-title">ANTİK SORU ŞEHRİ</div>';
-  c.setAttribute("onclick","antikSehirAc()");
-  grid.appendChild(c);
-  const kilit=()=>{const st=JSON.parse(localStorage.getItem("hakimlik_kadim_dizi_v1")||"{}");
-    const l=Number(st.seviye)||1,d=l>=90?1:Math.max(1,9-Math.floor(l/10)),k=!window.devMod&&(!st.yol||d>5);
-    c.classList.toggle("kilitli",k);c.firstChild.textContent=k?"🔒 DİZİ 5’TE AÇILIR":"DİZİ 5 • AÇIK";};
-  const tasi=()=>{const h=document.getElementById("diziHomeHud"),i=document.querySelector("#viewHome .header-info");
-    if(h&&i&&h.parentElement!==i){i.appendChild(h);new MutationObserver(kilit).observe(h,{childList:true});}};
-  const I={terazi:'M12 3v18M7 21h10M4 7h16M4 7l-2 6h6zM20 7l-2 6h6z',parsomen:'M6 4h13v14a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3h10M6 4v10M10 9h5M10 13h5',kum:'M6 3h12M6 21h12M7 3c0 6 10 12 10 18M17 3c0 6-10 12-10 18',kitap:'M12 6C9 4 5 4 3 5v14c2-1 6-1 9 1 3-2 7-2 9-1V5c-2-1-6-1-9 1v14',goz:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 .1 0',tapinak:'M3 9l9-6 9 6zM5 10v9M10 10v9M14 10v9M19 10v9M3 21h18',yildiz:'M12 3l2.5 6.5L21 12l-6.500 2.500L12 21l-2.500-6.500L3 12l6.500-2.500z'};
-  const sec=a=>/Antik/.test(a)?"tapinak":/HATALI/.test(a)?"terazi":/Tekrar|TEKRAR/.test(a)?"kum":/AI_|kart/.test(a)?"parsomen":/analiz/.test(a)?"goz":/NORMAL|Konu|AltKonu/.test(a)?"kitap":"yildiz";
-  const simge=()=>grid.querySelectorAll(".mod-title").forEach(t=>{
-    if(t.querySelector(".tema-ik"))return;
-    const k=t.closest(".mod-card");
-    const m=t.textContent.match(/^\s*[^\p{L}\p{N}]+/u);
-    if(m){const g=document.createElement("span");g.hidden=true;g.textContent=m[0];t.textContent=t.textContent.slice(m[0].length);t.prepend(g);}
-    t.insertAdjacentHTML("afterbegin",'<svg class="tema-ik" viewBox="0 0 24 24" aria-hidden="true"><path d="'+I[sec((k.getAttribute("onclick")||"")+k.id)]+'"/></svg>');});
-  tasi();kilit();simge();
-  new MutationObserver(simge).observe(grid,{childList:true,subtree:true});
-},2600));
-</script>
-<style id="akicilik">
-#yildiz,#kivilcim{display:none!important}
-*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.mod-card,.mod-card::before,.mod-card::after,.btn{filter:none!important;transition:transform .08s!important}
-.mod-card::before{display:none!important}
-#viewHome .grid-menu .mod-card{content-visibility:auto;contain-intrinsic-size:auto 148px}
-</style>
 </body>
 </html>
 
