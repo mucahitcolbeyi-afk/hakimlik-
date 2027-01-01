@@ -11306,3 +11306,87 @@ html body #viewHome .grid-menu .mod-card:nth-child(7n+6)::before{top:0;left:-60%
 html body #viewHome .grid-menu .mod-card:nth-child(7n+7){animation:m-halka 2.8s ease-in-out infinite}@keyframes m-halka{50%{outline-color:#ffe2a6;outline-offset:-6px}}
 @media(prefers-reduced-motion:reduce){#splashScreen *,.mod-card,.mod-card::before{animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style>
+
+<style>
+/* A: Yumuşak krem, yalnızca soru ve şıklar */
+html body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox{background:#F5F1E6!important;border:1px solid #D9D2C0!important;box-shadow:none!important;animation:none!important;color:#262521!important;padding:14px!important;backdrop-filter:none!important;}
+html body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox::before,html body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox::after,html body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox *::before,html body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox *::after{display:none!important;}
+html body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox .q-stem{color:#262521!important;font-size:15.5px!important;line-height:1.6!important;font-weight:600!important;text-shadow:none!important;margin-bottom:16px!important;}
+html body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox .q-tag{background:#FBF8F0!important;border-color:#D9D2C0!important;color:#4D493F!important;box-shadow:none!important;}
+html body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox .opt-btn,html body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox .tf-btn{background:#FBF8F0!important;border:1px solid #D9D2C0!important;color:#262521!important;box-shadow:none!important;animation:none!important;text-shadow:none!important;}
+html body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox .opt-btn{font-size:14px!important;line-height:1.5!important;min-height:44px!important;padding:11px 12px!important;}
+html body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox .opt-letter{background:#EAE4D4!important;color:#245A8C!important;box-shadow:none!important;}
+html body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox .opt-btn.secili{border:2px solid #245A8C!important;}
+html body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox .opt-btn.correct,html body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox .tf-btn.correct{background:#DCEBD5!important;border:2px solid #2F6B35!important;color:#173D1C!important;}
+html body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox .opt-btn.wrong,html body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox .tf-btn.wrong{background:#F5DAD5!important;border:2px solid #A3362C!important;color:#5C1710!important;}
+html body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox .q-explain{background:#ECE7D8!important;border-left:4px solid #245A8C!important;color:#262521!important;}
+html body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox .q-explain *{color:#262521!important;}
+body:has(#viewSoru:not(.hidden)) #kivilcim,body:has(#viewSoru:not(.hidden)) #yildiz,body:has(#viewSoru:not(.hidden)) #h-gok{display:none!important}
+</style>
+<style id="eink-stil">
+#renkPanel{display:none!important}
+html body #viewSoru#viewSoru#viewSoru#viewSoru.eink,html body #viewSoru#viewSoru#viewSoru#viewSoru.eink *{animation:none!important;transition:none!important;box-shadow:none!important;text-shadow:none!important}
+html body #viewSoru#viewSoru#viewSoru#viewSoru.eink{background:#fff!important}
+html body #viewSoru#viewSoru#viewSoru#viewSoru.eink :is(div,button,span,strong,label,select,input,p,small,b,em,li,summary){background:#fff!important;color:#000!important;border-color:#000!important}
+html body #viewSoru#viewSoru#viewSoru#viewSoru.eink :is(.opt-btn,.tf-btn){border:2px solid #000!important}
+html body #viewSoru#viewSoru#viewSoru#viewSoru.eink .correct{border:5px double #000!important;font-weight:800!important}
+html body #viewSoru#viewSoru#viewSoru#viewSoru.eink .wrong{border:3px dashed #000!important;text-decoration:line-through}
+html body #viewSoru#viewSoru#viewSoru#viewSoru.eink #textQuestionBox,html body #viewSoru#viewSoru#viewSoru#viewSoru.eink #textQuestionBox *{font-size:var(--eink-boy)!important;line-height:1.55!important}
+html body #viewSoru#viewSoru#viewSoru#viewSoru.eink #soruImg{filter:grayscale(1) contrast(var(--eink-kontrast))}
+#einkPanel{border:1px solid #888;border-radius:8px;padding:8px;margin:6px 0}
+#einkPanel label{display:block;margin:6px 0}
+</style>
+<script id="eink-ve-renk">
+addEventListener("load",()=>setTimeout(()=>{
+  const al=(k,v)=>{try{return JSON.parse(localStorage.getItem(k))||v}catch(e){return v}};
+  const yaz=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+  const el=(t,m)=>{const x=document.createElement(t);if(m)x.textContent=m;return x};
+  // E-ink
+  const ekran=document.getElementById("viewSoru"),E="hakimlik_eink";
+  const a=Object.assign({acik:false,boy:18,kontrast:1.4},al(E,{}));
+  const uygula=()=>{ekran.classList.toggle("eink",a.acik);ekran.style.setProperty("--eink-boy",a.boy+"px");ekran.style.setProperty("--eink-kontrast",a.kontrast);yaz(E,a)};
+  const einkEkle=()=>{const m=document.getElementById("ayarMenu");if(!m||m.hidden||document.getElementById("einkPanel"))return;
+    const p=el("div");p.id="einkPanel";
+    const satir=(ad,tip,anahtar,min,max,adim)=>{const l=el("label"),i=el("input");i.type=tip;i.dataset.eink=anahtar;
+      if(tip==="checkbox"){if(a[anahtar])i.setAttribute("checked","")}else{i.min=min;i.max=max;i.step=adim;i.setAttribute("value",a[anahtar])}
+      l.append(i,ad);p.append(l)};
+    satir("E-ink modu (soru ekranı)","checkbox","acik");
+    satir("Yazı boyutu","range","boy",14,28,1);
+    satir("Resim kontrastı","range","kontrast",1,2.5,0.1);
+    m.prepend(p)};
+  addEventListener("input",e=>{const i=e.target,k=i.dataset&&i.dataset.eink;if(!k)return;a[k]=i.type==="checkbox"?i.checked:+i.value;uygula()},true);
+  uygula();
+  // Modül renkleri
+  const R="hakimlik_modul_renk",RENK=["#7f1d1d","#7c2d12","#713f12","#14532d","#134e4a","#1e3a8a","#581c87","#000000"];
+  const kartlar=()=>[...document.querySelectorAll("#viewHome .mod-card")];
+  const ad=k=>k.querySelector(".mod-title")?.textContent.trim();
+  const boya=()=>{const r=al(R,{});kartlar().forEach(k=>{const c=r[ad(k)];
+    if(c){k.style.setProperty("background",c,"important");k.dataset.boyali=1}
+    else if(k.dataset.boyali){k.style.removeProperty("background");delete k.dataset.boyali}})};
+  const panel=()=>{const m=document.getElementById("ayarMenu");if(!m||m.hidden||document.getElementById("renkYeni"))return;
+    const d=el("details");d.id="renkYeni";d.append(el("summary","🎨 Modül renkleri"));
+    kartlar().forEach(k=>{const n=ad(k);if(!n)return;const s=el("div",n);s.style.margin="8px 0";const kutu=el("div");
+      RENK.forEach(c=>{const b=el("button");b.style.cssText="width:28px;height:28px;margin:2px;border:1px solid #fff;border-radius:6px;background:"+c;
+        b.type="button";b.dataset.renk=c;b.dataset.modul=n;kutu.append(b)});
+      s.append(kutu);d.append(s)});
+    const x=el("button","Renkleri sıfırla");x.className="btn";x.id="renkSifirla";d.append(x);m.append(d)};
+  addEventListener("click",e=>{const b=e.target.closest?.("[data-renk],#renkSifirla");if(!b)return;
+    const r=b.id?{}:al(R,{});if(!b.id)r[b.dataset.modul]=b.dataset.renk;yaz(R,r);boya()},true);
+  new MutationObserver(()=>{einkEkle();panel();boya()}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
+  boya();
+},2500));
+</script>
+<script id="kaydir-soru">
+(()=>{
+  const ekran=document.getElementById("viewSoru");let x=null,y,t;
+  ekran.addEventListener("touchstart",e=>{x=null;
+    if(e.touches.length!==1||e.target.closest("input,select,textarea,.sub-topbar,.zoom-hud"))return;
+    if(e.target.closest("#canvasBox")&&(cizimModuAktif||zoomScale>1))return;
+    x=e.touches[0].clientX;y=e.touches[0].clientY;t=Date.now()},{passive:true,capture:true});
+  ekran.addEventListener("touchmove",e=>{if(e.touches.length>1)x=null},{passive:true,capture:true});
+  ekran.addEventListener("touchend",e=>{if(x===null)return;
+    const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;x=null;
+    if(Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(dy)||Date.now()-t>800||String(getSelection()))return;
+    soruDegistir(dx<0?1:-1)},{passive:true,capture:true});
+})();
+</script>
