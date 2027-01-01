@@ -1,5 +1,5 @@
 /* Hakimlik Takip PWA Service Worker — cache refresh only; never touches IndexedDB/localStorage. */
-const CACHE_NAME = 'hakimlik-takip-v22-ui-stability';
+const CACHE_NAME = 'hakimlik-takip-v23-ui-stability';
 const APP_CACHE_PREFIX = 'hakimlik-takip';
 const STATIC_ASSETS = [
   './',
