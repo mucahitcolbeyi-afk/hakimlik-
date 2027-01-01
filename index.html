@@ -11409,3 +11409,19 @@ addEventListener("load",()=>setTimeout(()=>{
   ["ozetSayacBanner","hatirlaticiBanner","diziHomeHud"].forEach(id=>{const e=document.getElementById(id);if(e)h.append(e);});
 },0));
 </script>
+
+<style id="panel-sabit-kompakt-soru">
+/* İkon paneli kaydırınca ekrana yapışmasın, sayfayla birlikte yukarı gitsin */
+html:root body #viewSoru#viewSoru .arac-satiri{position:static!important}
+/* Soru ve şıklar daha az yer kaplasın */
+@media (max-width:600px){
+  html:root body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox{padding:8px!important}
+  html:root body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox .q-meta{margin-bottom:6px!important;gap:4px!important}
+  html:root body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox .q-stem{font-size:14px!important;line-height:1.4!important;margin-bottom:8px!important}
+  html:root body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox .options-list{gap:6px!important}
+  html:root body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox .opt-btn{font-size:13px!important;line-height:1.35!important;min-height:0!important;padding:7px 8px!important;gap:8px!important;margin-top:0!important;margin-bottom:0!important}
+  html:root body #viewSoru#viewSoru#viewSoru #textQuestionBox#textQuestionBox .opt-letter{width:26px!important;height:26px!important;min-width:26px!important}
+  html:root body #viewSoru .yon-satir{gap:4px}
+  html:root body #viewSoru .yon-satir>.yon-tus{width:28px;height:52px;font-size:20px}
+}
+</style>
